@@ -6,6 +6,7 @@
 
 ```text
 https://github.com/racketsamurai/guinea-escape-beta 저장소에서 작업할 거야.
+GitHub 로그인 계정은 leehyun0301이야. 저장소 초대를 수락한 계정으로 작업할게.
 나는 현서이고, 담당은 그림 스타일과 필수 에셋 제작·정리이야.
 내 작업 브랜치는 assets-hyeonseo, 담당 폴더는 assets/야.
 
