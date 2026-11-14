@@ -13,6 +13,15 @@ const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&am
 const button = (action, label, quiet = false) => `<button type="button" class="${quiet ? 'secondary' : 'primary'}" data-action="${action}">${label}<span aria-hidden="true">${quiet ? '' : '→'}</span></button>`;
 
 function clearInput() { held.clear(); pointerHeld.clear(); }
+function showError(error) {
+  console.error(error);
+  clearInput(); flow?.dispose(); flow = null;
+  pInst?.noLoop();
+  $('overlay').hidden = false;
+  $('game-hud').hidden = true;
+  $('touch-controls').hidden = true;
+  $('overlay').innerHTML = `<section class="loading"><h1>화면을 준비하지 못했어요.</h1><p>${safe(error.message)}</p><p>이미지 경로를 확인하고 새로고침해 주세요.</p></section>`;
+}
 function input() {
   const keys = new Set([...held, ...pointerHeld.values()]);
   return { x: Number(keys.has('ArrowRight') || keys.has('KeyD')) - Number(keys.has('ArrowLeft') || keys.has('KeyA')),
@@ -77,17 +86,19 @@ async function boot() {
   new window.p5((p) => {
     pInst = p;
     p.setup = async () => {
-      const canvas = p.createCanvas(640,360); canvas.parent('canvas-root');
-      canvas.elt.setAttribute('role','img'); canvas.elt.setAttribute('aria-label','기니의 탈출 작전 게임 장면');
-      p.pixelDensity(1); p.noSmooth();
-      const loaded = await Promise.all(Object.entries(assetManifest).map(async ([id,path]) => [id,await p.loadImage(path)]));
-      pictures = Object.fromEntries(loaded);
-      flow = createFlow({ steps: storySteps, clearInput, onChange: render,
-        createGame(id,onFinish) {
-          if (!factories[id]) throw new Error(`등록되지 않은 게임: ${id}`);
-          return factories[id]({ p, onFinish, report, assets: pictures, width:640, height:360 });
-        } });
-      state = flow.getState();
+      try {
+        const canvas = p.createCanvas(640,360); canvas.parent('canvas-root');
+        canvas.elt.setAttribute('role','img'); canvas.elt.setAttribute('aria-label','기니의 탈출 작전 게임 장면');
+        p.pixelDensity(1); p.noSmooth();
+        const loaded = await Promise.all(Object.entries(assetManifest).map(async ([id,path]) => [id,await p.loadImage(path)]));
+        pictures = Object.fromEntries(loaded);
+        flow = createFlow({ steps: storySteps, clearInput, onChange: render,
+          createGame(id,onFinish) {
+            if (!factories[id]) throw new Error(`등록되지 않은 게임: ${id}`);
+            return factories[id]({ p, onFinish, report, assets: pictures, width:640, height:360 });
+          } });
+        state = flow.getState();
+      } catch (error) { showError(error); }
     };
     p.draw = () => {
       if (!flow) { p.background('#27344b'); return; }
@@ -128,5 +139,8 @@ for (const control of document.querySelectorAll('[data-direction]')) {
   control.addEventListener('pointerdown',(event) => { event.preventDefault(); control.setPointerCapture(event.pointerId); pointerHeld.set(event.pointerId,directionKeys[control.dataset.direction]); });
   for(const name of ['pointerup','pointercancel','lostpointercapture']) control.addEventListener(name,(event) => pointerHeld.delete(event.pointerId));
 }
-window.addEventListener('pagehide', () => { flow?.dispose(); pInst?.remove(); },{once:true});
-boot().catch((error) => { console.error(error); $('overlay').innerHTML=`<section class="loading"><h1>화면을 준비하지 못했어요.</h1><p>${safe(error.message)}</p></section>`; });
+window.addEventListener('pagehide', (event) => {
+  clearInput();
+  if (!event.persisted) { flow?.dispose(); pInst?.remove(); }
+});
+boot().catch(showError);
