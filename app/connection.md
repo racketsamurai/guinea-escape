@@ -1,0 +1,52 @@
+# 게임은 이 규칙으로 연결해요
+
+**p5.js 2.4.0 한 개, 캔버스 한 개(640×360).** 공통 코드가 장면을 바꾸고 게임은 종료 결과만 돌려준다. 팀원이 각각 새로운 `setup()`, `draw()`, `createCanvas()`를 추가하지 않는다.
+
+## 각자 바꿀 파일
+
+- 대환: `games/seed/game.js`의 `createSeedGame(ctx)`.
+- 다희: `games/maze/game.js`의 `createMazeGame(ctx)`.
+- 이름과 내보내기(export)는 유지하고 함수 내부를 실제 게임으로 교체한다.
+
+```js
+export function createMazeGame({ p, assets, width, height, onFinish, report }) {
+  return {
+    start() {
+      // 새 게임 시작. 점수·시간·위치·배열 등 전부 초기화.
+    },
+    update(dt, input) {
+      // dt: 지난 시간(초). input.x, input.y: -1 / 0 / 1.
+      // 예: x += input.x * 150 * dt;
+      // 종료할 때: onFinish({ success: true, score: 10, reason: '사장실 도착!' });
+      // 실패할 때: onFinish({ success: false, score: 0, reason: '시간 초과' });
+    },
+    draw() {
+      // p.image(...), p.rect(...) 등 공통 p5 인스턴스로 화면 그리기.
+    },
+    dispose() {
+      // 별도 타이머·이벤트·소리를 만들었다면 여기서 정리.
+    },
+  };
+}
+```
+
+## 공통으로 받는 것
+
+| 이름 | 쓰임 |
+|---|---|
+| `p` | 공통 p5 인스턴스. p.image, p.fill 등 사용 |
+| `width`, `height` | 게임 좌표 640×360. 화면 확대·축소는 공통 화면이 담당 |
+| `assets` | 공통으로 불러온 이미지. 경로는 `assets/manifest.js`에서 관리 |
+| `onFinish(result)` | `success` 필수, `score`·`reason` 선택. 게임이 다음 장면을 직접 열지 않음 |
+| `report(status)` | 공통 상단 표시. `{ label, value, seconds, progress }`, progress는 0~1 |
+
+시간은 가능하면 update의 dt로 계산한다. 이동 입력은 input.x/y를 사용한다. 게임마다 document/window 키 입력을 중복 등록할 필요가 없다. 소리·추가 이벤트를 쓸 때는 dispose에서 종료한다.
+
+## 바꾸고 나서
+
+1. 자기 게임의 안내 → 게임 시작 → 성공/실패 → 재도전 확인.
+2. 게임 도중 처음으로/다른 장면을 누른 뒤 이전 입력·소리·타이머가 남지 않는지 확인.
+3. 스토리에서 들어와 다음 스토리로 나가는 흐름 확인.
+4. 내 브랜치에 commit·push하고 PR. main의 최종 검수·merge는 racketsamurai.
+
+이 코드는 미리보기 브랜치에 있다. 검수 후 main에 합쳐지면 팀원은 그 공통 코드를 먼저 반영하고 작업한다. 별도 프로젝트를 새로 만들지 않고 자기 게임 파일을 교체한다.
