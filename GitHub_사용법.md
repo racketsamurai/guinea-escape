@@ -11,6 +11,8 @@
 | 대환 | `game-seed-daehwan` | [대환 AI 사용법](https://github.com/racketsamurai/guinea-escape-beta/blob/game-seed-daehwan/내-작업/대환_AI_사용법.md) |
 | 다희 | `game-maze-dahee` | [다희 AI 사용법](https://github.com/racketsamurai/guinea-escape-beta/blob/game-maze-dahee/내-작업/다희_AI_사용법.md) |
 
+초대한 계정과 작업 브랜치: **현서 `@leehyun0301` → `assets-hyeonseo`**, **다희 `@lilybaek2006` → `game-maze-dahee`**. 초대를 수락한 뒤 각자 해당 브랜치를 선택한다. 브랜치는 계정에 자동으로 묶이거나 본인만 접근하는 공간은 아니다.
+
 로컬 폴더 편집과 Git 작업이 가능한 AI 앱을 기준으로 한다. 앱에서 GitHub 작업을 지원하면 해당 계정도 연결한다. 문서·이미지 작업도 같은 절차로 공유할 수 있다.
 
 ## 단계별로 AI에게 말하기
