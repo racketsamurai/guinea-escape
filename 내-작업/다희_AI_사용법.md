@@ -6,6 +6,7 @@
 
 ```text
 https://github.com/racketsamurai/guinea-escape-beta 저장소에서 작업할 거야.
+GitHub 로그인 계정은 lilybaek2006이야. 저장소 초대를 수락한 계정으로 작업할게.
 나는 다희이고, 담당은 길찾기 게임 구현이야.
 내 작업 브랜치는 game-maze-dahee, 담당 폴더는 games/maze/야.
 
