@@ -14,3 +14,7 @@
 @media(max-height:500px) and (min-width:601px){.home-panel{width:300px;bottom:7%;padding:22px}.home-panel h1{font-size:36px;margin-bottom:20px}.dialogue{min-height:42%;padding:16px 30px 12px}.aside{font-size:11px;margin-bottom:5px}.dialogue-text{font-size:18px;margin-bottom:8px}.brief-panel,.result-panel,.ending-panel{padding:22px 28px}.brief-panel h1,.result-panel h1,.ending-panel h1{font-size:26px}}
 @media(max-width:600px){#stage[data-screen="story"] #canvas-root canvas{object-position:28% center}.touch-controls{display:flex}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.touch-controls[data-game="seed"] [data-direction="up"],.touch-controls[data-game="seed"] [data-direction="down"]{display:block}
+.stage[data-step="seed"][data-screen="game"]{background:#080a0d}
+@media(max-width:600px){.stage[data-step="seed"] .touch-controls{bottom:max(10px,env(safe-area-inset-bottom))}}

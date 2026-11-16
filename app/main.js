@@ -3,16 +3,18 @@ import { storySteps } from '../story/script.js';
 import { assetManifest } from '../assets/manifest.js';
 import { createSeedGame } from '../games/seed/game.js';
 import { createMazeGame } from '../games/maze/game.js';
+import { createGameInput } from './input.js';
+import { frameSeconds } from './frame-time.js';
 
 const $ = (id) => document.getElementById(id);
-const held = new Set();
-const pointerHeld = new Map();
+const controls = createGameInput();
 let flow, pInst, pictures = {}, state, firstPaint = false;
+let resumed = false;
 const factories = { seed: createSeedGame, maze: createMazeGame };
 const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button = (action, label, quiet = false) => `<button type="button" class="${quiet ? 'secondary' : 'primary'}" data-action="${action}">${label}<span aria-hidden="true">${quiet ? '' : '→'}</span></button>`;
 
-function clearInput() { held.clear(); pointerHeld.clear(); }
+function clearInput() { controls.clear(); }
 function showError(error) {
   console.error(error);
   clearInput(); flow?.dispose(); flow = null;
@@ -22,15 +24,15 @@ function showError(error) {
   $('touch-controls').hidden = true;
   $('overlay').innerHTML = `<section class="loading"><h1>화면을 준비하지 못했어요.</h1><p>${safe(error.message)}</p><p>이미지 경로를 확인하고 새로고침해 주세요.</p></section>`;
 }
-function input() {
-  const keys = new Set([...held, ...pointerHeld.values()]);
-  return { x: Number(keys.has('ArrowRight') || keys.has('KeyD')) - Number(keys.has('ArrowLeft') || keys.has('KeyA')),
-    y: Number(keys.has('ArrowDown') || keys.has('KeyS')) - Number(keys.has('ArrowUp') || keys.has('KeyW')) };
-}
-function report({ label, value, seconds, progress }) {
+function report({ label, value, seconds, progress, food, combo, completed, phase, reaction, fullness }) {
   $('hud-label').textContent = label; $('hud-value').textContent = value;
   $('hud-time').textContent = `${Math.ceil(seconds)}초`;
   $('hud-progress').style.width = `${Math.max(0,Math.min(1,progress))*100}%`;
+  if(food){
+    const message=`${food} · ${combo.map(k=>({left:'←',up:'↑',right:'→',down:'↓'}[k])).join(' ')} · ${completed}/${combo.length} · ${phase} · ${reaction} · 포만감 ${fullness}`;
+    if($('food-status').textContent!==message)$('food-status').textContent=message;
+    Object.assign($('stage').dataset,{food,combo:combo.join(','),completed:String(completed),phase,reaction,fullness:String(fullness)});
+  }
 }
 
 function render(next) {
@@ -38,7 +40,8 @@ function render(next) {
   $('stage').dataset.screen = state.screen;
   $('stage').dataset.step = state.step?.id ?? 'ending';
   $('home-button').hidden = state.screen === 'home';
-  $('game-hud').hidden = state.screen !== 'game';
+  $('game-hud').hidden = state.screen !== 'game' || state.step?.id === 'seed';
+  $('food-status').hidden = state.screen !== 'game' || state.step?.id !== 'seed';
   $('touch-controls').hidden = state.screen !== 'game';
   $('touch-controls').dataset.game = state.step?.id;
   $('overlay').hidden = state.screen === 'game';
@@ -91,13 +94,17 @@ async function boot() {
             return factories[id]({ p, onFinish, report, assets: pictures, width:640, height:360 });
           } });
         state = flow.getState();
+        if(new URLSearchParams(window.location?.search??'').get('game')==='seed')flow.jump('seed');
       } catch (error) { showError(error); }
     };
     p.draw = () => {
       if (!flow) { p.background('#27344b'); return; }
       if (!firstPaint) { p.noSmooth(); backdrop(p,pictures.home); render(state); firstPaint = true; return; }
       if (state.screen === 'game') {
-        if (!document.hidden) flow.update(Math.min(p.deltaTime/1000,0.05), input());
+        if (!document.hidden) {
+          flow.update(frameSeconds(p.deltaTime,state.step.id,resumed),controls.read());
+          resumed=false;
+        }
         if (state.screen === 'game') { p.noSmooth(); flow.draw(); }
       } else {
         const image = state.screen === 'story' ? pictures.dialogueScene : state.step?.id === 'maze' && state.screen === 'brief' ? pictures.office : pictures.home;
@@ -115,20 +122,19 @@ $('home-button').addEventListener('click', () => act('home'));
 document.addEventListener('keydown',(event) => {
   if (event.target.matches('input,textarea,select,[contenteditable="true"]')) return;
   if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'].includes(event.code)) {
-    if (state?.screen === 'game') { event.preventDefault(); held.add(event.code); }
+    if (state?.screen === 'game') { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
   }
   if (event.code==='Enter' && !event.repeat && !event.target.closest('button,a')) {
     const primary=$('overlay').querySelector('.primary');
     if(primary) { event.preventDefault(); primary.click(); }
   }
 });
-document.addEventListener('keyup',(event) => held.delete(event.code));
+document.addEventListener('keyup',(event) => controls.keyUp(event.code));
 window.addEventListener('blur',clearInput);
-document.addEventListener('visibilitychange',clearInput);
-const directionKeys={left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'};
+document.addEventListener('visibilitychange',()=>{clearInput();resumed=true;});
 for (const control of document.querySelectorAll('[data-direction]')) {
-  control.addEventListener('pointerdown',(event) => { event.preventDefault(); control.setPointerCapture(event.pointerId); pointerHeld.set(event.pointerId,directionKeys[control.dataset.direction]); });
-  for(const name of ['pointerup','pointercancel','lostpointercapture']) control.addEventListener(name,(event) => pointerHeld.delete(event.pointerId));
+  control.addEventListener('pointerdown',(event) => { event.preventDefault(); control.setPointerCapture(event.pointerId); controls.pointerDown(event.pointerId,control.dataset.direction); });
+  for(const name of ['pointerup','pointercancel','lostpointercapture']) control.addEventListener(name,(event) => controls.pointerUp(event.pointerId));
 }
 window.addEventListener('pagehide', (event) => {
   clearInput();

@@ -42,6 +42,8 @@ export function createMazeGame({ p, assets, width, height, onFinish, report }) {
 
 시간은 가능하면 update의 dt로 계산한다. 이동 입력은 input.x/y를 사용한다. 게임마다 document/window 키 입력을 중복 등록할 필요가 없다. 소리·추가 이벤트를 쓸 때는 dispose에서 종료한다.
 
+커맨드 게임은 `input.commands` 배열을 사용한다. 방향은 `left`, `up`, `right`, `down`이며 직전 프레임 이후 실제로 누른 순서대로 한 번씩만 전달된다. 키를 누르고 있는 동안 발생하는 자동 반복은 제외한다. 장면 전환 시 대기 입력도 비운다. 먹이 게임은 실제 경과 시간을 받고, 길찾기는 기존 이동 시간 보정을 유지한다.
+
 ## 바꾸고 나서
 
 1. 자기 게임의 안내 → 게임 시작 → 성공/실패 → 재도전 확인.

@@ -9,9 +9,9 @@ export const storySteps = [
   },
   {
     id: 'seed', kind: 'game', chapter: '02', title: '한 입의 용기',
-    subtitle: '해바라기씨를 모아 에너지를 채워요.',
-    instruction: '← → 또는 A·D로 움직여 씨앗 3개를 받아요.',
-    detail: '제한 시간 12초 · 방향 버튼으로도 움직일 수 있어요.',
+    subtitle: '커맨드로 먹이를 먹고 포만감을 채워요.',
+    instruction: '음식 아래의 방향키를 순서대로 입력해요. 금지 음식은 ↓로 버려요.',
+    detail: '음식당 3초 · 전체 60초 · 정상 음식 +10 · 금지 음식 실수 시 절반 감소',
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 복도',
