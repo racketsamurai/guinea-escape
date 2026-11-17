@@ -1,16 +1,18 @@
 // 게임 규칙만 관리합니다. 그림은 art.js에서 교체합니다.
+export const DIFFICULTY = 1.3;
+export const FOOD_SECONDS = 3 / DIFFICULTY;
 export const FOODS = {
   hay: { id:'hay', name:'건초', combo:['left','up','right'] },
   pepper: { id:'pepper', name:'파프리카', combo:['up','right','down','left'] },
   cucumber: { id:'cucumber', name:'오이', combo:['right','up','left','down'] },
   vitamin: { id:'vitamin', name:'비타민C', combo:['up','left','down','right','up'] },
   bokchoy: { id:'bokchoy', name:'청경채', combo:['left','down','right','up'] },
-  chocolate: { id:'chocolate', name:'초콜릿', combo:['down'], forbidden:true },
-  seed: { id:'seed', name:'해바라기씨', combo:['down'], forbidden:true },
+  chocolate: { id:'chocolate', name:'초콜릿', combo:[...Array(7).fill('down'),'right'], forbidden:true },
+  seed: { id:'seed', name:'해바라기씨', combo:[...Array(7).fill('down'),'right'], forbidden:true },
 };
 export const ARROWS = {left:'←', up:'↑', right:'→', down:'↓'};
 
-export function createFoodRound({nextFood, initialFullness=0, foodSeconds=3, roundSeconds=60, random=Math.random}={}) {
+export function createFoodRound({nextFood, initialFullness=0, foodSeconds=FOOD_SECONDS, roundSeconds=60, random=Math.random}={}) {
   let bag = ['hay','pepper','cucumber','chocolate','vitamin','bokchoy','seed'];
   function drawFood() {
     if (!bag.length) bag = Object.keys(FOODS).sort(() => random()-.5);
@@ -29,13 +31,16 @@ export function createFoodRound({nextFood, initialFullness=0, foodSeconds=3, rou
     press(key) {
       if(disposed || outcome || phase!=='ready' || !ARROWS[key]) return;
       lastKey=key;
-      if(food.forbidden) {
-        if(key==='down') settle('discard');
-        else { fullness=Math.floor(fullness/2); streak=0; settle('poison'); }
-      } else if(key!==food.combo[index]) { index=0; streak=0; react('wrong'); }
+      if(key!==food.combo[index]) {
+        if(food.forbidden) { fullness=Math.floor(fullness/2); streak=0; settle('poison'); }
+        else { index=0; streak=0; react('wrong'); }
+      }
       else {
         index++; react('chew');
-        if(index===food.combo.length) { fullness+=10; eaten++; streak++; settle('success'); }
+        if(index===food.combo.length) {
+          if(food.forbidden) settle('discard');
+          else { fullness+=10; eaten++; streak++; settle('success'); }
+        }
       }
     },
     tick(dt) {
@@ -61,7 +66,7 @@ export function createFoodRound({nextFood, initialFullness=0, foodSeconds=3, rou
       }
       if(elapsed>=roundSeconds && !outcome) outcome='failure';
     },
-    snapshot() { return {food,fullness,index,phase,phaseLeft,itemLeft,elapsed,roundLeft:Math.max(0,roundSeconds-elapsed),reaction,reactionLeft,outcome,eaten,streak,lastKey,feedbackSerial}; },
+    snapshot() { return {food,fullness,index,phase,phaseLeft,itemLeft,foodSeconds,elapsed,roundLeft:Math.max(0,roundSeconds-elapsed),reaction,reactionLeft,outcome,eaten,streak,lastKey,feedbackSerial}; },
     dispose() { disposed=true; },
   };
 }
