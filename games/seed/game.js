@@ -1,41 +1,96 @@
-import { drawGuinea, drawFloor } from '../../app/draw.js';
+import { DIFFICULTY, FOODS, createFoodRound } from './round.js';
+import { makeGuineaSprites, makeFoodBackdrop, drawFood, drawKey } from './art.js';
+import { LAYOUT as L } from './layout.js';
+import { COLORS, TEXT } from '../../app/game-theme.js';
 
-// 대환: 이 함수 내부를 실제 해바라기씨 게임으로 교체합니다.
-export function createSeedGame({ p, onFinish, report }) {
-  let playerX, elapsed, score, seeds, spawned, disposed;
+export function createSeedGame({p,onFinish,report}) {
+  let round,view,sprites,backdrop,clock=0,finished=false,disposed=false;
+  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rect=(x,y,w,h,c)=>{p.noStroke();p.fill(c);p.rect(x,y,w,h);};
+  function publish() {
+    report({label:'포만감',value:`${view.fullness} / 100`,seconds:view.roundLeft,progress:view.fullness/100,
+      food:view.food.name,combo:view.food.combo,completed:view.index,phase:view.phase,reaction:view.reaction,fullness:view.fullness});
+  }
+  function belt() {
+    const {y,h}=L.belt,speed=clock*35*DIFFICULTY;
+    rect(0,y,640,h,'#343940');rect(0,y+2,640,3,'#b0b4b8');rect(0,y+h-5,640,4,'#969da3');
+    for(let x=-22+speed%22;x<650;x+=22)rect(x,y+6,2,h-12,'#191e25');
+    const c=L.chute;
+    rect(c.x-4,c.y,c.w+8,c.h,'#91979a');rect(c.x,c.y,c.w,c.h,'#333941');
+    for(let yy=c.y+speed%14;yy<c.y+c.h-2;yy+=14)rect(c.x+1,yy,c.w-2,2,'#1b2026');
+    for(let x=12;x<640;x+=55){rect(x,y+h-1,7,5,'#858a8e');rect(x+2,y+h,3,2,'#242b32');}
+    // 음식은 화면 밖에서 지나오며 중앙 배출구에서는 하나씩만 나옵니다.
+    const ids=Object.keys(FOODS);
+    for(let i=0;i<8;i++){const x=(i*94+clock*28*DIFFICULTY)%752-56;drawFood(p,ids[i%7],x,L.belt.foodY,L.food.size);}
+    const g=L.gate,gx=g.x,gy=g.y;
+    rect(gx+6,gy+9,74,42,'#776658');rect(gx+12,gy+15,62,36,'#b19a7c');rect(gx+21,gy+19,44,32,'#11151b');
+    rect(gx,gy,86,11,'#e4c99c');
+    for(let x=gx+3;x<gx+83;x+=16)rect(x,gy,8,11,'#a66e50');
+    rect(gx+2,gy+11,6,40,'#d4b98c');rect(gx+78,gy+11,6,40,'#d4b98c');
+    rect(gx+20,gy+50,46,4,'#e2c797');
+  }
+  function portrait() {
+    const bad=view.reaction==='wrong'||view.reaction==='poison'||view.reaction==='timeout';
+    const mood=view.reaction==='timeout'?'wrong':view.reaction;
+    const face=sprites.faces[mood]??sprites.front[view.fullness>=70?2:view.fullness>=35?1:0];
+    const f=L.face,b=f.border;
+    rect(f.x,f.y,f.size,f.size,bad?'#d2746d':'#d9bd8d');rect(f.x+b,f.y+b,f.inner,f.inner,'#14161c');
+    p.image(face,f.x+b,f.y+b,f.inner,f.inner);
+    const m=L.gauge;
+    rect(m.x,m.y,m.w,m.h,'#b6b5a9');rect(m.x+2,m.y+2,m.w-4,m.h-4,'#262a30');
+    const n=view.fullness/100,inner=m.h-8,filled=Math.round(inner*n);
+    const color=n<.5?p.lerpColor(p.color(COLORS.danger),p.color(COLORS.warn),n*2):p.lerpColor(p.color(COLORS.warn),p.color(COLORS.ok),(n-.5)*2);
+    rect(m.x+4,m.y+4+inner-filled,m.w-8,filled,color);
+    if(view.reaction==='poison') {p.noFill();p.stroke('#e87c7c');p.strokeWeight(2);p.rect(m.x-2,m.y-2,m.w+4,m.h+4);}
+  }
+  function commands() {
+    const combo=view.food.combo,{size,gap,y}=L.keys,total=combo.length*(size+gap)-gap;
+    const shake=!reduced&&view.reaction==='wrong'?Math.sin(clock*100)*3:0;
+    combo.forEach((key,i)=>drawKey(p,key,Math.round(320-total/2+i*(size+gap)+shake),y,size,{
+      done:i<view.index,active:i===view.index&&view.phase==='ready',wrong:view.reaction==='wrong',forbidden:view.food.forbidden}));
+    const bar=L.itemBar;
+    rect(bar.x,bar.y,bar.w,bar.h,'#282d34');
+    rect(bar.x,bar.y,bar.w*(view.itemLeft/view.foodSeconds),bar.h,view.itemLeft<1?'#e07871':'#d4b87f');
+    p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.body);p.noStroke();
+    const feedback={wrong:'다시!',poison:'앗, 금지 음식!',success:'+10',discard:'버리기',timeout:'시간 초과'};
+    if(feedback[view.reaction]) {p.fill(view.reaction==='success'?'#badd94':view.reaction==='discard'?'#a9c4d6':'#ef9b91');p.text(feedback[view.reaction],L.feedback.x,L.feedback.y);}
+  }
+  function legend() {
+    const g=L.legend;
+    Object.values(FOODS).forEach((food,i)=>{
+      const y=g.y+i*g.row;drawFood(p,food.id,g.x+g.icon/2,y+g.icon/2,g.icon);
+      if(food.forbidden){
+        drawKey(p,'down',g.keyX,y,g.key,{forbidden:true});drawKey(p,'right',g.keyX+42,y,g.key,{forbidden:true});
+        p.noStroke();p.fill('#efb4a3');p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.small);p.text('×7',g.keyX+g.key+4,y+g.key/2);p.text('×1',g.keyX+42+g.key+4,y+g.key/2);
+      }else food.combo.forEach((key,j)=>drawKey(p,key,g.keyX+j*g.keyStep,y,g.key));
+    });
+  }
+  function timer() {
+    const {right,y}=L.timer;
+    p.fill('#3b2e25');p.noStroke();p.textSize(TEXT.body);p.textAlign(p.RIGHT,p.CENTER);p.text(`${Math.ceil(view.roundLeft)}`,right,y);
+    p.noFill();p.stroke('#5a4636');p.strokeWeight(1);p.circle(right-31,y,10);p.line(right-31,y,right-31,y-3);p.line(right-31,y,right-28,y);
+  }
   return {
-    start() { playerX = 320; elapsed = 0; score = 0; seeds = []; spawned = 0; disposed = false; },
-    update(dt, input) {
-      if (disposed) return;
-      elapsed += dt;
-      playerX = Math.max(40, Math.min(600, playerX + input.x * 250 * dt));
-      if (spawned < 3 && elapsed >= 0.4 + spawned * 1.1) {
-        seeds.push({ x: [320, 300, 340][spawned], y: 28 }); spawned++;
-      }
-      for (const seed of seeds) {
-        seed.y += 95 * dt;
-        if (!seed.done && seed.y > 264 && seed.y < 310 && Math.abs(seed.x - playerX) < 35) {
-          seed.done = true; score++;
-        }
-      }
-      seeds = seeds.filter((seed) => !seed.done && seed.y < 340);
-      report({ label: '모은 씨앗', value: `${score} / 3`, seconds: Math.max(0, 12 - elapsed), progress: score / 3 });
-      if (score >= 3) onFinish({ success: true, score, reason: '볼도 마음도 든든해졌어요.' });
-      else if (elapsed >= 12) onFinish({ success: false, score, reason: '씨앗을 조금 더 모아볼까요?' });
+    start() { round=createFoodRound();sprites=makeGuineaSprites(p);backdrop=makeFoodBackdrop(p,Object.keys(FOODS),{h:L.backdrop.h,wallY:L.wall.y,wallH:L.wall.h,food:L.food.size});view=round.snapshot();disposed=false;finished=false;publish(); },
+    update(dt,input) {
+      if(disposed||finished)return;
+      clock+=dt;round.tick(dt);
+      for(const key of input.commands??[])round.press(key);
+      view=round.snapshot();publish();
+      if(view.outcome){finished=true;onFinish({success:view.outcome==='success',score:view.eaten,reason:view.outcome==='success'?'볼이 빵빵해졌어요. 이제 출발해요!':'60초가 지났어요. 한 번 더 도전해요.'});}
     },
     draw() {
-      drawFloor(p); p.noStroke();
-      p.fill('#18263c'); p.rect(0, 0, 640, 88); p.fill('#aa8052'); p.rect(0, 84, 640, 4);
-      for (let x = 24; x < 640; x += 80) {
-        p.fill('#34485f'); p.rect(x, 12, 48, 54); p.fill('#eec476'); p.rect(x + 8, 28, 8, 8); p.rect(x + 28, 44, 8, 8);
-      }
-      p.fill('#d8a45b'); p.rect(0, 330, 640, 6); p.fill('#17263b'); p.rect(0, 336, 640, 24);
-      for (const seed of seeds) {
-        p.fill('#e3b653'); p.rect(seed.x - 6, seed.y - 12, 12, 24);
-        p.fill('#fff0ae'); p.rect(seed.x - 2, seed.y - 8, 4, 16);
-      }
-      drawGuinea(p, playerX, 302);
+      p.background(COLORS.void);p.noSmooth();p.image(backdrop,0,0);belt();portrait();legend();
+      const fd=L.food;
+      if(view.phase!=='settle')drawFood(p,view.food.id,320,view.phase==='arrival'?fd.arriveFrom+(1-view.phaseLeft/.4)*(fd.restY-fd.arriveFrom):fd.restY,fd.size);
+      const mood=view.reaction==='timeout'?'wrong':view.reaction;
+      const active=view.reactionLeft>0&&['chew','success','wrong','poison'].includes(view.reaction);
+      const wobble=!reduced&&active?Math.round(Math.sin(clock*(mood==='wrong'?95:70))*(mood==='wrong'?3:1.3)):0;
+      const squash=!reduced&&active?Math.sin(clock*55)*1.2:0;
+      const gn=L.guinea;
+      p.image(sprites.backs[mood]??sprites.backs.neutral,gn.x+wobble,gn.y+squash,gn.size,gn.size-squash);
+      commands();timer();
     },
-    dispose() { disposed = true; seeds = []; },
+    dispose() { disposed=true;round?.dispose(); backdrop?.remove();backdrop=null; if(sprites){[...sprites.front,...Object.values(sprites.faces),...Object.values(sprites.backs)].forEach(g=>g.remove());sprites=null;} },
   };
 }
