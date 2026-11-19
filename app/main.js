@@ -94,7 +94,8 @@ async function boot() {
             return factories[id]({ p, onFinish, report, assets: pictures, width:640, height:360 });
           } });
         state = flow.getState();
-        if(new URLSearchParams(window.location?.search??'').get('game')==='seed')flow.jump('seed');
+        const direct=new URLSearchParams(window.location?.search??'').get('game');
+        if(direct&&Object.hasOwn(factories,direct))flow.jump(direct); // ?game=seed, ?game=maze 로 게임 바로 보기
       } catch (error) { showError(error); }
     };
     p.draw = () => {
