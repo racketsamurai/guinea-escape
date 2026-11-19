@@ -1,0 +1,17 @@
+{
+  "name": "guinea-escape-beta",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "p5": "2.4.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
