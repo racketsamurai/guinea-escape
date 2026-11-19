@@ -42,6 +42,23 @@ export function makeGuineaSprites(p) {
   };
 }
 
+// 벨트 뒤 음식 더미와 벽(640×122, layout.js 기준). 시작할 때 한 번만 그려 캐시합니다.
+// 최종 배경 PNG(assets/food/bg-food-pile.png)가 준비되면 이 함수가 그 이미지를 반환하도록 바꾸면 됩니다.
+export function makeFoodBackdrop(p,ids,{h=122,wallY=60,wallH=54,food=24}={}) {
+  const g=p.createGraphics(640,h); g.pixelDensity(1); g.noSmooth(); g.noStroke(); g.background('#080a0d');
+  let seed=20261120; const rand=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+  const pick=(list)=>list[Math.floor(rand()*list.length)];
+  // 뒷줄부터 앞줄 순서로 겹쳐 그려 더미처럼 보이게 합니다.
+  for(let row=0;row<6;row++) {
+    for(let x=-12+(row%2)*9;x<652;x+=17) drawFood(g,pick(ids),x+Math.floor(rand()*5)-2,row*11+Math.floor(rand()*4),food);
+  }
+  g.fill(0,0,0,70); g.rect(0,0,640,12);
+  const box=(x,y,w,h,c)=>{g.fill(c);g.rect(x,y,w,h);};
+  box(0,wallY,640,wallH,'#c4a27c'); box(0,wallY,640,2,'#e6cfa8'); box(0,wallY+2,640,1,'#d8bb93'); box(0,wallY+wallH-3,640,3,'#9c7d5c');
+  for(let i=0;i<1500;i++) box(Math.floor(rand()*640),wallY+3+Math.floor(rand()*(wallH-6)),1,1,pick(['#b08d69','#d5b893','#a8855f','#cdb08a']));
+  return g;
+}
+
 // 작은 도형으로 음식 종류를 구분합니다. 복잡한 에셋 생성은 생략합니다.
 export function drawFood(p,id,x,y,size=20) {
   p.push();p.translate(Math.round(x-size/2),Math.round(y-size/2));p.scale(size/20);p.noStroke();
