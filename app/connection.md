@@ -54,4 +54,4 @@ export function createMazeGame({ p, assets, width, height, onFinish, report }) {
 3. 스토리에서 들어와 다음 스토리로 나가는 흐름 확인.
 4. 내 브랜치에 commit·push하고 PR. main의 최종 검수·merge는 racketsamurai.
 
-공통 틀, 먹이 커맨드 게임, 단발 입력 확장, 16:9 화면은 main에 통합했다(2026-11-20, PR #2). 팀원은 main을 자기 브랜치에 반영한 뒤 작업한다. 별도 프로젝트를 새로 만들지 않고 자기 게임 파일을 교체한다. [최신 인수인계](../docs/인수인계.md)를 참고한다.
+공통 틀, 먹이 커맨드 게임, 단발 입력 확장, 16:9 화면은 main에 통합했다(2026-11-20, PR #2). 팀원은 main을 자기 브랜치에 반영한 뒤 작업한다. 별도 프로젝트를 새로 만들지 않고 자기 게임 파일을 교체한다.

@@ -1,6 +1,6 @@
 # 11월 26일 베타
 
-다른 AI에게 이어서 맡기기: **[인수인계](docs/인수인계.md)**. 먹이 커맨드 게임과 16:9 화면은 main에 통합했다(2026-11-20, [PR #2](https://github.com/racketsamurai/guinea-escape-beta/pull/2)). [먹이 게임 규칙과 바로 실행](games/seed/README.md).
+최신 변경 안내와 역할별 할 일: **[이슈 #8](https://github.com/racketsamurai/guinea-escape-beta/issues/8)**. [먹이 게임 규칙과 바로 실행](games/seed/README.md).
 
 ## 공통 실행 틀 미리보기
 
