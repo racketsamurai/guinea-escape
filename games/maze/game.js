@@ -1,7 +1,7 @@
 import { drawGuinea } from '../../app/draw.js';
 
 // 다희: 이 함수와 아래 임시 맵을 실제 길찾기로 교체합니다.
-// 화면은 640×360(16:9)을 끝까지 채웁니다. 규칙: docs/design/게임화면_디자인_규칙.md
+// 화면은 640×360(16:9)을 끝까지 채웁니다. 규칙: docs/design/화면_디자인_규칙.md
 // 위쪽 48px에는 공통 상단 표시(목적지·남은 시간)가 겹치므로 길·목적지를 두지 않습니다.
 export function createMazeGame({ p, onFinish, report }) {
   const areas = [

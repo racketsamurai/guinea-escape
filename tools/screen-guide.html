@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>화면 디자인 시안</title>
+<!-- 화면 공통 규칙 시안. 값은 모두 app/game-theme.js에서 읽습니다(규칙: docs/design/화면_디자인_규칙.md).
+     열기: npm run dev → http://127.0.0.1:4180/tools/screen-guide.html
+     ?screen=home|walk|dialogue|brief|result|game  한 화면만 꽉 차게 · ?dims=1 치수 표시
+     그림은 자리만 보여 주는 임시 블록입니다. 실제 그림은 디자인 담당이 만듭니다. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css" />
+<style>
+  html,body{margin:0;background:#05070a;color:#e6e9ee;font-family:"Malgun Gothic",system-ui,sans-serif}
+  .bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 16px;font-size:13px}.bar a{color:#ffd36b}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:20px;padding:0 16px 24px}
+  .card h2{font-size:13px;font-weight:600;margin:0 0 6px;color:#aab3bf}
+  .solo{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}
+  .frame{position:relative;width:calc(var(--u)*640);height:calc(var(--u)*360);overflow:hidden;background:var(--void);
+    font-family:var(--font);image-rendering:pixelated;container-type:size}
+  .solo .frame{--u:calc(min(100vw,100vh*16/9)/640)}
+  .abs{position:absolute}
+  /* 공통 UI 부품 */
+  .panel{background:var(--paper);color:var(--ink);border:calc(var(--u)*2) solid var(--frame);box-shadow:calc(var(--u)*2) calc(var(--u)*2) 0 var(--outline)}
+  .dark{background:var(--night);color:var(--light);border:calc(var(--u)*2) solid var(--nightLine)}
+  .btn{display:inline-flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*12);height:calc(var(--u)*24);padding:0 calc(var(--u)*12);
+    background:var(--wood);color:var(--paper);font-size:calc(var(--u)*12);box-shadow:0 calc(var(--u)*2) 0 var(--woodDark);font-weight:700}
+  .btn.sub{background:none;color:var(--ink);box-shadow:none;border:calc(var(--u)*2) solid var(--frame)}
+  .t-small{font-size:calc(var(--u)*10)}.t-body{font-size:calc(var(--u)*12)}.t-talk{font-size:calc(var(--u)*14);line-height:1.6}
+  .t-title{font-size:calc(var(--u)*20)}.t-display{font-size:calc(var(--u)*32);line-height:1.15}
+  .muted{color:var(--inkSoft)}
+  .name{position:absolute;display:flex;align-items:center;padding:0 calc(var(--u)*10);background:var(--wood);color:var(--paper);
+    border:calc(var(--u)*2) solid var(--frame);font-size:calc(var(--u)*12)}
+  .next{position:absolute;right:calc(var(--u)*12);bottom:calc(var(--u)*8);font-size:calc(var(--u)*10);color:var(--inkSoft)}
+  .bubble{position:absolute;display:flex;align-items:center;justify-content:center;background:var(--paper);color:var(--ink);
+    border:calc(var(--u)*1) solid var(--outline);font-size:calc(var(--u)*10)}
+  .meter{height:calc(var(--u)*8);background:#34435c;border:calc(var(--u)*1) solid var(--nightLine)}.meter i{display:block;height:100%;background:var(--ok)}
+  /* 임시 그림 블록 */
+  .ph{position:absolute}
+  .px{background-image:linear-gradient(90deg,#0000 calc(100% - 1px),#0002 0),linear-gradient(#0000 calc(100% - 1px),#0002 0);background-size:calc(var(--u)*16) calc(var(--u)*16)}
+  .illust{filter:blur(calc(var(--u)*0.6))}
+  /* 치수 표시 */
+  .dim{position:absolute;border:1px dashed #5fd0e6;pointer-events:none;z-index:20}
+  .dim b{position:absolute;left:0;top:0;transform:translateY(-100%);background:#5fd0e6;color:#06222a;font:700 calc(var(--u)*6.5)/1.3 "Malgun Gothic",sans-serif;padding:0 calc(var(--u)*2);white-space:nowrap}
+  .dim.in b{transform:none}.dim.r b{left:auto;right:0}.dim.art{border-color:#ffd36b}.dim.art b{background:#ffd36b;color:#241c1c}
+  .safe{position:absolute;border:1px solid #5fd0e680;pointer-events:none;z-index:19}
+  .band{position:absolute;left:0;right:0;top:0;background:repeating-linear-gradient(45deg,#5fd0e622 0 4px,#0000 4px 8px);pointer-events:none;z-index:19}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+import { SAFE, TILE, FONT, TYPE, COLORS, UI, ART } from '../app/game-theme.js';
+const q = new URLSearchParams(location.search), dims = q.has('dims'), only = q.get('screen');
+const sprite = Number(q.get('sprite')) || ART.sprite;
+const root = document.documentElement.style;
+for (const [k, v] of Object.entries(COLORS)) root.setProperty(`--${k}`, v);
+root.setProperty('--font', q.get('font') === 'sans' ? FONT.fallback : `${FONT.family}, ${FONT.fallback}`);
+const u = (n) => `calc(var(--u)*${n})`;
+const at = (x, y, w, h) => `left:${u(x)};top:${u(y)};width:${u(w)};height:${u(h)}`;
+const dim = (x, y, w, h, label, cls = '') => dims ? `<div class="dim ${cls}" style="${at(x, y, w, h)}"><b>${label}</b></div>` : '';
+const guides = () => dims ? `<div class="band" style="height:${u(UI.topBand)}"></div><div class="safe" style="${at(SAFE, SAFE, 640 - SAFE * 2, 360 - SAFE * 2)}"></div>` : '';
+
+const hud = ({ label, value, time }) => `
+  <div class="abs dark" style="${at(UI.hud.x, UI.hud.y, UI.hud.w, UI.hud.h)};display:flex;align-items:center;gap:${u(12)};padding:0 ${u(10)};box-sizing:border-box">
+    <div><div class="t-small" style="color:var(--text)">${label}</div><div class="t-body">${value}</div></div>
+    <div style="flex:1;display:flex;align-items:center;gap:${u(8)}"><span class="t-small" style="color:var(--text)">ENERGY</span><div class="meter" style="flex:1"><i style="width:62%"></i></div></div>
+    ${time ? `<div class="t-body">${time}</div>` : ''}
+  </div>
+  <div class="abs dark t-small" style="${at(UI.system.x, UI.system.y, UI.system.w, UI.system.h)};display:flex;align-items:center;justify-content:center;box-sizing:border-box">처음으로</div>
+  ${dim(UI.hud.x, UI.hud.y, UI.hud.w, UI.hud.h, `상단 표시 ${UI.hud.w}×${UI.hud.h}`, 'in r')}`;
+const talk = (speaker, text, page) => { const t = UI.talk; return `
+  <div class="abs panel" style="${at(t.x, t.y, t.w, t.h)};padding:${u(t.pad + 6)} ${u(t.pad + 4)} ${u(t.pad)};box-sizing:border-box">
+    <p class="t-talk" style="margin:0;font-weight:700">${text}</p><span class="next">${page} · Space ▼</span></div>
+  <div class="name" style="left:${u(t.name.x)};top:${u(t.name.y)};height:${u(t.name.h)};box-sizing:border-box">${speaker}</div>
+  ${dim(t.x, t.y, t.w, t.h, `대화창 ${t.w}×${t.h} · 글자 ${TYPE.talk}`, 'in r')}`; };
+const button = (label, sub = false) => `<span class="btn${sub ? ' sub' : ''}">${label}<span>${sub ? '' : '▶'}</span></span>`;
+
+// 임시 배경: 픽셀 방(홈·이동), 일러스트(대사)
+const pixelRoom = (shade = 0) => `
+  <div class="ph px" style="${at(0, 0, 640, 360)};background-color:#8a6a4f"></div>
+  <div class="ph" style="${at(0, 0, 640, 104)};background:#4a3f5c"></div>
+  <div class="ph" style="${at(0, 100, 640, 4)};background:#2b2236"></div>
+  <div class="ph" style="${at(448, 40, 128, 56)};background:#1d2b4a;box-shadow:inset 0 0 0 ${u(4)} #6b4a33"></div>
+  <div class="ph" style="${at(96, 52, 32, 44)};background:#9fc3d6;box-shadow:inset 0 0 0 ${u(3)} #c9a96e"></div>
+  <div class="ph" style="${at(48, 216, 96, 112)};background:#7f93c7;box-shadow:inset 0 ${u(28)} 0 #e9e2d0"></div>
+  <div class="ph" style="${at(240, 176, 160, 96)};background:#a2465a;box-shadow:inset 0 0 0 ${u(4)} #c96a7b"></div>
+  ${shade ? `<div class="ph" style="${at(0, 0, 640, 360)};background:#080a0d;opacity:${shade}"></div>` : ''}`;
+const guinea = (x, y, s) => `<div class="ph" style="${at(x, y, s, s)};background:#fff0cc;box-shadow:inset ${u(s / 4)} ${u(s / 8)} 0 #c48043, 0 ${u(2)} 0 #17161b"></div>${dim(x, y, s, s, `캐릭터 ${s}×${s}`, 'art')}`;
+
+const screens = {
+  home: ['홈', () => `
+    ${pixelRoom()}
+    ${guinea(208, 248, sprite * 2)}
+    <div class="abs panel" style="${at(ART.homeTitle.x, ART.homeTitle.y, ART.homeTitle.w, ART.homeTitle.h)};padding:${u(16)};box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between">
+      <div class="t-display" style="font-weight:700">기니의<br>탈출 작전</div>${button('시작하기')}</div>
+    ${dim(0, 0, 640, 360, '홈 배경 640×360 (픽셀)', 'art in')}
+    ${dim(ART.homeTitle.x, ART.homeTitle.y, ART.homeTitle.w, ART.homeTitle.h, `제목 판 ${ART.homeTitle.w}×${ART.homeTitle.h} · 제목 ${TYPE.display}`)}`],
+  walk: ['이동 화면 (조감도 + 대화)', () => `
+    ${pixelRoom()}
+    ${guinea(452, 196, sprite)}
+    <div class="bubble" style="${at(462, 178, 12, 12)}">!</div>
+    <div class="ph" style="${at(456, 232, 24, 10)};background:#c0c7cf"></div>
+    ${hud({ label: '할 일', value: '방 둘러보기 1 / 2' })}
+    ${talk('기니', '밥그릇이 텅 비었네.', '1 / 2')}
+    ${dim(462, 178, 12, 12, '! 12×12', '')}
+    ${dims ? `<div class="dim" style="${at(0, 104, TILE, TILE)}"><b>바닥 칸 ${TILE}×${TILE}</b></div>` : ''}`],
+  dialogue: ['대사 화면 (확대 일러스트)', () => `
+    <div class="ph illust" style="${at(-8, -8, 656, 376)};background:radial-gradient(circle at 70% 30%,#f3d9a8,#b98b6a 45%,#5a4660 100%)"></div>
+    <div class="ph illust" style="${at(360, 60, 200, 150)};background:#e9e2d0;opacity:.55;border-radius:${u(12)}"></div>
+    <div class="ph illust" style="${at(ART.portrait.x + 30, ART.portrait.y + 20, 180, 230)};background:radial-gradient(ellipse at 50% 40%,#fff6df,#e8c79a 55%,#c48043 100%);border-radius:45% 45% 30% 30%"></div>
+    ${talk('기니', '뭐야… 이게 나야?<br>잠깐, 어제 보던 기니잖아.', '1 / 3')}
+    <div class="abs dark t-small" style="${at(UI.system.x, UI.system.y, UI.system.w, UI.system.h)};display:flex;align-items:center;justify-content:center;box-sizing:border-box">처음으로</div>
+    ${dim(0, 0, 640, 360, `배경 일러스트 ${640 * ART.illustScale}×${360 * ART.illustScale}`, 'art in')}
+    ${dim(ART.portrait.x, ART.portrait.y, ART.portrait.w, ART.portrait.h, `캐릭터 일러스트 ${ART.portrait.w * ART.illustScale}×${ART.portrait.h * ART.illustScale} (아래는 대화창 뒤로)`, 'art')}`],
+  brief: ['안내 팝업', () => `
+    ${pixelRoom(.55)}
+    <div class="abs panel" style="left:50%;top:50%;transform:translate(-50%,-50%);width:${u(UI.popup.w)};padding:${u(UI.popup.pad)};box-sizing:border-box;text-align:center">
+      <div class="t-small muted">CHAPTER 02</div>
+      <div class="t-title" style="font-weight:700;margin:${u(4)} 0 ${u(12)}">한 입의 용기</div>
+      <div style="background:var(--paperShade);padding:${u(8)};margin-bottom:${u(16)}">
+        <div class="t-body" style="font-weight:700">음식 아래의 방향키를 순서대로 입력해요.</div>
+        <div class="t-small muted" style="margin-top:${u(4)}">음식당 약 1.8초 · 전체 60초 · 정상 음식 +10</div></div>
+      ${button('시작하기')}</div>
+    ${dim(160, 92, UI.popup.w, 176, `팝업 폭 ${UI.popup.w} · 제목 ${TYPE.title} · 본문 ${TYPE.body}`)}`],
+  result: ['결과 팝업', () => `
+    ${pixelRoom(.55)}
+    <div class="abs panel" style="left:50%;top:50%;transform:translate(-50%,-50%);width:${u(UI.popup.w)};padding:${u(UI.popup.pad)};box-sizing:border-box;text-align:center">
+      <div style="width:${u(32)};height:${u(32)};margin:0 auto ${u(8)};background:var(--gold);box-shadow:0 ${u(2)} 0 var(--outline)"></div>
+      <div class="t-title" style="font-weight:700">잘했어요, 기니!</div>
+      <p class="t-body muted" style="margin:${u(8)} 0 ${u(16)}">볼이 빵빵해졌어요. 이제 출발해요!</p>
+      <div style="display:flex;gap:${u(8)};justify-content:center">${button('이야기 이어가기')}${button('다시 해보기', true)}</div></div>
+    ${dim(304, 112, 32, 32, '결과 아이콘 32×32', 'art')}`],
+  game: ['미니게임 (먹이 커맨드)', () => `
+    <img src="../docs/visuals/06-food-command-16x9.png" alt="" class="ph" style="${at(0, 0, 640, 360)}">
+    <div class="abs dark t-small" style="${at(UI.system.x, UI.system.y, UI.system.w, UI.system.h)};display:flex;align-items:center;justify-content:center;box-sizing:border-box">처음으로</div>
+    ${dims ? `<div class="dim in" style="${at(0, 0, 640, 360)};border-color:#ffd36b"><b style="background:#ffd36b;color:#241c1c">게임별 배치는 게임 폴더의 layout.js · 에셋 요청서</b></div>` : ''}`],
+};
+
+const frame = (id, scale) => `<div class="frame" data-screen="${id}" style="${scale ? `--u:${scale}px` : ''}">${screens[id][1]()}${guides()}</div>`;
+const el = document.getElementById('root');
+if (only && screens[only]) { el.className = 'solo'; el.innerHTML = frame(only); }
+else {
+  const links = Object.entries(screens).map(([id, [name]]) => `<a href="?screen=${id}${dims ? '&dims=1' : ''}">${name}</a>`).join(' · ');
+  el.innerHTML = `<div class="bar"><strong>화면 디자인 시안</strong>${links}<a href="?${dims ? '' : 'dims=1'}">${dims ? '치수 끄기' : '치수 보기'}</a></div>
+    <div class="grid">${Object.keys(screens).map((id) => `<div class="card"><h2>${screens[id][0]}</h2>${frame(id, 0.875)}</div>`).join('')}</div>`;
+}
+</script>
+</body>
+</html>

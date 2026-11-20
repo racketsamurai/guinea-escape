@@ -3,7 +3,7 @@ import { COLORS, TEXT } from '../../app/game-theme.js';
 
 // 기니 방: 조감도로 돌아다니다 물건 앞에서 Space(말하기)를 누르면 대사가 나옵니다.
 // 대사 문구는 story/script.js의 room 단계에서 고칩니다. 그림은 코드로 그린 임시 그림입니다.
-// 화면 640×360, 위쪽 48px는 공통 상단 표시 자리. 규칙: docs/design/게임화면_디자인_규칙.md
+// 화면 640×360, 위쪽 48px는 공통 상단 표시 자리. 규칙: docs/design/화면_디자인_규칙.md
 export const ROOM = {
   wall: { x: 16, y: 48, w: 608, h: 56 },
   floor: { x: 16, y: 104, w: 608, h: 240 },
