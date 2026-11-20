@@ -1,4 +1,5 @@
-const directions={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
+// act = 말하기·살펴보기(Space, Enter, E). 이동에는 영향을 주지 않고 단발 명령으로만 들어갑니다.
+const directions={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'act',Enter:'act',KeyE:'act'};
 export function createGameInput(){
   const held=new Map(),pointers=new Map(),commands=[];
   return {
@@ -8,7 +9,8 @@ export function createGameInput(){
       held.set(code,key);return true;
     },
     keyUp(code){held.delete(code);},
-    pointerDown(id,key){if(!['left','right','up','down'].includes(key))return;if(!pointers.has(id))commands.push(key);pointers.set(id,key);},
+    press(key){commands.push(key);},
+    pointerDown(id,key){if(!['left','right','up','down','act'].includes(key))return;if(!pointers.has(id))commands.push(key);pointers.set(id,key);},
     pointerUp(id){pointers.delete(id);},
     clear(){held.clear();pointers.clear();commands.length=0;},
     read(){const keys=new Set([...held.values(),...pointers.values()]);return {x:Number(keys.has('right'))-Number(keys.has('left')),y:Number(keys.has('down'))-Number(keys.has('up')),commands:commands.splice(0)};},
