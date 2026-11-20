@@ -12,7 +12,7 @@
 
 스토리: [전체 흐름·대사](story/scenes.md) · [스토리 에셋 목록](story/assets.md).
 
-디자인: [게임 화면 디자인 규칙](docs/design/게임화면_디자인_규칙.md) · [먹이 게임 에셋 요청서](docs/design/먹이게임_에셋_요청서.md).
+디자인: [화면 디자인 규칙(홈·대사·이동·팝업·게임)](docs/design/화면_디자인_규칙.md) · [시안 페이지](tools/screen-guide.html) · [먹이 게임 에셋 요청서](docs/design/먹이게임_에셋_요청서.md).
 
 작업 시작: [GitHub 순서와 단계별 AI 입력 문구](docs/GitHub_사용법.md).
 

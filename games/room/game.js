@@ -3,7 +3,7 @@ import { COLORS, TEXT } from '../../app/game-theme.js';
 
 // 기니 방: 조감도로 돌아다니다 물건 앞에서 Space(말하기)를 누르면 대사가 나옵니다.
 // 대사 문구는 story/script.js의 room 단계에서 고칩니다. 그림은 코드로 그린 임시 그림입니다.
-// 화면 640×360, 위쪽 48px는 공통 상단 표시 자리. 규칙: docs/design/게임화면_디자인_규칙.md
+// 코드 좌표 640×360(화면 960×540), 위쪽 48(화면 72)px는 공통 상단 표시 자리. 기니는 코드 32 = 화면 48. 규칙: docs/design/화면_디자인_규칙.md
 export const ROOM = {
   wall: { x: 16, y: 48, w: 608, h: 56 },
   floor: { x: 16, y: 104, w: 608, h: 240 },
@@ -28,7 +28,7 @@ export function createRoomScene({ p, onFinish, report, step }) {
   let x, y, direction, seen, talk, near, clock, done, disposed;
   const say = (lines, then) => { talk = lines?.length ? { lines, i: 0, then } : null; if (!talk) then?.(); };
   const blocked = (nx, ny) => {
-    const box = { x: nx - 26, y: ny - 4, w: 52, h: 26 }, w = R.walk; // 그림 몸통 아래쪽(발) 기준
+    const box = { x: nx - 13, y: ny - 2, w: 26, h: 12 }, w = R.walk; // 그림 몸통 아래쪽(발) 기준(기니 32 = 화면 48)
     if (box.x < w.x || box.y < w.y || box.x + box.w > w.x + w.w || box.y + box.h > w.y + w.h) return true;
     return R.solids.some((s) => box.x < s.x + s.w && box.x + box.w > s.x && box.y < s.y + s.h && box.y + box.h > s.y);
   };
@@ -64,7 +64,7 @@ export function createRoomScene({ p, onFinish, report, step }) {
     // 거울과 슈퍼스타 포스터(벽)
     r(116, 56, 40, 44, '#c9a96e'); r(120, 60, 32, 36, '#9fc3d6'); r(124, 64, 6, 12, '#d8edf5');
     r(168, 58, 44, 38, '#e8bc6c'); r(171, 61, 38, 32, '#5a3f6e');
-    p.push(); p.translate(190, 80); p.scale(.4); drawGuinea(p, 0, 0, 'down'); p.pop();
+    drawGuinea(p, 190, 79, 'down', 26);
     // 문(벽)
     r(520, 52, 48, 52, '#6b4a33'); r(524, 56, 40, 48, '#86603f'); r(556, 78, 4, 4, '#e8bc6c');
     // 침대와 휴대폰
