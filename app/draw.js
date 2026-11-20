@@ -19,10 +19,3 @@ export function drawGuinea(p, x, y, direction = 'down', size = 32) {
   }));
   p.pop();
 }
-
-export function drawFloor(p, tint = '#26364f') {
-  p.background(tint); p.noStroke();
-  for (let x = 0; x < 640; x += 32) for (let y = 0; y < 360; y += 32) {
-    if ((x / 32 + y / 32) % 2 === 0) { p.fill('#2d3f59'); p.rect(x, y, 32, 32); }
-  }
-}

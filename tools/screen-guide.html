@@ -4,12 +4,13 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>화면 디자인 시안</title>
-<!-- 화면 공통 규칙 시안(960×540 기준). 색·글꼴·글자 크기·UI 자리는 모두 app/game-theme.js에서 읽습니다.
+<!-- 화면 공통 규칙 시안(960×540 기준). 실제 게임과 같은 UI 파일(app/ui.css)과 값(app/game-theme.js)을 씁니다.
      규칙 문서: docs/design/화면_디자인_규칙.md
      열기: npm run dev → http://127.0.0.1:4180/tools/screen-guide.html
      ?screen=home|walk|dialogue|brief|result|game|pixels  한 화면만 크게 · ?dims=1 치수 표시
-     그림은 자리만 보여 주는 임시 블록입니다. 실제 그림은 디자인 담당이 만듭니다. -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css" />
+     배경·캐릭터 그림은 자리만 보여 주는 임시 블록입니다. 실제 그림은 디자인 담당이 만듭니다. -->
+<link rel="stylesheet" href="../node_modules/galmuri/dist/galmuri.css" />
+<link rel="stylesheet" href="../app/ui.css" />
 <style>
   html,body{margin:0;background:#05070a;color:#e6e9ee;font-family:"Malgun Gothic",system-ui,sans-serif}
   .bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 16px;font-size:13px}.bar a{color:#ffd36b}
@@ -17,26 +18,11 @@
   .card{container-type:inline-size;min-width:0}.card .frame{--u:calc(100cqw/960)}
   .card h2{font-size:13px;font-weight:600;margin:0 0 6px;color:#aab3bf}
   .solo{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}
-  .frame{position:relative;width:calc(var(--u)*960);height:calc(var(--u)*540);overflow:hidden;background:var(--void);font-family:var(--font);image-rendering:pixelated}
+  .frame{position:relative;width:calc(var(--u)*960);height:calc(var(--u)*540);overflow:hidden;background:var(--void);image-rendering:pixelated}
   .solo .frame{--u:calc(min(100vw,100vh*16/9)/960)}
-  .abs{position:absolute}
-  /* 공통 UI 부품 — 크기·두께는 game-theme.js의 TYPE·UI 값 */
-  .panel{background:var(--paper);color:var(--ink);border:calc(var(--u)*var(--bd)) solid var(--frame);box-shadow:calc(var(--u)*var(--bd)) calc(var(--u)*var(--bd)) 0 var(--outline)}
-  .dark{background:var(--night);color:var(--light);border:calc(var(--u)*var(--bd)) solid var(--nightLine)}
-  .btn{display:inline-flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*18);height:calc(var(--u)*var(--btn-h));padding:0 calc(var(--u)*var(--btn-x));
-    background:var(--wood);color:var(--paper);font-size:calc(var(--u)*var(--t-body));box-shadow:0 calc(var(--u)*var(--btn-s)) 0 var(--woodDark);font-weight:700}
-  .btn.sub{background:none;color:var(--ink);box-shadow:none;border:calc(var(--u)*var(--bd)) solid var(--frame)}
-  .t-small{font-size:calc(var(--u)*var(--t-small))}.t-body{font-size:calc(var(--u)*var(--t-body))}.t-talk{font-size:calc(var(--u)*var(--t-talk));line-height:1.6}
-  .t-title{font-size:calc(var(--u)*var(--t-title))}.t-display{font-size:calc(var(--u)*var(--t-display));line-height:1.15}
-  .muted{color:var(--inkSoft)}
-  .name{position:absolute;display:flex;align-items:center;padding:0 calc(var(--u)*15);background:var(--wood);color:var(--paper);
-    border:calc(var(--u)*var(--bd)) solid var(--frame);font-size:calc(var(--u)*var(--t-body));box-sizing:border-box}
-  .next{position:absolute;right:calc(var(--u)*18);bottom:calc(var(--u)*12);font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft)}
+  .abs,.ph{position:absolute}
   .bubble{position:absolute;display:flex;align-items:center;justify-content:center;background:var(--paper);color:var(--ink);
     border:calc(var(--u)*2) solid var(--outline);font-size:calc(var(--u)*var(--t-small));font-weight:700}
-  .meter{height:calc(var(--u)*12);background:#34435c;border:calc(var(--u)*2) solid var(--nightLine)}.meter i{display:block;height:100%;background:var(--ok)}
-  /* 임시 그림 블록 */
-  .ph{position:absolute}
   .px{background-image:linear-gradient(90deg,#0000 calc(100% - 1px),#0002 0),linear-gradient(#0000 calc(100% - 1px),#0002 0);background-size:calc(var(--u)*var(--tile)) calc(var(--u)*var(--tile))}
   .illust{filter:blur(calc(var(--u)*1))}
   /* 치수 표시 */
@@ -50,94 +36,59 @@
 <body>
 <div id="root"></div>
 <script type="module">
-import { SCREEN, SAFE, TILE, FONT, TYPE, COLORS, UI, ART } from '../app/game-theme.js';
+import { SCREEN, SAFE, TILE, TYPE, COLORS, UI, ART } from '../app/game-theme.js';
+import { applyTheme } from '../app/apply-theme.js';
 const q = new URLSearchParams(location.search), dims = q.has('dims'), only = q.get('screen');
-const sprite = Number(q.get('sprite')) || ART.sprite;
-const W = SCREEN.width, H = SCREEN.height;
-const css = document.documentElement.style;
-for (const [k, v] of Object.entries(COLORS)) css.setProperty(`--${k}`, v);
-for (const [k, v] of Object.entries(TYPE)) css.setProperty(`--t-${k}`, v);
-css.setProperty('--bd', UI.border); css.setProperty('--btn-h', UI.button.h); css.setProperty('--btn-x', UI.button.padX);
-css.setProperty('--btn-s', UI.button.shadow); css.setProperty('--tile', TILE);
-css.setProperty('--font', q.get('font') === 'sans' ? FONT.fallback : `${FONT.family}, ${FONT.fallback}`);
+const W = SCREEN.width, H = SCREEN.height, sprite = ART.sprite;
+applyTheme(document.documentElement);
 const u = (n) => `calc(var(--u)*${n})`;
 const at = (x, y, w, h) => `left:${u(x)};top:${u(y)};width:${u(w)};height:${u(h)}`;
 const dim = (x, y, w, h, label, cls = '') => dims ? `<div class="dim ${cls}" style="${at(x, y, w, h)}"><b>${label}</b></div>` : '';
 const guides = () => dims ? `<div class="band" style="height:${u(UI.topBand)}"></div><div class="safe" style="${at(SAFE, SAFE, W - SAFE * 2, H - SAFE * 2)}"></div>` : '';
 
-const hud = ({ label, value, time }) => `
-  <div class="abs dark" style="${at(UI.hud.x, UI.hud.y, UI.hud.w, UI.hud.h)};display:flex;align-items:center;gap:${u(18)};padding:0 ${u(15)};box-sizing:border-box">
-    <div><div class="t-small" style="color:var(--text)">${label}</div><div class="t-body">${value}</div></div>
-    <div style="flex:1;display:flex;align-items:center;gap:${u(12)}"><span class="t-small" style="color:var(--text)">ENERGY</span><div class="meter" style="flex:1"><i style="width:62%"></i></div></div>
-    ${time ? `<div class="t-body">${time}</div>` : ''}
-  </div>${system()}
-  ${dim(UI.hud.x, UI.hud.y, UI.hud.w, UI.hud.h, `상단 표시 ${UI.hud.w}×${UI.hud.h}`, 'in r')}`;
-function system() { return `<div class="abs dark t-small" style="${at(UI.system.x, UI.system.y, UI.system.w, UI.system.h)};display:flex;align-items:center;justify-content:center;box-sizing:border-box">처음으로</div>`; }
-const talk = (speaker, text, page) => { const t = UI.talk; return `
-  <div class="abs panel" style="${at(t.x, t.y, t.w, t.h)};padding:${u(t.pad + 6)} ${u(t.pad + 6)} ${u(t.pad)};box-sizing:border-box">
-    <p class="t-talk" style="margin:0;font-weight:700">${text}</p><span class="next">${page} · Space ▼</span></div>
-  <div class="name" style="left:${u(t.name.x)};top:${u(t.name.y)};height:${u(t.name.h)}">${speaker}</div>
-  ${dim(t.x, t.y, t.w, t.h, `대화창 ${t.w}×${t.h} · 글자 ${TYPE.talk} · 최대 2줄`, 'in r')}`; };
+// 아래 UI 조각은 app/main.js가 실제로 만드는 마크업과 같습니다.
 const button = (label, sub = false) => `<span class="btn${sub ? ' sub' : ''}">${label}<span>${sub ? '' : '▶'}</span></span>`;
+const system = () => `<div class="sys dark">처음으로</div>`;
+const hud = (label, value, time = '') => `<div class="hud dark"><div><span class="hud-label">${label}</span><span class="hud-value">${value}</span></div>
+  <div class="meter"><i style="width:50%"></i></div>${time ? `<div><span class="hud-label">남은 시간</span><span class="hud-value">${time}</span></div>` : ''}</div>${system()}
+  ${dim(UI.hud.x, UI.hud.y, UI.hud.w, UI.hud.h, `상단 표시 ${UI.hud.w}×${UI.hud.h}`, 'in r')}`;
+const talk = (speaker, text, page) => { const t = UI.talk; return `<div class="talk-box panel"><span class="name-tag">${speaker}</span><p class="line">${text}</p><span class="next">${page} · Space ▼</span></div>
+  ${dim(t.x, t.y, t.w, t.h, `대화창 ${t.w}×${t.h} · 글자 ${TYPE.talk} · 한 줄 약 36자, 최대 2줄`, 'in r')}`; };
+const popup = (inner) => `<div class="ph" style="${at(0, 0, W, H)};background:var(--void);opacity:.55"></div><section class="popup panel">${inner}</section>`;
 
 // 임시 배경(자리만 보여 주는 블록)
-const pixelRoom = (shade = 0) => `
+const pixelRoom = () => `
   <div class="ph px" style="${at(0, 0, W, H)};background-color:#8a6a4f"></div>
   <div class="ph" style="${at(0, 0, W, 156)};background:#4a3f5c"></div>
   <div class="ph" style="${at(0, 150, W, 6)};background:#2b2236"></div>
   <div class="ph" style="${at(672, 84, 192, 66)};background:#1d2b4a;box-shadow:inset 0 0 0 ${u(6)} #6b4a33"></div>
   <div class="ph" style="${at(144, 84, 48, 60)};background:#9fc3d6;box-shadow:inset 0 0 0 ${u(4)} #c9a96e"></div>
   <div class="ph" style="${at(72, 324, 144, 168)};background:#7f93c7;box-shadow:inset 0 ${u(42)} 0 #e9e2d0"></div>
-  <div class="ph" style="${at(360, 264, 240, 144)};background:#a2465a;box-shadow:inset 0 0 0 ${u(6)} #c96a7b"></div>
-  ${shade ? `<div class="ph" style="${at(0, 0, W, H)};background:#080a0d;opacity:${shade}"></div>` : ''}`;
+  <div class="ph" style="${at(360, 264, 240, 144)};background:#a2465a;box-shadow:inset 0 0 0 ${u(6)} #c96a7b"></div>`;
 const guinea = (x, y, s) => `<div class="ph" style="${at(x, y, s, s)};background:#fff0cc;box-shadow:inset ${u(s / 4)} ${u(s / 8)} 0 #c48043, 0 ${u(3)} 0 #17161b"></div>${dim(x, y, s, s, `캐릭터 ${s}×${s}`, 'art')}`;
 
 const screens = {
-  home: ['홈', () => { const t = ART.homeTitle; return `
-    ${pixelRoom()}
-    ${guinea(312, 360, sprite * 2)}
-    <div class="abs panel" style="${at(t.x, t.y, t.w, t.h)};padding:${u(24)};box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between">
-      <div class="t-display" style="font-weight:700">기니의<br>탈출 작전</div>${button('시작하기')}</div>
-    ${dim(0, 0, W, H, `홈 배경 ${W}×${H} (픽셀)`, 'art in')}
-    ${dim(t.x, t.y, t.w, t.h, `제목 판 ${t.w}×${t.h} · 제목 ${TYPE.display}`)}`; }],
-  walk: ['이동 화면 (조감도 + 대화)', () => `
-    ${pixelRoom()}
-    ${guinea(672, 288, sprite)}
-    <div class="bubble" style="${at(690, 258, 18, 18)}">!</div>
-    <div class="ph" style="${at(684, 348, 36, 15)};background:#c0c7cf"></div>
-    ${hud({ label: '할 일', value: '방 둘러보기 1 / 2' })}
-    ${talk('기니', '밥그릇이 텅 비었네.', '1 / 2')}
-    ${dim(690, 258, 18, 18, '! 18×18')}
-    ${dims ? `<div class="dim" style="${at(0, 156, TILE, TILE)}"><b>바닥 칸 ${TILE}×${TILE}</b></div>` : ''}`],
+  home: ['홈', () => { const t = ART.homeTitle; return `${pixelRoom()}${guinea(312, 360, sprite * 2)}
+    <section class="home-title panel"><h1>기니의<br>탈출 작전</h1>${button('시작하기')}</section>
+    ${dim(0, 0, W, H, `홈 배경 ${W}×${H} (픽셀)`, 'art in')}${dim(t.x, t.y, t.w, t.h, `제목 판 ${t.w}×${t.h} · 제목 ${TYPE.display}`)}`; }],
+  walk: ['이동 화면 (조감도 + 대화)', () => `${pixelRoom()}${guinea(672, 288, sprite)}
+    <div class="bubble" style="${at(690, 258, 18, 18)}">!</div><div class="ph" style="${at(684, 348, 36, 15)};background:#c0c7cf"></div>
+    ${hud('할 일', '방 둘러보기 1 / 2')}${talk('기니', '밥그릇이 텅 비었네.', '1 / 2')}
+    ${dim(690, 258, 18, 18, '! 18×18')}${dims ? `<div class="dim" style="${at(0, 156, TILE, TILE)}"><b>바닥 칸 ${TILE}×${TILE}</b></div>` : ''}`],
   dialogue: ['대사 화면 (확대 일러스트)', () => { const pt = ART.portrait; return `
     <div class="ph illust" style="${at(-12, -12, W + 24, H + 24)};background:radial-gradient(circle at 70% 30%,#f3d9a8,#b98b6a 45%,#5a4660 100%)"></div>
     <div class="ph illust" style="${at(540, 90, 300, 225)};background:#e9e2d0;opacity:.55;border-radius:${u(18)}"></div>
     <div class="ph illust" style="${at(pt.x + 45, pt.y + 30, 270, 345)};background:radial-gradient(ellipse at 50% 40%,#fff6df,#e8c79a 55%,#c48043 100%);border-radius:45% 45% 30% 30%"></div>
-    ${talk('기니', '뭐야… 이게 나야?<br>잠깐, 어제 보던 기니잖아.', '1 / 3')}
-    ${system()}
+    ${talk('기니', '뭐야… 이게 나야? 잠깐, 어제 보던 기니잖아.', '1 / 3')}${system()}
     ${dim(0, 0, W, H, `배경 일러스트 ${W * ART.illustScale}×${H * ART.illustScale}`, 'art in')}
     ${dim(pt.x, pt.y, pt.w, pt.h, `캐릭터 일러스트 ${pt.w * ART.illustScale}×${pt.h * ART.illustScale} (아래는 대화창 뒤로)`, 'art')}`; }],
-  brief: ['안내 팝업', () => `
-    ${pixelRoom(.55)}
-    <div class="abs panel" style="left:50%;top:50%;transform:translate(-50%,-50%);width:${u(UI.popup.w)};padding:${u(UI.popup.pad)};box-sizing:border-box;text-align:center">
-      <div class="t-small muted">CHAPTER 02</div>
-      <div class="t-title" style="font-weight:700;margin:${u(6)} 0 ${u(18)}">한 입의 용기</div>
-      <div style="background:var(--paperShade);padding:${u(12)};margin-bottom:${u(24)}">
-        <div class="t-body" style="font-weight:700">음식 아래의 방향키를 순서대로 입력해요.</div>
-        <div class="t-small muted" style="margin-top:${u(6)}">음식당 약 1.8초 · 전체 60초 · 정상 음식 +10</div></div>
-      ${button('시작하기')}</div>
-    ${dim(240, 138, UI.popup.w, 264, `팝업 폭 ${UI.popup.w} · 제목 ${TYPE.title} · 본문 ${TYPE.body}`)}`],
-  result: ['결과 팝업', () => `
-    ${pixelRoom(.55)}
-    <div class="abs panel" style="left:50%;top:50%;transform:translate(-50%,-50%);width:${u(UI.popup.w)};padding:${u(UI.popup.pad)};box-sizing:border-box;text-align:center">
-      <div style="width:${u(48)};height:${u(48)};margin:0 auto ${u(12)};background:var(--gold);box-shadow:0 ${u(3)} 0 var(--outline)"></div>
-      <div class="t-title" style="font-weight:700">잘했어요, 기니!</div>
-      <p class="t-body muted" style="margin:${u(12)} 0 ${u(24)}">볼이 빵빵해졌어요. 이제 출발해요!</p>
-      <div style="display:flex;gap:${u(12)};justify-content:center">${button('이야기 이어가기')}${button('다시 해보기', true)}</div></div>
-    ${dim(456, 168, 48, 48, '결과 아이콘 48×48', 'art')}`],
-  game: ['미니게임 (먹이 커맨드)', () => `
-    <img src="../docs/visuals/06-food-command-16x9.png" alt="" class="ph" style="${at(0, 0, W, H)}">
-    ${system()}
+  brief: ['안내 팝업', () => `${pixelRoom()}${popup(`<span class="note">CHAPTER 02</span><h1>한 입의 용기</h1>
+    <div class="box"><strong>음식 아래의 방향키를 순서대로 입력해요.</strong><p>음식당 약 1.8초 · 전체 60초 · 정상 음식 +10</p></div>${button('시작하기')}`)}${system()}
+    ${dim(240, 150, UI.popup.w, 240, `팝업 폭 ${UI.popup.w} · 제목 ${TYPE.title} · 본문 ${TYPE.body}`)}`],
+  result: ['결과 팝업', () => `${pixelRoom()}${popup(`<span class="icon"></span><span class="note">한 입의 용기</span><h1>잘했어요, 기니!</h1>
+    <p>볼이 빵빵해졌어요. 이제 출발해요!</p><div class="actions">${button('이야기 이어가기')}${button('다시 해보기', true)}</div>`)}${system()}
+    ${dim(456, 150, 48, 48, '결과 아이콘 48×48', 'art')}`],
+  game: ['미니게임 (먹이 커맨드)', () => `<img src="../docs/visuals/06-food-command-16x9.png" alt="" class="ph" style="${at(0, 0, W, H)}">${system()}
     ${dims ? `<div class="dim in" style="${at(0, 0, W, H)};border-color:#ffd36b"><b style="background:#ffd36b;color:#241c1c">게임별 배치는 각 게임의 에셋 요청서·배치 가이드</b></div>` : ''}`],
 };
 
@@ -149,8 +100,8 @@ const BASES = [
 ];
 const compareCard = () => `<div class="card"><h2>픽셀 크기 비교 (같은 크기로 보이는 이동 기니)</h2>
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;background:#8a6a4f;padding:12px">
-  ${BASES.map((b) => `<figure style="margin:0;text-align:center;${b.pick ? 'outline:3px solid #ffd36b;outline-offset:4px' : ''}"><canvas data-cells="${ART.sprite * b.w / W}" style="width:100%;aspect-ratio:1;image-rendering:pixelated"></canvas>
-    <figcaption style="font-size:12px;color:#fff0d2;margin-top:6px"><b>${b.w}×${b.w * 9 / 16}</b><br>기니 ${ART.sprite * b.w / W}×${ART.sprite * b.w / W}<br>${b.note}</figcaption></figure>`).join('')}
+  ${BASES.map((b) => `<figure style="margin:0;text-align:center;${b.pick ? 'outline:3px solid #ffd36b;outline-offset:4px' : ''}"><canvas data-cells="${sprite * b.w / W}" style="width:100%;aspect-ratio:1;image-rendering:pixelated"></canvas>
+    <figcaption style="font-size:12px;color:#fff0d2;margin-top:6px"><b>${b.w}×${b.w * 9 / 16}</b><br>기니 ${sprite * b.w / W}×${sprite * b.w / W}<br>${b.note}</figcaption></figure>`).join('')}
   </div></div>`;
 function paintCompare() {
   const inside = (x, y) => {
@@ -172,7 +123,7 @@ function paintCompare() {
   }
 }
 
-const frame = (id) => `<div class="frame" data-screen="${id}">${screens[id][1]()}${guides()}</div>`;
+const frame = (id) => `<div class="frame ui" data-screen="${id}">${screens[id][1]()}${guides()}</div>`;
 const el = document.getElementById('root');
 if (only === 'pixels') { el.innerHTML = `<div style="max-width:900px;margin:24px auto">${compareCard()}</div>`; paintCompare(); }
 else if (only && screens[only]) { el.className = 'solo'; el.innerHTML = frame(only); }

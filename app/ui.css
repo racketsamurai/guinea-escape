@@ -1,0 +1,57 @@
+/* 공통 UI 부품. 게임(index.html)과 시안(tools/screen-guide.html)이 같은 파일을 씁니다.
+   값은 app/apply-theme.js가 game-theme.js에서 CSS 변수로 넣어 줍니다. --u = 960×540 기준 1px의 실제 크기.
+   디자인 담당이 색·글꼴·모양을 바꾸면 game-theme.js 값 또는 이 파일만 고치면 됩니다. */
+.ui{font-family:var(--font);-webkit-font-smoothing:none}
+.ui button{font-family:inherit}
+.panel{background:var(--paper);color:var(--ink);border:calc(var(--u)*var(--bd)) solid var(--frame);box-shadow:calc(var(--u)*var(--bd)) calc(var(--u)*var(--bd)) 0 var(--outline)}
+.dark{background:var(--night);color:var(--light);border:calc(var(--u)*var(--bd)) solid var(--nightLine)}
+.t-small{font-size:calc(var(--u)*var(--t-small))}.t-body{font-size:calc(var(--u)*var(--t-body))}
+.t-talk{font-size:calc(var(--u)*var(--t-talk));line-height:1.6}.t-title{font-size:calc(var(--u)*var(--t-title))}
+.t-display{font-size:calc(var(--u)*var(--t-display));line-height:1.15}
+.muted{color:var(--inkSoft)}
+
+/* 버튼 */
+.btn{display:inline-flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*18);height:calc(var(--u)*var(--btn-h));padding:0 calc(var(--u)*var(--btn-x));
+  border:0;border-radius:0;background:var(--wood);color:var(--paper);font-size:calc(var(--u)*var(--t-body));font-weight:700;box-shadow:0 calc(var(--u)*var(--btn-s)) 0 var(--woodDark);cursor:pointer}
+.btn:hover{filter:brightness(1.15)}.btn:active{transform:translateY(calc(var(--u)*var(--btn-s)));box-shadow:none}
+.btn.sub{background:none;color:var(--ink);box-shadow:none;border:calc(var(--u)*var(--bd)) solid var(--frame);justify-content:center}
+.btn:focus-visible,.talk-box:focus-visible,.sys:focus-visible{outline:calc(var(--u)*3) solid var(--gold);outline-offset:calc(var(--u)*3)}
+
+/* 상단 표시와 처음으로 */
+.hud{position:absolute;left:calc(var(--u)*var(--hud-x));top:calc(var(--u)*var(--hud-y));width:calc(var(--u)*var(--hud-w));height:calc(var(--u)*var(--hud-h));
+  display:flex;align-items:center;gap:calc(var(--u)*18);padding:0 calc(var(--u)*15);box-sizing:border-box;pointer-events:none}
+.hud-label{display:block;font-size:calc(var(--u)*var(--t-small));color:var(--text);line-height:1.2}
+.hud-value{display:block;font-size:calc(var(--u)*var(--t-body));line-height:1.3;white-space:nowrap}
+.meter{flex:1;height:calc(var(--u)*12);background:#34435c;border:calc(var(--u)*2) solid var(--nightLine)}
+.meter>i{display:block;height:100%;width:0;background:var(--ok);transition:width .1s linear}
+.sys{position:absolute;left:calc(var(--u)*var(--sys-x));top:calc(var(--u)*var(--sys-y));width:calc(var(--u)*var(--sys-w));height:calc(var(--u)*var(--sys-h));
+  display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*var(--t-small));cursor:pointer;padding:0}
+.sys:hover{border-color:var(--gold)}
+
+/* 대화창(이동·대사 화면 공통). 이름표는 대화창 안에서 위로 걸쳐 놓입니다. */
+.talk-box{position:absolute;left:calc(var(--u)*var(--talk-x));top:calc(var(--u)*var(--talk-y));width:calc(var(--u)*var(--talk-w));height:calc(var(--u)*var(--talk-h));
+  padding:calc(var(--u)*(var(--talk-pad) + 8)) calc(var(--u)*(var(--talk-pad) + 6)) calc(var(--u)*var(--talk-pad));box-sizing:border-box;text-align:left;cursor:pointer;font:inherit}
+.talk-box .aside{display:block;font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);margin-bottom:calc(var(--u)*4)}
+.talk-box .line{margin:0;font-size:calc(var(--u)*var(--t-talk));line-height:1.6;font-weight:700}
+.talk-box .next{position:absolute;right:calc(var(--u)*18);bottom:calc(var(--u)*12);font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft)}
+.name-tag{position:absolute;left:calc(var(--u)*(var(--name-x) - var(--talk-x) - var(--bd)));top:calc(var(--u)*(var(--name-y) - var(--talk-y) - var(--bd)));
+  height:calc(var(--u)*var(--name-h));display:flex;align-items:center;padding:0 calc(var(--u)*15);box-sizing:border-box;
+  background:var(--wood);color:var(--paper);border:calc(var(--u)*var(--bd)) solid var(--frame);font-size:calc(var(--u)*var(--t-body));font-weight:700}
+
+/* 팝업(안내·결과·끝) */
+.popup{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(var(--u)*var(--pop-w));padding:calc(var(--u)*var(--pop-pad));box-sizing:border-box;text-align:center}
+.popup h1{margin:calc(var(--u)*6) 0 calc(var(--u)*18);font-size:calc(var(--u)*var(--t-title));font-weight:700;line-height:1.3}
+.popup .note{display:block;font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft)}
+.popup .box{background:var(--paperShade);padding:calc(var(--u)*12);margin-bottom:calc(var(--u)*24)}
+.popup .box strong{display:block;font-size:calc(var(--u)*var(--t-body));line-height:1.5}
+.popup .box p{margin:calc(var(--u)*6) 0 0;font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);line-height:1.5}
+.popup>p{margin:calc(var(--u)*-6) 0 calc(var(--u)*24);font-size:calc(var(--u)*var(--t-body));color:var(--inkSoft);line-height:1.5}
+.popup .icon{display:block;width:calc(var(--u)*48);height:calc(var(--u)*48);margin:0 auto calc(var(--u)*12);background:var(--gold);box-shadow:0 calc(var(--u)*3) 0 var(--outline)}
+.popup .icon.fail{background:var(--warn)}
+.popup .actions{display:flex;gap:calc(var(--u)*12);justify-content:center}
+
+/* 홈 제목 판 */
+.home-title{position:absolute;left:calc(var(--u)*var(--title-x));top:calc(var(--u)*var(--title-y));width:calc(var(--u)*var(--title-w));height:calc(var(--u)*var(--title-h));
+  padding:calc(var(--u)*24);box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}
+.home-title h1{margin:0;font-size:calc(var(--u)*var(--t-display));line-height:1.15;font-weight:700}
+.home-title .btn{width:100%}
