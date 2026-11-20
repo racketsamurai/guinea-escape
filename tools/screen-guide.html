@@ -12,7 +12,8 @@
 <style>
   html,body{margin:0;background:#05070a;color:#e6e9ee;font-family:"Malgun Gothic",system-ui,sans-serif}
   .bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 16px;font-size:13px}.bar a{color:#ffd36b}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:20px;padding:0 16px 24px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:20px;padding:0 16px 24px}
+  .card{container-type:inline-size;min-width:0}.card .frame{--u:calc(100cqw/640)}
   .card h2{font-size:13px;font-weight:600;margin:0 0 6px;color:#aab3bf}
   .solo{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}
   .frame{position:relative;width:calc(var(--u)*640);height:calc(var(--u)*360);overflow:hidden;background:var(--void);
@@ -136,13 +137,46 @@ const screens = {
     ${dims ? `<div class="dim in" style="${at(0, 0, 640, 360)};border-color:#ffd36b"><b style="background:#ffd36b;color:#241c1c">게임별 배치는 게임 폴더의 layout.js · 에셋 요청서</b></div>` : ''}`],
 };
 
+// 픽셀 크기 비교: 화면에서 같은 크기로 보이는 기니를 기준 해상도별로 찍어 봅니다(이동 캐릭터 32칸 기준).
+const BASES = [
+  { w: 640, note: '1920 노트북에서 그림 1칸 = 3×3px' },
+  { w: 960, note: '1920 노트북에서 그림 1칸 = 2×2px' },
+  { w: 1280, note: '1920 노트북에서 1칸 = 1.5px (칸 크기가 들쭉날쭉)' },
+];
+const compareCard = () => `<div class="card"><h2>픽셀 크기 비교 (같은 크기로 보이는 기니)</h2>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;background:#8a6a4f;padding:12px">
+  ${BASES.map((b) => `<figure style="margin:0;text-align:center"><canvas data-cells="${32 * b.w / 640}" style="width:100%;aspect-ratio:1;image-rendering:pixelated"></canvas>
+    <figcaption style="font-size:12px;color:#fff0d2;margin-top:6px"><b>${b.w}×${b.w * 9 / 16}</b><br>캐릭터 ${32 * b.w / 640}×${32 * b.w / 640}<br>${b.note}</figcaption></figure>`).join('')}
+  </div></div>`;
+function paintCompare() {
+  const inside = (x, y) => {   // 0~1 좌표의 단순한 기니 모양
+    const body = ((x - .5) / .44) ** 2 + ((y - .6) / .32) ** 2 <= 1;
+    const ear = Math.hypot(x - .27, y - .3) < .09 || Math.hypot(x - .63, y - .28) < .08;
+    return body || ear ? (ear && !body ? 'ear' : 'body') : null;
+  };
+  for (const c of document.querySelectorAll('canvas[data-cells]')) {
+    const n = Number(c.dataset.cells), g = c.getContext('2d'); c.width = c.height = n;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = (i + .5) / n, y = (j + .5) / n, k = inside(x, y); if (!k) continue;
+      const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !inside((i + a + .5) / n, (j + b + .5) / n));
+      let col = k === 'ear' ? '#e99c9a' : x < .42 && y < .66 ? '#c48043' : '#fff0cc';
+      if (k === 'body' && y > .72) col = x < .42 && y < .66 ? col : '#ead8b0';           // 아래쪽 그림자
+      if (Math.hypot(x - .66, y - .52) < .045) col = '#302b35';                          // 눈
+      if (Math.hypot(x - .86, y - .62) < .03) col = '#e99c9a';                           // 코
+      g.fillStyle = edge ? COLORS.outline : col; g.fillRect(i, j, 1, 1);
+    }
+  }
+}
+
 const frame = (id, scale) => `<div class="frame" data-screen="${id}" style="${scale ? `--u:${scale}px` : ''}">${screens[id][1]()}${guides()}</div>`;
 const el = document.getElementById('root');
-if (only && screens[only]) { el.className = 'solo'; el.innerHTML = frame(only); }
+if (only === 'pixels') { el.innerHTML = `<div style="max-width:900px;margin:24px auto">${compareCard()}</div>`; paintCompare(); }
+else if (only && screens[only]) { el.className = 'solo'; el.innerHTML = frame(only); }
 else {
   const links = Object.entries(screens).map(([id, [name]]) => `<a href="?screen=${id}${dims ? '&dims=1' : ''}">${name}</a>`).join(' · ');
-  el.innerHTML = `<div class="bar"><strong>화면 디자인 시안</strong>${links}<a href="?${dims ? '' : 'dims=1'}">${dims ? '치수 끄기' : '치수 보기'}</a></div>
-    <div class="grid">${Object.keys(screens).map((id) => `<div class="card"><h2>${screens[id][0]}</h2>${frame(id, 0.875)}</div>`).join('')}</div>`;
+  el.innerHTML = `<div class="bar"><strong>화면 디자인 시안</strong>${links} · <a href="?screen=pixels">픽셀 크기 비교</a><a href="?${dims ? '' : 'dims=1'}">${dims ? '치수 끄기' : '치수 보기'}</a></div>
+    <div class="grid">${compareCard()}${Object.keys(screens).map((id) => `<div class="card"><h2>${screens[id][0]}</h2>${frame(id)}</div>`).join('')}</div>`;
+  paintCompare();
 }
 </script>
 </body>
