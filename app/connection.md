@@ -1,6 +1,6 @@
 # 게임은 이 규칙으로 연결해요
 
-**p5.js 2.4.0 한 개, 캔버스 한 개(640×360).** 공통 코드가 장면을 바꾸고 게임은 종료 결과만 돌려준다. 팀원이 각각 새로운 `setup()`, `draw()`, `createCanvas()`를 추가하지 않는다.
+**p5.js 2.4.0 한 개, 캔버스 한 개(화면 960×540, 게임 코드 좌표 640×360을 1.5배 확대).** 공통 코드가 장면을 바꾸고 게임은 종료 결과만 돌려준다. 팀원이 각각 새로운 `setup()`, `draw()`, `createCanvas()`를 추가하지 않는다.
 
 **화면은 16:9이고 창을 꽉 채운다.** 게임은 640×360 전체를 끝까지 그린다(빈 테두리를 남기지 않는다). 중요한 것은 가장자리 16px 안쪽에 두고, 공통 상단 표시를 쓰는 게임은 위쪽 48px에 길·목적지를 두지 않는다. 크기·간격·색은 [화면 디자인 규칙](../docs/design/화면_디자인_규칙.md)과 `app/game-theme.js` 값을 쓴다.
 
@@ -38,7 +38,7 @@ export function createMazeGame({ p, assets, width, height, onFinish, report }) {
 | 이름 | 쓰임 |
 |---|---|
 | `p` | 공통 p5 인스턴스. p.image, p.fill 등 사용 |
-| `width`, `height` | 게임 좌표 640×360. 화면 확대·축소는 공통 화면이 담당 |
+| `width`, `height` | 게임 코드 좌표 640×360. 공통 틀이 1.5배(960×540)로 확대. 그림 PNG는 960 기준 크기로 받아 코드에서 2/3 크기로 그린다 |
 | `assets` | 공통으로 불러온 이미지. 경로는 `assets/manifest.js`에서 관리 |
 | `onFinish(result)` | `success` 필수, `score`·`reason` 선택. 게임이 다음 장면을 직접 열지 않음 |
 | `report(status)` | 공통 상단 표시. `{ label, value, seconds, progress }`, progress는 0~1 |

@@ -27,7 +27,7 @@
 <div class="frame" id="frame"><img src="../docs/visuals/06-food-command-16x9.png" alt="" id="shot" /></div>
 <script type="module">
 import { LAYOUT as L } from '../games/seed/layout.js';
-import { SAFE } from '../app/game-theme.js';
+import { SAFE, CODE_SCALE as K } from '../app/game-theme.js'; // 상자는 코드 좌표(640), 글자 크기는 그림 기준(960)
 const frame=document.getElementById('frame');
 if(new URLSearchParams(location.search).has('bare'))document.getElementById('shot').remove();
 const u=(n)=>`calc(var(--u)*${n})`;
@@ -38,21 +38,21 @@ function box(x,y,w,h,label,{code=false,safe=false,tag=''}={}){
   frame.append(el);
 }
 const k=L.keys,f=L.food,g=L.legend;
-box(SAFE,SAFE,640-SAFE*2,360-SAFE*2,'',{safe:true});
-box(0,0,640,L.backdrop.h,'① 배경: 음식 더미 + 벽  640×122',{tag:'in'});
-box(0,L.belt.y,32,L.belt.h,'② 가로 벨트 타일 32×38',{tag:'below'});
-box(L.chute.x,L.gate.y+L.gate.h,L.chute.w,16,'③ 세로 벨트 타일 44×16',{tag:'left'});
-box(L.gate.x,L.gate.y,L.gate.w,L.gate.h,'④ 배출구 86×54');
-box(100-f.size/2,L.belt.foodY-f.size/2,f.size,f.size,'⑤ 음식 24×24');
-box(L.guinea.x,L.guinea.y,L.guinea.size,L.guinea.size,'⑥ 기니 뒷모습 64×64');
-box(L.face.x+L.face.border,L.face.y+L.face.border,L.face.inner,L.face.inner,'⑦ 기니 얼굴 96×96');
-box(320-(4*(k.size+k.gap)-k.gap)/2,k.y,k.size,k.size,'⑧ 방향키 32×32',{tag:'below'});
-box(g.x,g.y,g.icon,g.icon,'⑨ 표 아이콘 16×16');
-box(g.keyX+g.keyStep,g.y+g.row,g.key,g.key,'⑩ 표 방향키 16×16',{tag:'below'});
+const s=SAFE/K;box(s,s,640-s*2,360-s*2,'',{safe:true});
+box(0,0,640,L.backdrop.h,'① 배경: 음식 더미 + 벽  960×183',{tag:'in'});
+box(0,L.belt.y,32,L.belt.h,'② 가로 벨트 타일 48×57',{tag:'below'});
+box(L.chute.x,L.gate.y+L.gate.h,L.chute.w,16,'③ 세로 벨트 타일 66×24',{tag:'left'});
+box(L.gate.x,L.gate.y,L.gate.w,L.gate.h,'④ 배출구 129×81');
+box(100-f.size/2,L.belt.foodY-f.size/2,f.size,f.size,'⑤ 음식 36×36');
+box(L.guinea.x,L.guinea.y,L.guinea.size,L.guinea.size,'⑥ 기니 뒷모습 96×96');
+box(L.face.x+L.face.border,L.face.y+L.face.border,L.face.inner,L.face.inner,'⑦ 기니 얼굴 144×144');
+box(320-(4*(k.size+k.gap)-k.gap)/2,k.y,k.size,k.size,'⑧ 방향키 48×48',{tag:'below'});
+box(g.x,g.y,g.icon,g.icon,'⑨ 표 아이콘 24×24');
+box(g.keyX+g.keyStep,g.y+g.row,g.key,g.key,'⑩ 표 방향키 24×24',{tag:'below'});
 box(L.gauge.x,L.gauge.y,L.gauge.w,L.gauge.h,'게이지(코드)',{code:true});
 box(L.timer.right-38,L.timer.y-8,38,16,'시간(코드)',{code:true});
 const legend=document.createElement('div');legend.className='legend';
-legend.innerHTML='<div><i></i>그려 줄 그림 (번호 = 요청서 번호)</div><div><i class="c"></i>코드가 그림</div><div><i class="s"></i>안전 여백 16px</div><div>기준 640×360 · 이 이미지는 3배(1920×1080)</div>';
+legend.innerHTML='<div><i></i>그려 줄 그림 (번호 = 요청서 번호)</div><div><i class="c"></i>코드가 그림</div><div><i class="s"></i>안전 여백 24px</div><div>기준 960×540 · 이 이미지는 2배(1920×1080)</div>';
 frame.append(legend);
 </script>
 </body>

@@ -6,6 +6,7 @@ import { createMazeGame } from '../games/maze/game.js';
 import { createRoomScene } from '../games/room/game.js';
 import { createGameInput } from './input.js';
 import { frameSeconds } from './frame-time.js';
+import { SCREEN, CODE_SCALE } from './game-theme.js';
 
 const $ = (id) => document.getElementById(id);
 const controls = createGameInput();
@@ -75,9 +76,9 @@ function render(next) {
 
 function backdrop(p, image) {
   if (!image) { p.background('#27344b'); return; }
-  const scale = Math.max(640/image.width,360/image.height);
+  const scale = Math.max(SCREEN.width/image.width,SCREEN.height/image.height);
   const width = image.width*scale, height=image.height*scale;
-  p.image(image,(640-width)/2,(360-height)/2,width,height);
+  p.image(image,(SCREEN.width-width)/2,(SCREEN.height-height)/2,width,height);
 }
 
 async function boot() {
@@ -93,7 +94,7 @@ async function boot() {
     pInst = p;
     p.setup = async () => {
       try {
-        const canvas = p.createCanvas(640,360); canvas.parent('canvas-root');
+        const canvas = p.createCanvas(SCREEN.width,SCREEN.height); canvas.parent('canvas-root'); // 960×540
         canvas.elt.setAttribute('role','img'); canvas.elt.setAttribute('aria-label','기니의 탈출 작전 게임 장면');
         p.pixelDensity(1); p.noSmooth();
         const loaded = await Promise.all(Object.entries(assetManifest).map(async ([id,path]) => [id,await p.loadImage(path)]));
@@ -116,7 +117,8 @@ async function boot() {
           flow.update(frameSeconds(p.deltaTime,state.step.id,resumed),controls.read());
           resumed=false;
         }
-        if (state.screen === 'game') { p.noSmooth(); flow.draw(); }
+        // 게임은 640×360 좌표로 그리고 여기서 1.5배(960×540)로 확대합니다. 그림 PNG는 960 기준 크기로 받아 1:1로 보입니다.
+        if (state.screen === 'game') { p.noSmooth(); p.push(); p.scale(CODE_SCALE); flow.draw(); p.pop(); }
       } else {
         const image = state.screen === 'story' ? pictures.dialogueScene : state.step?.id === 'maze' && state.screen === 'brief' ? pictures.office : pictures.home;
         if (state.screen === 'story') p.smooth(); else p.noSmooth();
