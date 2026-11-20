@@ -1,0 +1,76 @@
+/** Shared lifecycle. Games report a result; only this controller changes scenes.
+ *  kind: story(대사) | game(안내 → 게임 → 결과) | explore(조감도 이동 장면: 안내·결과 없이 바로 시작하고 끝나면 다음 장면) */
+export function createFlow({ steps, createGame, clearInput = () => {}, onChange = () => {} }) {
+  if (!steps?.length) throw new Error('At least one story/game step is required.');
+  let state = { screen: 'home', index: 0, lineIndex: 0, result: null, results: {} };
+  let active = null;
+  let generation = 0;
+
+  const snapshot = () => ({ ...state, step: steps[state.index] ?? null,
+    result: state.result && { ...state.result }, results: structuredClone(state.results) });
+  const notify = () => onChange(snapshot());
+  function dispose() {
+    generation++;
+    const old = active;
+    active = null;
+    old?.dispose();
+    clearInput();
+  }
+  function enter(index) {
+    dispose();
+    state.index = index;
+    state.lineIndex = 0;
+    state.result = null;
+    const kind = steps[index]?.kind;
+    state.screen = index >= steps.length ? 'ending' : kind === 'game' || kind === 'explore' ? 'brief' : 'story';
+    if (kind === 'explore') { play(); return; } // 조감도 이동 장면은 안내 없이 바로 시작
+    notify();
+  }
+  function play() {
+    if (state.screen !== 'brief') return;
+    dispose();
+    state.screen = 'game';
+    state.result = null;
+    const token = generation;
+    const stepId = steps[state.index].id;
+    const finish = (result) => {
+      if (token !== generation || state.screen !== 'game') return;
+      if (typeof result?.success !== 'boolean') throw new Error('Game result needs success: true or false.');
+      state.result = { success: result.success, score: Number(result.score) || 0, reason: result.reason ?? '' };
+      if (result.success) state.results[stepId] = { ...state.result };
+      if (result.success && steps[state.index].kind === 'explore') { enter(state.index + 1); return; } // 결과 팝업 없이 다음 장면
+      dispose();
+      state.screen = 'result';
+      notify();
+    };
+    active = createGame(stepId, finish);
+    for (const name of ['start', 'update', 'draw', 'dispose']) {
+      if (typeof active?.[name] !== 'function') throw new Error(`${stepId} needs ${name}().`);
+    }
+    notify();
+    active.start();
+  }
+  return {
+    getState: snapshot,
+    start() { state.results = {}; enter(0); },
+    home() { dispose(); state = { screen: 'home', index: 0, lineIndex: 0, result: null, results: {} }; notify(); },
+    next() {
+      if (state.screen === 'story') {
+        const lines = steps[state.index].lines ?? [];
+        if (state.lineIndex + 1 < lines.length) { state.lineIndex++; clearInput(); notify(); }
+        else enter(state.index + 1);
+      } else if (state.screen === 'result' && state.result.success) enter(state.index + 1);
+    },
+    play,
+    retry() { if (state.screen === 'result') { state.screen = 'brief'; play(); } },
+    jump(id) {
+      const index = steps.findIndex((step) => step.id === id);
+      if (index < 0) return;
+      state.results = {};
+      enter(index);
+    },
+    update(dt, input) { if (state.screen === 'game') active?.update(dt, input); },
+    draw() { if (state.screen === 'game') active?.draw(); },
+    dispose,
+  };
+}
