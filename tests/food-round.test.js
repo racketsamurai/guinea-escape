@@ -40,10 +40,10 @@ test('discarding forbidden food is safe, but eating it halves current fullness',
   assert.equal(q.snapshot().fullness,10);
   assert.equal(q.snapshot().reaction,'poison');
 });
-test('food deadline is 1.3 times faster, starts after arrival, and timeout deducts ten', () => {
+test('food deadline is 1.69 times faster, starts after arrival, and timeout deducts ten', () => {
   const r=game.createFoodRound({nextFood:()=>game.FOODS.hay,initialFullness:20});
-  r.tick(0.2); assert.ok(Math.abs(r.snapshot().itemLeft-3/1.3)<1e-8);
-  r.tick(0.2); r.tick(3/1.3-.1); assert.equal(r.snapshot().fullness,20);
+  r.tick(0.2); assert.ok(Math.abs(r.snapshot().itemLeft-3/1.69)<1e-8);
+  r.tick(0.2); r.tick(3/1.69-.1); assert.equal(r.snapshot().fullness,20);
   r.tick(0.11); assert.equal(r.snapshot().fullness,10);
   assert.equal(r.snapshot().reaction,'timeout');
 });

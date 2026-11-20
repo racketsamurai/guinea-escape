@@ -8,7 +8,7 @@ export function createSeedGame({p,onFinish,report}) {
   const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rect=(x,y,w,h,c)=>{p.noStroke();p.fill(c);p.rect(x,y,w,h);};
   function publish() {
-    report({label:'포만감',value:`${view.fullness} / 100`,seconds:view.roundLeft,progress:view.fullness/100,
+    report({label:'ENERGY',value:`${view.fullness} / 100`,seconds:view.roundLeft,progress:view.fullness/100,
       food:view.food.name,combo:view.food.combo,completed:view.index,phase:view.phase,reaction:view.reaction,fullness:view.fullness});
   }
   function belt() {

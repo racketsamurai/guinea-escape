@@ -29,7 +29,7 @@ function report({ label, value, seconds, progress, food, combo, completed, phase
   $('hud-time').textContent = `${Math.ceil(seconds)}초`;
   $('hud-progress').style.width = `${Math.max(0,Math.min(1,progress))*100}%`;
   if(food){
-    const message=`${food} · ${combo.map(k=>({left:'←',up:'↑',right:'→',down:'↓'}[k])).join(' ')} · ${completed}/${combo.length} · ${phase} · ${reaction} · 포만감 ${fullness}`;
+    const message=`${food} · ${combo.map(k=>({left:'←',up:'↑',right:'→',down:'↓'}[k])).join(' ')} · ${completed}/${combo.length} · ${phase} · ${reaction} · ENERGY ${fullness}`;
     if($('food-status').textContent!==message)$('food-status').textContent=message;
     Object.assign($('stage').dataset,{food,combo:combo.join(','),completed:String(completed),phase,reaction,fullness:String(fullness)});
   }
