@@ -9,9 +9,9 @@ export const storySteps = [
   },
   {
     id: 'seed', kind: 'game', chapter: '02', title: '한 입의 용기',
-    subtitle: '커맨드로 먹이를 먹고 포만감을 채워요.',
+    subtitle: '커맨드로 먹이를 먹고 ENERGY를 채워요.',
     instruction: '음식 아래의 방향키를 순서대로 입력해요. 금지 음식은 ↓ 7번 후 → 1번!',
-    detail: '음식당 약 2.3초 · 전체 60초 · 정상 음식 +10 · 금지 음식 실수 시 절반 감소',
+    detail: '음식당 약 1.8초 · 전체 60초 · 정상 음식 +10 · 금지 음식 실수 시 절반 감소',
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 복도',

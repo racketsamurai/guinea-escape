@@ -1,5 +1,5 @@
 // 게임 규칙만 관리합니다. 그림은 art.js에서 교체합니다.
-export const DIFFICULTY = 1.3;
+export const DIFFICULTY = 1.69; // 1.3 × 1.3 (기존 3초 기준 1.69배 빠름)
 export const FOOD_SECONDS = 3 / DIFFICULTY;
 export const FOODS = {
   hay: { id:'hay', name:'건초', combo:['left','up','right'] },
