@@ -3,6 +3,7 @@ import { storySteps } from '../story/script.js';
 import { assetManifest } from '../assets/manifest.js';
 import { createSeedGame } from '../games/seed/game.js';
 import { createMazeGame } from '../games/maze/game.js';
+import { createRoomScene } from '../games/room/game.js';
 import { createGameInput } from './input.js';
 import { frameSeconds } from './frame-time.js';
 
@@ -10,7 +11,7 @@ const $ = (id) => document.getElementById(id);
 const controls = createGameInput();
 let flow, pInst, pictures = {}, state, firstPaint = false;
 let resumed = false;
-const factories = { seed: createSeedGame, maze: createMazeGame };
+const factories = { room: createRoomScene, seed: createSeedGame, maze: createMazeGame };
 const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button = (action, label, quiet = false) => `<button type="button" class="${quiet ? 'secondary' : 'primary'}" data-action="${action}">${label}<span aria-hidden="true">${quiet ? '' : '→'}</span></button>`;
 
@@ -24,7 +25,15 @@ function showError(error) {
   $('touch-controls').hidden = true;
   $('overlay').innerHTML = `<section class="loading"><h1>화면을 준비하지 못했어요.</h1><p>${safe(error.message)}</p><p>이미지 경로를 확인하고 새로고침해 주세요.</p></section>`;
 }
-function report({ label, value, seconds, progress, food, combo, completed, phase, reaction, fullness }) {
+// 조감도 장면의 대화창. 같은 줄이면 다시 그리지 않습니다.
+function showTalk(talk) {
+  const box = $('talk'), key = talk ? `${talk.speaker}|${talk.text}|${talk.index}` : '';
+  if (box.dataset.key === key) return;
+  box.dataset.key = key; box.hidden = !talk;
+  box.innerHTML = talk ? `<span class="speaker">${safe(talk.speaker)}</span><p class="dialogue-text">${safe(talk.text)}</p><div class="dialogue-bottom"><span>${talk.index+1} / ${talk.total}</span><span class="talk-next">Space ▶</span></div>` : '';
+}
+function report({ label, value, seconds, progress, food, combo, completed, phase, reaction, fullness, talk }) {
+  if (talk !== undefined) showTalk(talk);
   $('hud-label').textContent = label; $('hud-value').textContent = value;
   $('hud-time').textContent = `${Math.ceil(seconds)}초`;
   $('hud-progress').style.width = `${Math.max(0,Math.min(1,progress))*100}%`;
@@ -45,6 +54,7 @@ function render(next) {
   $('touch-controls').hidden = state.screen !== 'game';
   $('touch-controls').dataset.game = state.step?.id;
   $('overlay').hidden = state.screen === 'game';
+  if (state.screen !== 'game' || state.step?.kind !== 'explore') showTalk(null);
   if (state.screen === 'home') {
     $('overlay').innerHTML = `<section class="home-panel"><h1>기니의<br>탈출 작전</h1>${button('start','시작하기')}</section>`;
   } else if (state.screen === 'story') {
@@ -91,11 +101,11 @@ async function boot() {
         flow = createFlow({ steps: storySteps, clearInput, onChange: render,
           createGame(id,onFinish) {
             if (!factories[id]) throw new Error(`등록되지 않은 게임: ${id}`);
-            return factories[id]({ p, onFinish, report, assets: pictures, width:640, height:360 });
+            return factories[id]({ p, onFinish, report, assets: pictures, width:640, height:360, step: storySteps.find((s) => s.id === id) });
           } });
         state = flow.getState();
         const direct=new URLSearchParams(window.location?.search??'').get('game');
-        if(direct&&Object.hasOwn(factories,direct))flow.jump(direct); // ?game=seed, ?game=maze 로 게임 바로 보기
+        if(direct&&Object.hasOwn(factories,direct))flow.jump(direct); // ?game=room, ?game=seed, ?game=maze 로 바로 보기
       } catch (error) { showError(error); }
     };
     p.draw = () => {
@@ -119,10 +129,11 @@ async function boot() {
 function act(action) { if (flow && typeof flow[action] === 'function') flow[action](); }
 $('overlay').addEventListener('click', (event) => { const target=event.target.closest('[data-action]'); if(target) act(target.dataset.action); });
 $('home-button').addEventListener('click', () => act('home'));
+$('talk').addEventListener('click', () => controls.press('act')); // 대화창을 눌러도 다음 줄
 
 document.addEventListener('keydown',(event) => {
   if (event.target.matches('input,textarea,select,[contenteditable="true"]')) return;
-  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'].includes(event.code)) {
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','KeyE'].includes(event.code)) {
     if (state?.screen === 'game') { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
   }
   if (event.code==='Enter' && !event.repeat && !event.target.closest('button,a')) {

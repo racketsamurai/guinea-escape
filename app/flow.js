@@ -1,4 +1,5 @@
-/** Shared lifecycle. Games report a result; only this controller changes scenes. */
+/** Shared lifecycle. Games report a result; only this controller changes scenes.
+ *  kind: story(대사) | game(안내 → 게임 → 결과) | explore(조감도 이동 장면: 안내·결과 없이 바로 시작하고 끝나면 다음 장면) */
 export function createFlow({ steps, createGame, clearInput = () => {}, onChange = () => {} }) {
   if (!steps?.length) throw new Error('At least one story/game step is required.');
   let state = { screen: 'home', index: 0, lineIndex: 0, result: null, results: {} };
@@ -20,7 +21,9 @@ export function createFlow({ steps, createGame, clearInput = () => {}, onChange 
     state.index = index;
     state.lineIndex = 0;
     state.result = null;
-    state.screen = index >= steps.length ? 'ending' : steps[index].kind === 'game' ? 'brief' : 'story';
+    const kind = steps[index]?.kind;
+    state.screen = index >= steps.length ? 'ending' : kind === 'game' || kind === 'explore' ? 'brief' : 'story';
+    if (kind === 'explore') { play(); return; } // 조감도 이동 장면은 안내 없이 바로 시작
     notify();
   }
   function play() {
@@ -35,6 +38,7 @@ export function createFlow({ steps, createGame, clearInput = () => {}, onChange 
       if (typeof result?.success !== 'boolean') throw new Error('Game result needs success: true or false.');
       state.result = { success: result.success, score: Number(result.score) || 0, reason: result.reason ?? '' };
       if (result.success) state.results[stepId] = { ...state.result };
+      if (result.success && steps[state.index].kind === 'explore') { enter(state.index + 1); return; } // 결과 팝업 없이 다음 장면
       dispose();
       state.screen = 'result';
       notify();

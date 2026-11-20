@@ -95,3 +95,25 @@ test('finishing the last game shows ending; restarting clears the old results', 
   assert.equal(flow.getState().step.id, 'intro');
   assert.deepEqual(flow.getState().results, {});
 });
+
+test('an explore scene starts without a briefing and moves on to the next step without a result popup', () => {
+  const games = [];
+  const flow = module.createFlow({
+    steps: [
+      { id: 'room', kind: 'explore' },
+      { id: 'seed', kind: 'game' },
+    ],
+    createGame(id, finish) {
+      const game = { id, finish, disposals: 0, start() {}, update() {}, draw() {}, dispose() { this.disposals++; } };
+      games.push(game);
+      return game;
+    },
+  });
+  flow.start();
+  assert.equal(flow.getState().screen, 'game');
+  assert.equal(games[0].id, 'room');
+  games[0].finish({ success: true, score: 0 });
+  assert.equal(games[0].disposals, 1);
+  assert.equal(flow.getState().step.id, 'seed');
+  assert.equal(flow.getState().screen, 'brief');
+});
