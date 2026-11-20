@@ -26,7 +26,11 @@ export function createRoomScene({ p, onFinish, report, step }) {
   const R = ROOM, data = step ?? {};
   const spotLines = data.spots ?? {}, required = data.required ?? ['phone', 'bowl'];
   let x, y, direction, seen, talk, near, clock, done, disposed;
-  const say = (lines, then) => { talk = lines?.length ? { lines, i: 0, then } : null; if (!talk) then?.(); };
+  // 대사 묶음: 배열이면 이동 화면 대화창, { closeup: true, lines }이면 확대 일러스트 대사(대사 화면과 같은 연출)
+  const say = (group, then) => {
+    const lines = Array.isArray(group) ? group : group?.lines;
+    talk = lines?.length ? { lines, i: 0, then, mode: group?.closeup ? 'closeup' : 'talk' } : null; if (!talk) then?.();
+  };
   const blocked = (nx, ny) => {
     const box = { x: nx - 13, y: ny - 2, w: 26, h: 12 }, w = R.walk; // 그림 몸통 아래쪽(발) 기준(기니 32 = 화면 48)
     if (box.x < w.x || box.y < w.y || box.x + box.w > w.x + w.w || box.y + box.h > w.y + w.h) return true;
@@ -49,7 +53,7 @@ export function createRoomScene({ p, onFinish, report, step }) {
     const line = talk?.lines[talk.i];
     report({ label: '할 일', value: left ? `방 둘러보기 ${required.length - left} / ${required.length}` : '문으로 나가기',
       seconds: 0, progress: (required.length - left) / required.length,
-      talk: line ? { speaker: line.speaker, text: line.text, index: talk.i, total: talk.lines.length } : null });
+      talk: line ? { speaker: line.speaker, text: line.text, aside: line.aside, index: talk.i, total: talk.lines.length, mode: talk.mode } : null });
   }
   function drawRoom() {
     const r = (a, b, w, h, c) => { p.fill(c); p.rect(a, b, w, h); };
@@ -82,7 +86,7 @@ export function createRoomScene({ p, onFinish, report, step }) {
   return {
     start() {
       ({ x, y } = R.start); direction = 'down'; seen = new Set(); near = null; clock = 0; done = false; disposed = false;
-      say(data.opening); publish();
+      say(data.opening, () => say(data.guide)); publish(); // 확대 대사로 깨어남 → 조작 안내 → 자유 이동
     },
     update(dt, input) {
       if (disposed || done) return;

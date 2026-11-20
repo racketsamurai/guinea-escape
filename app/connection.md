@@ -2,13 +2,13 @@
 
 **p5.js 2.4.0 한 개, 캔버스 한 개(화면 960×540, 게임 코드 좌표 640×360을 1.5배 확대).** 공통 코드가 장면을 바꾸고 게임은 종료 결과만 돌려준다. 팀원이 각각 새로운 `setup()`, `draw()`, `createCanvas()`를 추가하지 않는다.
 
-**화면은 16:9이고 창을 꽉 채운다.** 게임은 640×360 전체를 끝까지 그린다(빈 테두리를 남기지 않는다). 중요한 것은 가장자리 16px 안쪽에 두고, 공통 상단 표시를 쓰는 게임은 위쪽 48px에 길·목적지를 두지 않는다. 크기·간격·색은 [화면 디자인 규칙](../docs/design/화면_디자인_규칙.md)과 `app/game-theme.js` 값을 쓴다.
+**화면은 16:9이고 창을 꽉 채운다.** 게임은 640×360 전체를 끝까지 그린다(빈 테두리를 남기지 않는다). 중요한 것은 가장자리 16px(화면 기준 24px) 안쪽에 두고, 공통 상단 표시를 쓰는 게임은 위쪽 48px(화면 기준 72px)에 길·목적지를 두지 않는다. 게임 코드 숫자는 640 좌표, 디자인 문서 숫자는 960 화면 기준이다. 크기·간격·색은 [화면 디자인 규칙](../docs/design/화면_디자인_규칙.md)과 `app/game-theme.js` 값을 쓴다.
 
 ## 각자 바꿀 파일
 
 - 대환: `games/seed/game.js`의 `createSeedGame(ctx)`.
 - 다희: `games/maze/game.js`의 `createMazeGame(ctx)`.
-- 기니 방(조감도 이동 장면): `games/room/game.js`의 `createRoomScene(ctx)`. `kind: 'explore'` 단계는 안내·결과 팝업 없이 바로 시작하고, 성공하면 다음 장면으로 넘어간다. 대사는 `story/script.js`의 `room` 단계에서, 대화창은 `report({ talk })`로 공통 화면이 그린다. 말하기 키는 Space·Enter·E(단발 명령 `act`), 터치는 `말하기` 버튼.
+- 기니 방(조감도 이동 장면): `games/room/game.js`의 `createRoomScene(ctx)`. 공통 대화창 모양은 `app/ui.css`가 그린다. `kind: 'explore'` 단계는 안내·결과 팝업 없이 바로 시작하고, 성공하면 다음 장면으로 넘어간다. 대사는 `story/script.js`의 `room` 단계에서, 대화창은 `report({ talk })`로 공통 화면이 그린다. 말하기 키는 Space·Enter·E(단발 명령 `act`), 터치는 `말하기` 버튼.
 - 이름과 내보내기(export)는 유지하고 함수 내부를 실제 게임으로 교체한다.
 
 ```js
@@ -41,7 +41,7 @@ export function createMazeGame({ p, assets, width, height, onFinish, report }) {
 | `width`, `height` | 게임 코드 좌표 640×360. 공통 틀이 1.5배(960×540)로 확대. 그림 PNG는 960 기준 크기로 받아 코드에서 2/3 크기로 그린다 |
 | `assets` | 공통으로 불러온 이미지. 경로는 `assets/manifest.js`에서 관리 |
 | `onFinish(result)` | `success` 필수, `score`·`reason` 선택. 게임이 다음 장면을 직접 열지 않음 |
-| `report(status)` | 공통 상단 표시. `{ label, value, seconds, progress }`, progress는 0~1 |
+| `report(status)` | 공통 상단 표시. `{ label, value, seconds, progress }`, progress는 0~1(막대), seconds가 0이면 시간 칸을 비운다. 조감도 장면은 `talk: { speaker, text, index, total, mode }`로 공통 대화창을 띄운다(mode `closeup`이면 확대 일러스트) |
 
 시간은 가능하면 update의 dt로 계산한다. 이동 입력은 input.x/y를 사용한다. 게임마다 document/window 키 입력을 중복 등록할 필요가 없다. 소리·추가 이벤트를 쓸 때는 dispose에서 종료한다.
 
