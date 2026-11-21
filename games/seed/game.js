@@ -29,13 +29,28 @@ export function createSeedGame({p,onFinish,report}) {
     rect(gx+2,gy+11,6,40,'#d4b98c');rect(gx+78,gy+11,6,40,'#d4b98c');
     rect(gx+20,gy+50,46,4,'#e2c797');
   }
+  // 반응별 움직임(동작 줄이기 설정이면 멈춤). dx·dy는 위치, sx·sy는 가로·세로 배율.
+  function motion() {
+    const still={dx:0,dy:0,sx:1,sy:1};
+    if(reduced||!(view.reactionLeft>0))return still;
+    const t=clock,r=view.reaction==='timeout'?'wrong':view.reaction;
+    if(r==='chew'){const n=Math.abs(Math.sin(t*48));return {dx:Math.sin(t*31)*1,dy:n*2.5,sx:1+n*.05,sy:1-n*.06};}
+    if(r==='success')return {dx:0,dy:-Math.abs(Math.sin(t*18))*6,sx:1,sy:1};
+    if(r==='wrong')return {dx:Math.round(Math.sin(t*95)*4),dy:0,sx:1,sy:1};
+    if(r==='poison')return {dx:Math.round(Math.sin(t*120)*2),dy:1,sx:1.02,sy:.97};
+    return still;
+  }
   function portrait() {
     const bad=view.reaction==='wrong'||view.reaction==='poison'||view.reaction==='timeout';
     const mood=view.reaction==='timeout'?'wrong':view.reaction;
     const face=sprites.faces[mood]??sprites.front[view.fullness>=70?2:view.fullness>=35?1:0];
     const f=L.face,b=f.border;
     rect(f.x,f.y,f.size,f.size,bad?'#d2746d':'#d9bd8d');rect(f.x+b,f.y+b,f.inner,f.inner,'#14161c');
-    p.image(face,f.x+b,f.y+b,f.inner,f.inner);
+    // 정면 얼굴도 뒷모습과 같이 움직입니다: 먹을 때 오물오물(볼이 부풀며 위아래로 갉작), 틀리면 도리도리, 성공하면 폴짝.
+    const mv=motion(),ctx=p.drawingContext,w=f.inner*mv.sx,h=f.inner*mv.sy;
+    ctx.save();ctx.beginPath();ctx.rect(f.x+b,f.y+b,f.inner,f.inner);ctx.clip(); // 액자 밖으로 나가지 않게
+    p.image(face,Math.round(f.x+b+(f.inner-w)/2+mv.dx),Math.round(f.y+b+f.inner-h+mv.dy),w,h);
+    ctx.restore();
     const m=L.gauge;
     rect(m.x,m.y,m.w,m.h,'#b6b5a9');rect(m.x+2,m.y+2,m.w-4,m.h-4,'#262a30');
     const n=view.fullness/100,inner=m.h-8,filled=Math.round(inner*n);
@@ -52,7 +67,7 @@ export function createSeedGame({p,onFinish,report}) {
     rect(bar.x,bar.y,bar.w,bar.h,'#282d34');
     rect(bar.x,bar.y,bar.w*(view.itemLeft/view.foodSeconds),bar.h,view.itemLeft<1?'#e07871':'#d4b87f');
     p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.body);p.noStroke();
-    const feedback={wrong:'다시!',poison:'앗, 금지 음식!',success:'+10',discard:'버리기',timeout:'시간 초과'};
+    const feedback={wrong:'놓쳤어요!',poison:'앗, 금지 음식!',success:'+10',discard:'버리기',timeout:'시간 초과'};
     if(feedback[view.reaction]) {p.fill(view.reaction==='success'?'#badd94':view.reaction==='discard'?'#a9c4d6':'#ef9b91');p.text(feedback[view.reaction],L.feedback.x,L.feedback.y);}
   }
   function legend() {

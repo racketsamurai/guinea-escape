@@ -21,11 +21,18 @@ test('a full combo adds ten only once, then blocks input until the next serving'
   r.tick(0.8);
   assert.equal(r.snapshot().index,0);
 });
-test('a wrong key resets the current combo without deducting fullness', () => {
-  const r=setup(); r.press('left'); r.press('right');
-  assert.equal(r.snapshot().index,0);
+test('a wrong key deducts ten and skips to the next food while the round clock keeps running', () => {
+  const r=game.createFoodRound({nextFood:()=>game.FOODS.hay,initialFullness:30}); r.tick(0.4);
+  r.press('left'); r.press('right');
   assert.equal(r.snapshot().reaction,'wrong');
-  assert.equal(r.snapshot().fullness,0);
+  assert.equal(r.snapshot().phase,'settle');
+  assert.equal(r.snapshot().fullness,20);
+  const left=r.snapshot().roundLeft; r.tick(0.1); assert.ok(r.snapshot().roundLeft<left);
+  r.press('up'); assert.equal(r.snapshot().phase,'settle'); // 넘어가는 동안 입력 무시
+  r.tick(0.25); assert.equal(r.snapshot().phase,'arrival');
+  r.tick(0.4); assert.equal(r.snapshot().phase,'ready');
+  assert.equal(r.snapshot().index,0);
+  assert.ok(Math.abs(r.snapshot().itemLeft-game.FOOD_SECONDS)<1e-8); // 새 음식은 시간이 처음부터
 });
 test('discarding forbidden food is safe, but eating it halves current fullness', () => {
   const q=game.createFoodRound({nextFood:()=>game.FOODS.chocolate, initialFullness:20});
