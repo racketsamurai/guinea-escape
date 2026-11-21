@@ -33,7 +33,7 @@ export function createFoodRound({nextFood, initialFullness=0, foodSeconds=FOOD_S
       lastKey=key;
       if(key!==food.combo[index]) {
         if(food.forbidden) { fullness=Math.floor(fullness/2); streak=0; settle('poison'); }
-        else { index=0; streak=0; react('wrong'); }
+        else { streak=0; settle('wrong'); } // 틀리면 이 음식은 놓치고 다음 음식으로(ENERGY 변화 없음)
       }
       else {
         index++; react('chew');
