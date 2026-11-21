@@ -1,17 +1,26 @@
-// 윤정: 문구·화자·장면 순서는 여기서 수정합니다. 게임 id(seed, maze)는 유지합니다.
+// 윤정: 문구·화자·장면 순서는 여기서 수정합니다. 게임 id(room, seed, maze)는 유지합니다.
+// kind: story = 대사 화면, game = 안내 → 게임 → 결과, explore = 조감도로 돌아다니며 물건 앞에서 대화(games/room)
+const me = (text) => ({ speaker: '기니', text });
 export const storySteps = [
   {
-    id: 'intro', kind: 'story', chapter: '01', title: '낯선 아침',
-    lines: [
-      { speaker: '기니', text: '잠깐… 내가 기니피그가 됐다고?', aside: '슈퍼스타의 하루가 시작됐다. 통장 잔고만 빼고.' },
-      { speaker: '기니', text: '내 계약서부터 찾아봐야겠어. 하지만 그 전에… 배가 너무 고파.', aside: '탈출도 일단 먹고 나서.' },
-    ],
+    id: 'room', kind: 'explore', chapter: '01', title: '기니의 방',
+    // 대사 묶음: [ ... ] = 이동 화면 대화창, { closeup: true, lines: [ ... ] } = 확대 일러스트 대사(대사 화면과 같은 연출)
+    opening: { closeup: true, lines: [me('아… 몇 시지?'), me('……? 잠깐, 손이 왜 이렇게 작지?')] }, // 들어오자마자(확대)
+    guide: [{ speaker: '안내', text: '방향키로 움직이고, 가까이 가서 Space로 살펴봐요.' }],    // 이어서 조작 안내
+    required: ['phone', 'bowl'], // 이 둘을 살펴봐야 문이 열립니다
+    spots: {
+      mirror: { closeup: true, lines: [me('뭐야… 이게 나야?'), me('잠깐, 어제 보던 기니잖아. 설마 나 지금 부자인 건가?')] },
+      phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 8,400원' }, me('뭐야… 이게 다야?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.' }],
+      bowl: [me('밥그릇이 텅 비었네.'), me('잠깐… 나 밥도 제대로 못 먹고 있었던 거야?')],
+      doorLocked: [me('나가기 전에 방부터 좀 둘러보자. 휴대폰이랑… 밥그릇?')],
+      door: { closeup: true, lines: [me('이상한데… 그럼 돈은 다 어디로 간 거지?'), me('사장실에 뭔가 있을지도 몰라. 가서 확인해보자.'), me('아, 안 되겠다. 뭐라도 좀 먹어야겠어.')] },
+    },
   },
   {
     id: 'seed', kind: 'game', chapter: '02', title: '한 입의 용기',
-    subtitle: '해바라기씨를 모아 에너지를 채워요.',
-    instruction: '← → 또는 A·D로 움직여 씨앗 3개를 받아요.',
-    detail: '제한 시간 12초 · 방향 버튼으로도 움직일 수 있어요.',
+    subtitle: '커맨드로 먹이를 먹고 ENERGY를 채워요.',
+    instruction: '음식 아래의 방향키를 순서대로 입력해요. 금지 음식은 ↓ 7번 후 → 1번!',
+    detail: '음식당 약 1.8초 · 전체 60초 · 정상 음식 +10 · 금지 음식 실수 시 절반 감소',
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 복도',
