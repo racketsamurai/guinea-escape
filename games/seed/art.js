@@ -1,0 +1,95 @@
+// 임시 64×64 스프라이트입니다. PNG가 준비되면 이 파일만 교체할 수 있습니다.
+const cream='#fff0cc', brown='#c48043', pink='#e99c9a', ink='#302b35';
+export function makeGuineaSprites(p) {
+  function sprite(back, expression='neutral', cheeks=0) {
+    const g=p.createGraphics(64,64); g.pixelDensity(1); g.noSmooth(); g.noStroke();
+    const box=(x,y,w,h,c)=>{g.fill(c);g.rect(x,y,w,h);};
+    box(12,54,40,5,'#17161b');
+    box(8,10,12,12,brown); box(44,10,12,12,brown);
+    box(11,13,6,6,pink); box(47,13,6,6,pink);
+    box(12,12,40,8,cream); box(8,20,48,28,cream); box(12,48,40,8,cream);
+    box(12,20,12,8,brown); box(8,28,12,8,brown);
+    if(back) {
+      box(16,36,32,16,brown); box(24,30,16,22,brown);
+      if(expression==='poison') box(20,37,24,5,'#a2b575');
+      if(expression==='wrong') {box(5,26,3,6,pink);box(56,26,3,6,pink);}
+      if(expression==='success') {box(8,41,4,6,'#e5ba62');box(52,41,4,6,'#e5ba62');}
+    } else {
+      const extra=cheeks*3;
+      box(6-extra,35,16+extra,13,expression==='poison'?'#b1c67b':cream);
+      box(42,35,16+extra,13,expression==='poison'?'#b1c67b':cream);
+      box(10-extra,39,10,5,pink); box(44+extra,39,10,5,pink);
+      if(expression==='wrong') {
+        for(const x of [20,40]) {box(x,26,3,3,ink);box(x+3,29,3,3,ink);box(x,29,3,3,ink);box(x+3,26,3,3,ink);}
+      } else if(expression==='success') {
+        for(const x of [20,39]) {box(x,28,3,3,ink);box(x+3,25,3,3,ink);box(x+6,28,3,3,ink);}
+      } else if(expression==='poison') {
+        box(20,29,8,3,ink);box(38,29,8,3,ink);box(44,33,3,6,'#72bcd5');
+      } else {
+        box(21,26,5,8,ink);box(39,26,5,8,ink);box(22,26,2,2,'#fff');box(40,26,2,2,'#fff');
+      }
+      box(30,36,6,4,pink);
+      if(expression==='wrong'||expression==='poison') box(29,44,8,3,ink);
+      else {box(29,42,8,6,ink);box(31,45,4,3,pink);box(31,41,4,3,'#fff');}
+    }
+    box(14,54,10,4,pink);box(40,54,10,4,pink);
+    return g;
+  }
+  return {
+    front:[0,1,2].map((n)=>sprite(false,'neutral',n)),
+    faces:Object.fromEntries(['wrong','poison','success'].map((e)=>[e,sprite(false,e,1)])),
+    backs:Object.fromEntries(['neutral','wrong','poison','success'].map((e)=>[e,sprite(true,e)])),
+  };
+}
+
+// 벨트 뒤 음식 더미와 벽(640×122, layout.js 기준). 시작할 때 한 번만 그려 캐시합니다.
+// 최종 배경 PNG(assets/food/bg-food-pile.png)가 준비되면 이 함수가 그 이미지를 반환하도록 바꾸면 됩니다.
+export function makeFoodBackdrop(p,ids,{h=122,wallY=60,wallH=54,food=24}={}) {
+  const g=p.createGraphics(640,h); g.pixelDensity(1); g.noSmooth(); g.noStroke(); g.background('#080a0d');
+  let seed=20261120; const rand=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+  const pick=(list)=>list[Math.floor(rand()*list.length)];
+  // 뒷줄부터 앞줄 순서로 겹쳐 그려 더미처럼 보이게 합니다.
+  for(let row=0;row<6;row++) {
+    for(let x=-12+(row%2)*9;x<652;x+=17) drawFood(g,pick(ids),x+Math.floor(rand()*5)-2,row*11+Math.floor(rand()*4),food);
+  }
+  g.fill(0,0,0,70); g.rect(0,0,640,12);
+  const box=(x,y,w,h,c)=>{g.fill(c);g.rect(x,y,w,h);};
+  box(0,wallY,640,wallH,'#c4a27c'); box(0,wallY,640,2,'#e6cfa8'); box(0,wallY+2,640,1,'#d8bb93'); box(0,wallY+wallH-3,640,3,'#9c7d5c');
+  for(let i=0;i<1500;i++) box(Math.floor(rand()*640),wallY+3+Math.floor(rand()*(wallH-6)),1,1,pick(['#b08d69','#d5b893','#a8855f','#cdb08a']));
+  return g;
+}
+
+// 작은 도형으로 음식 종류를 구분합니다. 복잡한 에셋 생성은 생략합니다.
+export function drawFood(p,id,x,y,size=20) {
+  p.push();p.translate(Math.round(x-size/2),Math.round(y-size/2));p.scale(size/20);p.noStroke();
+  const r=(a,b,w,h,c)=>{p.fill(c);p.rect(a,b,w,h);};
+  if(id==='hay') {
+    r(1,3,18,14,'#d49b2d');r(1,3,18,4,'#ffe69a');
+    for(let i=3;i<19;i+=4)r(i,7,1,10,'#f5cd5a');
+    r(4,3,3,14,'#8b503e');r(13,3,3,14,'#8b503e');
+  } else if(id==='pepper') {
+    r(8,1,4,4,'#6c9b5c');r(3,6,14,11,'#d95048');r(1,8,18,7,'#d95048');r(4,6,3,9,'#f18b65');r(12,8,2,8,'#a83338');
+  } else if(id==='cucumber') {
+    r(2,7,16,7,'#548144');r(5,5,12,7,'#79a54e');r(5,7,10,2,'#b0c875');r(1,10,3,3,'#385e39');
+  } else if(id==='vitamin') {
+    r(3,5,14,11,'#e9bd72');r(1,8,18,5,'#e9bd72');r(3,4,14,9,'#fff0ba');
+    r(7,6,7,2,'#c38848');r(6,8,2,3,'#c38848');r(7,11,7,2,'#c38848');
+  } else if(id==='bokchoy') {
+    r(6,11,8,8,'#e2eab6');r(8,4,5,13,'#a3c17b');r(2,5,7,8,'#46784c');r(11,2,7,10,'#6c9c57');r(6,0,7,9,'#588b4d');
+  } else if(id==='chocolate') {
+    r(1,3,18,14,'#5d3d38');
+    for(const xx of [2,8,14])for(const yy of [4,10]){r(xx,yy,4,5,'#9a6350');r(xx,yy,4,1,'#c08a65');}
+  } else {
+    r(7,1,7,17,'#d9c6a5');r(4,5,11,10,'#5e4b44');r(6,5,2,10,'#f6e0ad');r(11,3,2,12,'#ba9d77');
+  }
+  p.pop();
+}
+
+export function drawKey(p,key,x,y,size,{done=false,active=false,wrong=false,forbidden=false}={}) {
+  const tones=wrong?['#8e3843','#f7b4a9']:done?['#3c6956','#d8ebc2']:forbidden?['#65353b','#f4b6a6']:active?['#e8bc6c','#44362f']:['#e9dcc3','#544c49'];
+  p.noStroke();p.fill('#17171d');p.rect(x+1,y+3,size,size,2);
+  p.fill(tones[0]);p.rect(x,y,size,size,2);
+  if(active){p.noFill();p.stroke('#ffe8a7');p.strokeWeight(1);p.rect(x+1,y+1,size-2,size-2,1);}
+  p.noStroke();p.fill(tones[1]);p.textAlign(p.CENTER,p.CENTER);p.textSize(size*.65);
+  p.text({left:'←',up:'↑',right:'→',down:'↓'}[key],x+size/2,y+size*.47);
+}

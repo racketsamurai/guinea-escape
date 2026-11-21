@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>먹이 게임 배치 가이드</title>
+<!-- 디자인 요청용 배치 가이드. games/seed/layout.js 값을 그대로 읽어 상자를 그립니다.
+     열기: npm run dev 후 http://127.0.0.1:4180/tools/layout-guide.html (?bare=1 이면 게임 화면 없이 상자만) -->
+<style>
+  html,body{margin:0;background:#05070a;font-family:"Malgun Gothic",system-ui,sans-serif}
+  .frame{--u:calc(min(100vw,100vh*16/9)/640);position:relative;width:calc(var(--u)*640);height:calc(var(--u)*360);margin:auto;overflow:hidden;background:#080a0d}
+  .frame img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:.38}
+  .box{position:absolute;border:calc(var(--u)*.6) dashed #ffd36b;background:#ffd36b14}
+  .box.code{border-color:#8fa3b8;background:#8fa3b80d}
+  .box.safe{border:calc(var(--u)*.5) solid #5fd0e6;background:none}
+  .tag{position:absolute;left:0;top:0;transform:translateY(-100%);white-space:nowrap;font-size:calc(var(--u)*6.5);font-weight:700;line-height:1.25;padding:calc(var(--u)*1) calc(var(--u)*2.5);background:#ffd36b;color:#241c1c}
+  .box.code .tag{background:#8fa3b8}
+  .tag.in{transform:none}
+  .tag.below{top:100%;transform:none}
+  .tag.left{left:auto;right:100%;transform:none}
+  .legend{position:absolute;left:calc(var(--u)*170);top:calc(var(--u)*240);font-size:calc(var(--u)*6.5);color:#e6e9ee;line-height:1.7}
+  .legend i{display:inline-block;width:calc(var(--u)*10);height:calc(var(--u)*5);margin-right:calc(var(--u)*3);vertical-align:middle;border:1px dashed #ffd36b}
+  .legend i.c{border-color:#8fa3b8}.legend i.s{border:1px solid #5fd0e6}
+</style>
+</head>
+<body>
+<div class="frame" id="frame"><img src="../docs/visuals/06-food-command-16x9.png" alt="" id="shot" /></div>
+<script type="module">
+import { LAYOUT as L } from '../games/seed/layout.js';
+import { SAFE, CODE_SCALE as K } from '../app/game-theme.js'; // 상자는 코드 좌표(640), 글자 크기는 그림 기준(960)
+const frame=document.getElementById('frame');
+if(new URLSearchParams(location.search).has('bare'))document.getElementById('shot').remove();
+const u=(n)=>`calc(var(--u)*${n})`;
+function box(x,y,w,h,label,{code=false,safe=false,tag=''}={}){
+  const el=document.createElement('div');el.className=`box${code?' code':''}${safe?' safe':''}`;
+  Object.assign(el.style,{left:u(x),top:u(y),width:u(w),height:u(h)});
+  if(label){const t=document.createElement('span');t.className=`tag ${tag}`;t.textContent=label;el.append(t);}
+  frame.append(el);
+}
+const k=L.keys,f=L.food,g=L.legend;
+const s=SAFE/K;box(s,s,640-s*2,360-s*2,'',{safe:true});
+box(0,0,640,L.backdrop.h,'① 배경: 음식 더미 + 벽  960×183',{tag:'in'});
+box(0,L.belt.y,32,L.belt.h,'② 가로 벨트 타일 48×57',{tag:'below'});
+box(L.chute.x,L.gate.y+L.gate.h,L.chute.w,16,'③ 세로 벨트 타일 66×24',{tag:'left'});
+box(L.gate.x,L.gate.y,L.gate.w,L.gate.h,'④ 배출구 129×81');
+box(100-f.size/2,L.belt.foodY-f.size/2,f.size,f.size,'⑤ 음식 36×36');
+box(L.guinea.x,L.guinea.y,L.guinea.size,L.guinea.size,'⑥ 기니 뒷모습 96×96');
+box(L.face.x+L.face.border,L.face.y+L.face.border,L.face.inner,L.face.inner,'⑦ 기니 얼굴 144×144');
+box(320-(4*(k.size+k.gap)-k.gap)/2,k.y,k.size,k.size,'⑧ 방향키 48×48',{tag:'below'});
+box(g.x,g.y,g.icon,g.icon,'⑨ 표 아이콘 24×24');
+box(g.keyX+g.keyStep,g.y+g.row,g.key,g.key,'⑩ 표 방향키 24×24',{tag:'below'});
+box(L.gauge.x,L.gauge.y,L.gauge.w,L.gauge.h,'게이지(코드)',{code:true});
+box(L.timer.right-38,L.timer.y-8,38,16,'시간(코드)',{code:true});
+const legend=document.createElement('div');legend.className='legend';
+legend.innerHTML='<div><i></i>그려 줄 그림 (번호 = 요청서 번호)</div><div><i class="c"></i>코드가 그림</div><div><i class="s"></i>안전 여백 24px</div><div>기준 960×540 · 이 이미지는 2배(1920×1080)</div>';
+frame.append(legend);
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+/* 게임 페이지 배치. 공통 UI 부품(창·버튼·대화창·팝업·상단 표시)은 app/ui.css, 값은 app/game-theme.js. */
+:root{color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:#05070a;color:#fff0d2;overflow:hidden;font-family:"Malgun Gothic",system-ui,sans-serif}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+/* 16:9 무대: 창 안에 들어가는 가장 큰 크기. --u = 960×540 기준 1px의 실제 크기 */
+.app{width:100vw;height:100dvh;display:flex;align-items:center;justify-content:center}
+.stage{--u:calc(min(100vw,100dvh*16/9)/960);position:relative;width:calc(var(--u)*960);height:calc(var(--u)*540);background:var(--void,#080a0d);isolation:isolate;overflow:hidden}
+#canvas-root{position:absolute;inset:0}#canvas-root canvas{display:block!important;width:100%!important;height:100%!important;image-rendering:pixelated}
+#stage[data-screen="story"] #canvas-root canvas{image-rendering:auto}
+/* 대사 화면 확대 일러스트(이동 장면 중 확대 대사에서도 사용) */
+.closeup{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;image-rendering:auto}
+/* 임시 시안(docs/design-examples/01-dialogue.png)에는 대사창과 이름표가 그려져 있어, 우리 이름표를 넓혀 가립니다.
+   최종 일러스트(배경 1920×1080 + 캐릭터 720×720)로 바꾸면 이 줄과 index.html의 data-sample을 지웁니다. */
+.stage:has(#closeup[data-sample]:not([hidden])) .name-tag{min-width:calc(var(--u)*156)}
+.overlay{position:absolute;inset:0;z-index:2}
+.overlay:empty{pointer-events:none}
+.dim-back{position:absolute;inset:0;background:var(--void);opacity:.55}
+#home-button{z-index:4}#game-hud{z-index:3}#talk{z-index:2}
+.loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*12);text-align:center}
+.loading h1{margin:0;font-size:calc(var(--u)*var(--t-title))}.loading p{margin:0;font-size:calc(var(--u)*var(--t-body))}
+.stage[data-step="room"] .timer{display:none}
+/* 터치 기기용 방향·말하기 버튼(마우스가 있는 기기에서는 숨김) */
+.touch-controls{position:absolute;z-index:4;bottom:calc(var(--u)*12);right:calc(var(--u)*24);display:grid;grid-template-columns:repeat(3,auto);gap:calc(var(--u)*6)}
+.touch-controls button{height:max(40px,calc(var(--u)*48));width:max(40px,calc(var(--u)*48));background:var(--night);color:var(--light);border:calc(var(--u)*var(--bd)) solid var(--nightLine);
+  font-size:max(16px,calc(var(--u)*var(--t-body)));touch-action:none;user-select:none}
+.touch-controls button:active{background:#27364c}
+.touch-controls [data-direction="up"]{grid-column:2}.touch-controls [data-direction="left"]{grid-column:1;grid-row:2}
+.touch-controls [data-direction="down"]{grid-column:2;grid-row:2}.touch-controls [data-direction="right"]{grid-column:3;grid-row:2}
+.touch-controls [data-direction="act"]{display:none;grid-column:1/4;width:auto}.touch-controls[data-game="room"] [data-direction="act"]{display:block}
+@media(hover:hover) and (pointer:fine){.touch-controls{display:none}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
