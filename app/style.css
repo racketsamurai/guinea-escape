@@ -53,12 +53,18 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 
-/* 홈 이름 입력: 기존 패널/버튼 스타일을 그대로 사용합니다. */
-.name-panel{display:flex;flex-direction:column;gap:calc(var(--u)*14)}
-.name-panel .name-title{font-size:calc(var(--u)*30);line-height:1.25;margin:0}
-.name-panel form{display:flex;flex-direction:column;gap:calc(var(--u)*12)}
-.name-panel input{width:100%;height:calc(var(--u)*44);background:var(--paperShade);color:var(--ink);border:calc(var(--u)*3) solid var(--frame);border-radius:0;padding:0 calc(var(--u)*12);font:700 calc(var(--u)*var(--t-body))/1 var(--font);outline:none}
+/* 홈 이름 입력: 기존 패널/버튼 스타일은 유지하되 내용이 잘리지 않도록 이름 입력 화면만 넓게 씁니다. */
+.home-title.name-panel{
+  left:calc(var(--u)*496);top:calc(var(--u)*132);
+  width:calc(var(--u)*440);height:calc(var(--u)*300);
+  padding:calc(var(--u)*28);justify-content:flex-start;
+  gap:calc(var(--u)*18);
+}
+.name-panel .note{display:block;font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);line-height:1}
+.name-panel .name-title{font-size:calc(var(--u)*28);line-height:1.2;margin:0;white-space:nowrap}
+.name-panel form{display:flex;flex-direction:column;gap:calc(var(--u)*14);margin-top:calc(var(--u)*4)}
+.name-panel input{width:100%;height:calc(var(--u)*48);background:var(--paperShade);color:var(--ink);border:calc(var(--u)*3) solid var(--frame);border-radius:0;padding:0 calc(var(--u)*14);font:700 calc(var(--u)*var(--t-body))/1 var(--font);outline:none}
 .name-panel input:focus{border-color:var(--gold)}
 .name-panel input::placeholder{color:var(--inkSoft)}
-.name-panel .btn{align-self:flex-end}
-.name-help{margin:0;color:var(--inkSoft);font-size:calc(var(--u)*var(--t-small));line-height:1.45}
+.name-panel .btn{align-self:stretch}
+.name-help{margin:0;color:var(--inkSoft);font-size:calc(var(--u)*var(--t-small));line-height:1.4}
