@@ -32,8 +32,8 @@ export const storySteps = [
   {
     id: 'maze', kind: 'game', chapter: '04', title: '사장실로 가는 길',
     subtitle: '복도를 지나 오른쪽 위 사장실로 향해요.',
-    instruction: '방향키 또는 W·A·S·D로 기니를 움직여요.',
-    detail: '제한 시간 25초 · 빛나는 사장실 문에 도착하면 성공.',
+    instruction: 'W·A·S·D 키로만 움직이며 경비원을 피해요.',
+    detail: '20초 안에 두 경비원을 피해 사장실 문에 도착하세요.',
   },
   {
     id: 'outro', kind: 'story', chapter: '05', title: '문 너머의 비밀',
