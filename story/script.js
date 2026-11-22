@@ -12,7 +12,7 @@ export const storySteps = [
       mirror: { closeup: true, lines: [me('뭐야… 이게 나야?'), me('잠깐, 어제 보던 기니잖아. 설마 나 지금 부자인 건가?')] },
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 8,400원' }, me('뭐야… 이게 다야?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.' }],
       bowl: [me('밥그릇이 텅 비었네.'), me('잠깐… 나 밥도 제대로 못 먹고 있었던 거야?')],
-      doorLocked: [me('나가기 전에 방부터 좀 둘러보자.')],
+      doorLocked: [me('뭘 더 확인해야 하지?')],
       door: { closeup: true, lines: [me('이상한데… 그럼 돈은 다 어디로 간 거지?'), me('사장실에 가보면 뭔가 알 수 있지 않을까?'), me('이대로는 못 가겠다. 뭐라도 좀 먹어야겠어.')] },
     },
   },
