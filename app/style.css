@@ -63,3 +63,5 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .name-panel input::placeholder{color:var(--inkSoft)}
 .name-panel .btn{align-self:flex-end}
 .name-help{margin:0;color:var(--inkSoft);font-size:calc(var(--u)*var(--t-small));line-height:1.45}
+
+.home-guinea{position:absolute;left:calc(var(--u)*246);top:calc(var(--u)*300);width:calc(var(--u)*96);height:calc(var(--u)*96);image-rendering:pixelated;filter:drop-shadow(calc(var(--u)*4) calc(var(--u)*5) 0 var(--outline))}
