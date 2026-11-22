@@ -6,7 +6,7 @@ export const storySteps = [
     id: 'room', kind: 'explore', chapter: '01', title: '기니의 방',
     // 대사 묶음: [ ... ] = 이동 화면 대화창, { closeup: true, lines: [ ... ] } = 확대 일러스트 대사(대사 화면과 같은 연출)
     opening: { closeup: true, lines: [me('아… 몇 시지?'), me('……? 잠깐, 내 손이 왜 이래?')] }, // 들어오자마자(확대)
-    guide: [{ speaker: '안내', text: '방향키로 움직여 물건 가까이 가서 Space를 눌러 살펴보세요.' }],    // 이어서 조작 안내
+    guide: [me('일단 방부터 둘러보자.'), { speaker: '안내', text: '방향키로 움직여 물건 가까이 가서 Space를 눌러 살펴보세요.' }],    // 이어서 조작 안내
     required: ['phone', 'bowl'], // 이 둘을 살펴봐야 문이 열립니다
     spots: {
       mirror: { closeup: true, lines: [me('뭐야… 이게 나야?'), me('잠깐, 어제 보던 기니잖아. 설마 나 지금 부자인 건가?')] },
