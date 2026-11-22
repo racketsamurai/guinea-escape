@@ -97,8 +97,8 @@ function render(next) {
   const dim = '<div class="dim-back"></div>';
   if (state.screen === 'home') {
     $('overlay').innerHTML = homeMode === 'name'
-      ? `<section class="home-title panel name-panel"><span class="note">PLAYER</span><h1 class="name-title">어떻게 불러드릴까요?</h1><form id="name-form"><input id="player-name" name="playerName" maxlength="8" autocomplete="off" placeholder="이름을 입력하세요" aria-label="플레이어 이름"><button type="submit" class="btn" data-primary>확인<span aria-hidden="true">▶</span></button></form><p class="name-help">입력한 이름은 이야기 속 주인공의 이름으로 표시됩니다.</p></section>`
-      : `<section class="home-title panel"><h1>기니의<br>탈출 작전</h1>${button('start','시작하기')}</section>`;
+      ? `<img class="home-guinea" alt="" src="./assets/maze/guinea-walk-down.png"><section class="home-title panel name-panel"><span class="note">PLAYER</span><h1 class="name-title">어떻게 불러드릴까요?</h1><form id="name-form"><input id="player-name" name="playerName" maxlength="8" autocomplete="off" placeholder="이름을 입력하세요" aria-label="플레이어 이름"><button type="submit" class="btn" data-primary>확인<span aria-hidden="true">▶</span></button></form><p class="name-help">입력한 이름은 이야기 속 주인공의 이름으로 표시됩니다.</p></section>`
+      : `<img class="home-guinea" alt="" src="./assets/maze/guinea-walk-down.png"><section class="home-title panel"><h1>기니의<br>탈출 작전</h1>${button('start','시작하기')}</section>`;
   } else if (state.screen === 'story') {
     // 대사 화면(확대 일러스트): 대화창을 누르거나 Enter·Space로 다음 줄
     const line = step.lines[state.lineIndex];
