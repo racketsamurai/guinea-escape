@@ -6,7 +6,7 @@ import { lookAt } from '../../story/looks.js';
 // 코드 좌표 640×360(화면 960×540), 위쪽 48(화면 72)px는 공통 HUD 자리입니다.
 export const ROOM = {
   walk: { x: 32, y: 116, w: 576, h: 220 },
-  start: { x: 142, y: 252 },
+  start: { x: 190, y: 220 },
   reach: 42,
   solids: [
     { x: 42, y: 210, w: 130, h: 116 }, // 침대
