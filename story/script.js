@@ -1,44 +1,58 @@
 // 윤정: 문구·화자·장면 순서는 여기서 수정합니다. 게임 id(room, seed, maze)는 유지합니다.
 // kind: story = 대사 화면, game = 안내 → 게임 → 결과, explore = 조감도로 돌아다니며 물건 앞에서 대화(games/room)
-const me = (text) => ({ speaker: '기니', text });
+// look: 그 대사에서 보일 그림 구성(배경·표정·소품·휴대폰 화면). 이름 목록과 배치는 story/looks.js.
+//       look이 없는 대사는 같은 묶음의 바로 앞 look을 이어서 씁니다.
+const me = (text, look) => ({ speaker: '기니', text, ...(look && { look }) });
 export const storySteps = [
+  {
+    // 프롤로그(scenes.md 0-3·0-4). 이름 입력이 생기기 전까지 화자는 '나'
+    id: 'prologue', kind: 'story', chapter: '00', title: '슈퍼스타 기니',
+    lines: [
+      { speaker: 'SNS', text: '기니, ○○ 브랜드의 새로운 얼굴이 되다!', aside: '늦은 밤, 침대에 누워 휴대폰을 넘긴다.', look: 'snsAd' },
+      { speaker: 'SNS', text: '기니 첫 단독 팬미팅, 전석 매진!', look: 'snsFan' },
+      { speaker: 'SNS', text: '기니, 새 예능 프로그램 고정 출연 확정!', look: 'snsVariety' },
+      { speaker: 'SNS', text: '올해의 스타상 수상 — 기니', look: 'snsAward' },
+      { speaker: '나', text: '와… 기니 진짜 잘나가네. 저 정도면 돈도 엄청 벌겠지?', look: 'scroll' },
+      { speaker: '나', text: '저렇게 살면 어떤 느낌일까?', aside: '휴대폰을 내려놓고, 스르르 잠이 든다.', look: 'asleep' },
+    ],
+  },
   {
     id: 'room', kind: 'explore', chapter: '01', title: '기니의 방',
     // 대사 묶음: [ ... ] = 이동 화면 대화창, { closeup: true, lines: [ ... ] } = 확대 일러스트 대사(대사 화면과 같은 연출)
-    opening: { closeup: true, lines: [me('아… 몇 시지?'), me('……? 잠깐, 손이 왜 이렇게 작지?')] }, // 들어오자마자(확대)
-    guide: [{ speaker: '안내', text: '방향키로 움직이고, 가까이 가서 Space로 살펴봐요.' }],    // 이어서 조작 안내
+    opening: { closeup: true, lines: [me('아… 몇 시지?', 'wake'), me('……? 잠깐, 내 손이 왜 이래?', 'paws')] }, // 들어오자마자(확대)
+    guide: [{ speaker: '안내', text: '방을 둘러보며 지금 상황을 파악해보세요.' }, { speaker: '안내', text: '방향키로 움직이고, 물건 가까이에서 Space를 눌러 살펴보세요.' }],    // 이어서 조작 안내
     required: ['phone', 'bowl'], // 이 둘을 살펴봐야 문이 열립니다
     spots: {
-      mirror: { closeup: true, lines: [me('뭐야… 이게 나야?'), me('잠깐, 어제 보던 기니잖아. 설마 나 지금 부자인 건가?')] },
-      phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 8,400원' }, me('뭐야… 이게 다야?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.' }],
+      mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('잠깐, 어제 보던 기니잖아. 설마 나 지금 부자인 건가?', 'mirrorCalm')] },
+      phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 8,400원', look: 'bank' }, me('뭐야… 이게 다야?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }],
       bowl: [me('밥그릇이 텅 비었네.'), me('잠깐… 나 밥도 제대로 못 먹고 있었던 거야?')],
-      doorLocked: [me('나가기 전에 방부터 좀 둘러보자. 휴대폰이랑… 밥그릇?')],
-      door: { closeup: true, lines: [me('이상한데… 그럼 돈은 다 어디로 간 거지?'), me('사장실에 뭔가 있을지도 몰라. 가서 확인해보자.'), me('아, 안 되겠다. 뭐라도 좀 먹어야겠어.')] },
+      doorLocked: [me('뭘 더 확인해야 하지?')],
+      door: { closeup: true, lines: [me('진짜 내가 어제 보던 그 기니가 된 거네.', 'realize'), me('돈도 없고, 밥도 제대로 못 먹고 있었네. 대체 무슨 일이 있었던 거야?', 'doubt'), me('사장실에 가보면 뭔가 알 수 있지 않을까?', 'night'), me('배고프다… 일단 뭐라도 먹고 가자.', 'hungry')] },
     },
   },
   {
     id: 'seed', kind: 'game', chapter: '02', title: '한 입의 용기',
     subtitle: '커맨드로 먹이를 먹고 ENERGY를 채워요.',
-    instruction: '음식 아래의 방향키를 순서대로 입력해요. 금지 음식은 ↓ 7번 후 → 1번!',
-    detail: '음식당 약 1.8초 · 전체 60초 · 정상 음식 +10 · 금지 음식 실수 시 절반 감소',
+    instruction: '음식에 표시된 방향키를 순서대로 입력하세요. 금지 음식은 ↓ 7번 후 →!',
+    detail: '음식당 1.8초 · 제한시간 60초 · 정상 음식 +10 ENERGY · 금지 음식 실수 시 ENERGY 절반 감소',
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 복도',
     lines: [
-      { speaker: '기니', text: '이제 좀 살 것 같네. 사장실에 내 계약서가 있을 거야.', aside: '아무도 없는 복도. 작은 발걸음이 시작된다.' },
-      { speaker: '기니', text: '복도를 따라가면 사장실이 나와. 들키지 않게 움직이자.', aside: '이곳의 주인공은, 오늘부터 나.' },
+      { speaker: '기니', text: '후… 이제 좀 살겠다. 사장실로 가보자.', aside: '늦은 밤, 복도는 조용하다.', look: 'corridor' },
+      { speaker: '기니', text: '복도 끝이 사장실이야. 들키지 않게 가자.', aside: '복도 끝, 불이 켜진 사장실이 보인다.', look: 'corridorSneak' },
     ],
   },
   {
     id: 'maze', kind: 'game', chapter: '04', title: '사장실로 가는 길',
     subtitle: '복도를 지나 오른쪽 위 사장실로 향해요.',
-    instruction: '방향키 또는 W·A·S·D로 기니를 움직여요.',
-    detail: '제한 시간 25초 · 빛나는 사장실 문에 도착하면 성공.',
+    instruction: 'W·A·S·D 키로만 움직이며 경비원을 피해요.',
+    detail: '20초 안에 두 경비원을 피해 사장실 문에 도착하세요.',
   },
   {
     id: 'outro', kind: 'story', chapter: '05', title: '문 너머의 비밀',
     lines: [
-      { speaker: '기니', text: '드디어 도착했어. 이제 내 계약서를 확인할 차례야.', aside: '이야기는 다음 장면으로 이어집니다.' },
+      { speaker: '기니', text: '드디어 도착했어. 이제 내 계약서를 확인할 차례야.', aside: '이야기는 다음 장면으로 이어집니다.', look: 'bossDoor' },
     ],
   },
 ];

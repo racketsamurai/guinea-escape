@@ -1,5 +1,6 @@
 import { drawGuinea } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
+import { lookAt } from '../../story/looks.js';
 
 // 기니 방: 조감도로 돌아다니다 물건 앞에서 Space(말하기)를 누르면 대사가 나옵니다.
 // 대사 문구는 story/script.js의 room 단계에서 고칩니다. 그림은 코드로 그린 임시 그림입니다.
@@ -29,7 +30,7 @@ export function createRoomScene({ p, onFinish, report, step }) {
   // 대사 묶음: 배열이면 이동 화면 대화창, { closeup: true, lines }이면 확대 일러스트 대사(대사 화면과 같은 연출)
   const say = (group, then) => {
     const lines = Array.isArray(group) ? group : group?.lines;
-    talk = lines?.length ? { lines, i: 0, then, mode: group?.closeup ? 'closeup' : 'talk' } : null; if (!talk) then?.();
+    talk = lines?.length ? { lines, i: 0, then, mode: group?.closeup ? 'closeup' : 'talk', look: group?.look } : null; if (!talk) then?.();
   };
   const blocked = (nx, ny) => {
     const box = { x: nx - 13, y: ny - 2, w: 26, h: 12 }, w = R.walk; // 그림 몸통 아래쪽(발) 기준(기니 32 = 화면 48)
@@ -53,7 +54,7 @@ export function createRoomScene({ p, onFinish, report, step }) {
     const line = talk?.lines[talk.i];
     report({ label: '할 일', value: left ? `방 둘러보기 ${required.length - left} / ${required.length}` : '문으로 나가기',
       seconds: 0, progress: (required.length - left) / required.length,
-      talk: line ? { speaker: line.speaker, text: line.text, aside: line.aside, index: talk.i, total: talk.lines.length, mode: talk.mode } : null });
+      talk: line ? { speaker: line.speaker, text: line.text, aside: line.aside, index: talk.i, total: talk.lines.length, mode: talk.mode, look: lookAt(talk.lines, talk.i, talk.look) } : null }); // look: 그림 구성(story/looks.js)
   }
   function drawRoom() {
     const r = (a, b, w, h, c) => { p.fill(c); p.rect(a, b, w, h); };

@@ -19,3 +19,7 @@ test('touch controls provide one command per pointer press and release their hel
   assert.deepEqual(i.read(),{x:0,y:1,commands:['down']});
   i.pointerUp(1);assert.deepEqual(i.read(),{x:0,y:0,commands:[]});
 });
+test('WASD-only mode ignores arrow keys and touch movement',()=>{
+  const i=input();i.keyDown('ArrowLeft');i.keyDown('KeyD');i.pointerDown(1,'up');
+  assert.deepEqual(i.read({wasdOnly:true}),{x:1,y:0,commands:['left','right','up']});
+});

@@ -1,6 +1,8 @@
 import { createFlow } from './flow.js';
 import { storySteps } from '../story/script.js';
-import { assetManifest } from '../assets/manifest.js';
+import { assetManifest, foodArt, mazeArt } from '../assets/manifest.js';
+import { art, loadArt } from './art.js';
+import { LOOKS, lookAt, PHONE_FRAME, STORY_IMAGES } from '../story/looks.js';
 import { createSeedGame } from '../games/seed/game.js';
 import { createMazeGame } from '../games/maze/game.js';
 import { createRoomScene } from '../games/room/game.js';
@@ -30,14 +32,36 @@ function showError(error) {
   $('touch-controls').hidden = true;
   $('overlay').innerHTML = `<section class="popup panel"><h1>화면을 준비하지 못했어요.</h1><p>${safe(error.message)}</p><p>이미지 경로를 확인하고 새로고침해 주세요.</p></section>`;
 }
-function showCloseup(on) { $('closeup').hidden = !on; }
+// 대사 장면 그림(story/looks.js): 확대 대사면 배경·캐릭터·소품을, 조감도 대화면 휴대폰 화면만 띄웁니다.
+const unit = (x, y, w, h) => `--x:${x};--y:${y};--w:${w};--h:${h}`;
+function phoneScreen(phone) {
+  if (phone.kind === 'bank') return `<p class="app-name">기니 뱅크</p><p class="label">잔액</p><p class="money">${safe(phone.balance)}</p><p class="label">최근 정산</p><p class="money small">+${safe(phone.recent)}</p>`;
+  if (phone.kind === 'message') return `<p class="app-name">메시지</p><p class="from">${safe(phone.from)}</p><p class="bubble">${safe(phone.text)}</p>`;
+  return `<p class="app-name">기니 ★ 공식</p><img class="post" alt="" src="${phone.image}"><p class="likes">♥ 1.2만</p>`;
+}
+let shownScene = null;
+function showScene(look, closeup) {
+  const scene = closeup ? look ?? LOOKS.plain : null, phone = look?.phone ?? null;
+  if (shownScene && shownScene.scene === scene && shownScene.phone === phone) return;
+  shownScene = { scene, phone };
+  const box = $('closeup');
+  box.hidden = !scene && !phone;
+  box.classList.toggle('pixel', !!scene?.pixel);
+  $('stage').toggleAttribute('data-phone', !!phone);
+  box.innerHTML = [
+    scene?.bg && `<img class="cu-bg" alt="" src="${scene.bg}">`,
+    ...(scene?.props ?? []).map(([src, x, y, w, h, kind]) => `<img class="cu-prop${kind === 'pixel' ? ' pixel' : ''}" alt="" src="${src}" style="${unit(x, y, w, h)}">`),
+    scene?.portrait && `<img class="cu-portrait" alt="" src="${scene.portrait}">`,
+    phone && `<div class="phone"><div class="phone-screen ${phone.kind}">${phoneScreen(phone)}</div><img class="phone-frame" alt="" src="${PHONE_FRAME}"></div>`,
+  ].filter(Boolean).join('');
+}
 // 이동 장면의 대화창. mode가 'closeup'이면 확대 일러스트를 깔고 같은 대화창을 띄웁니다.
 function showTalk(talk) {
   const box = $('talk'), key = talk ? `${talk.mode}|${talk.speaker}|${talk.text}|${talk.index}` : '';
   if (box.dataset.key === key) return;
   box.dataset.key = key; box.hidden = !talk;
   box.innerHTML = talk ? talkInner(talk) : '';
-  showCloseup(talk?.mode === 'closeup');
+  showScene(talk?.look ?? null, talk?.mode === 'closeup');
   $('game-hud').hidden = !!talk && talk.mode === 'closeup' || state?.screen !== 'game' || state?.step?.id === 'seed';
 }
 function report({ label, value, seconds, progress, food, combo, completed, phase, reaction, fullness, talk }) {
@@ -58,13 +82,15 @@ function render(next) {
   $('stage').dataset.screen = state.screen;
   $('stage').dataset.step = step?.id ?? 'ending';
   $('home-button').hidden = state.screen === 'home';
+  if ($('dev-jump')) $('dev-jump').value = state.screen === 'home' ? 'home' : step?.id ?? 'ending';
   $('game-hud').hidden = state.screen !== 'game' || step?.id === 'seed';
   $('food-status').hidden = state.screen !== 'game' || step?.id !== 'seed';
-  $('touch-controls').hidden = state.screen !== 'game';
+  $('touch-controls').hidden = state.screen !== 'game' || step?.id === 'maze';
   $('touch-controls').dataset.game = step?.id;
   $('overlay').hidden = state.screen === 'game';
   if (state.screen !== 'game' || step?.kind !== 'explore') showTalk(null);
-  showCloseup(state.screen === 'story');
+  if (state.screen === 'story') showScene(lookAt(step.lines, state.lineIndex, step.look), true);
+  else if (state.screen !== 'game') showScene(null, false);
   const dim = '<div class="dim-back"></div>';
   if (state.screen === 'home') {
     $('overlay').innerHTML = `<section class="home-title panel"><h1>기니의<br>탈출 작전</h1>${button('start','시작하기')}</section>`;
@@ -109,10 +135,11 @@ async function boot() {
         canvas.elt.setAttribute('role','img'); canvas.elt.setAttribute('aria-label','기니의 탈출 작전 게임 장면');
         p.pixelDensity(1); p.noSmooth();
         applyTheme($('stage'));                       // game-theme.js 값 → CSS 변수
-        $('closeup').src = assetManifest.dialogueScene; // 확대 대사 일러스트(임시 시안)
         try { await document.fonts?.load?.(`12px ${FONT.family}`); p.textFont(FONT.family); } catch {} // 캔버스 글자도 같은 픽셀 글꼴
-        const loaded = await Promise.all(Object.entries(assetManifest).map(async ([id,path]) => [id,await p.loadImage(path)]));
-        pictures = Object.fromEntries(loaded);
+        // 현서 그림 불러오기(없는 그림은 각 게임의 임시 그림으로 대신). 대사 일러스트는 미리 받아 둡니다.
+        if (typeof Image === 'function') for (const src of STORY_IMAGES) { const image = new Image(); image.src = src; }
+        const [backs, food, maze] = await Promise.all([loadArt(p, assetManifest, { required: true }), loadArt(p, foodArt), loadArt(p, mazeArt)]);
+        pictures = backs; Object.assign(art.food, food); Object.assign(art.maze, maze);
         flow = createFlow({ steps: storySteps, clearInput, onChange: render,
           createGame(id,onFinish) {
             if (!factories[id]) throw new Error(`등록되지 않은 게임: ${id}`);
@@ -120,7 +147,8 @@ async function boot() {
           } });
         state = flow.getState();
         const direct=new URLSearchParams(window.location?.search??'').get('game');
-        if(direct&&Object.hasOwn(factories,direct))flow.jump(direct); // ?game=room, ?game=seed, ?game=maze 로 바로 보기
+        setupDevJump();
+        if(direct&&(direct==='ending'||storySteps.some((s)=>s.id===direct)))flow.jump(direct); // ?game=prologue·room·seed·bridge·maze·outro·ending 로 바로 보기
       } catch (error) { showError(error); }
     };
     p.draw = () => {
@@ -128,20 +156,30 @@ async function boot() {
       if (!firstPaint) { p.noSmooth(); backdrop(p,pictures.home); render(state); firstPaint = true; return; }
       if (state.screen === 'game') {
         if (!document.hidden) {
-          flow.update(frameSeconds(p.deltaTime,state.step.id,resumed),controls.read());
+          flow.update(frameSeconds(p.deltaTime,state.step.id,resumed),controls.read({wasdOnly:state.step.id==='maze'}));
           resumed=false;
         }
         // 게임은 640×360 좌표로 그리고 여기서 1.5배(960×540)로 확대합니다. 그림 PNG는 960 기준 크기로 받아 1:1로 보입니다.
         if (state.screen === 'game') { p.noSmooth(); p.push(); p.scale(CODE_SCALE); flow.draw(); p.pop(); }
       } else {
         // 대사 화면은 #closeup 일러스트가 덮으므로 캔버스는 안내·결과·홈 배경만 그립니다.
-        const image = state.step?.id === 'maze' && state.screen === 'brief' ? pictures.office : pictures.home;
+        const image = state.step?.id === 'maze' && (state.screen === 'brief' || state.screen === 'result') ? pictures.office : pictures.home;
         p.noSmooth(); backdrop(p,image);
       }
     };
   });
 }
 
+// 테스트용 장면 이동 메뉴: 홈·각 장면·베타 끝으로 바로 갑니다(?game=장면id 로도 가능).
+function setupDevJump() {
+  const select = $('dev-jump');
+  const options = [['home', '홈'], ...storySteps.map((s) => [s.id, `${s.chapter} ${s.title}`]), ['ending', '베타 끝']];
+  select.innerHTML = options.map(([id, label]) => `<option value="${id}">${safe(label)}</option>`).join('');
+  select.addEventListener('change', () => {
+    if (select.value === 'home') act('home'); else flow?.jump(select.value);
+    select.blur(); // 이동 후 키 입력이 게임으로 가도록
+  });
+}
 function act(action) { if (flow && typeof flow[action] === 'function') flow[action](); }
 $('overlay').addEventListener('click', (event) => { const target=event.target.closest('[data-action]'); if(target) act(target.dataset.action); });
 $('home-button').addEventListener('click', () => act('home'));

@@ -13,6 +13,6 @@ export function createGameInput(){
     pointerDown(id,key){if(!['left','right','up','down','act'].includes(key))return;if(!pointers.has(id))commands.push(key);pointers.set(id,key);},
     pointerUp(id){pointers.delete(id);},
     clear(){held.clear();pointers.clear();commands.length=0;},
-    read(){const keys=new Set([...held.values(),...pointers.values()]);return {x:Number(keys.has('right'))-Number(keys.has('left')),y:Number(keys.has('down'))-Number(keys.has('up')),commands:commands.splice(0)};},
+    read({wasdOnly=false}={}){const keys=wasdOnly?new Set([...held].filter(([code])=>['KeyW','KeyA','KeyS','KeyD'].includes(code)).map(([,key])=>key)):new Set([...held.values(),...pointers.values()]);return {x:Number(keys.has('right'))-Number(keys.has('left')),y:Number(keys.has('down'))-Number(keys.has('up')),commands:commands.splice(0)};},
   };
 }
