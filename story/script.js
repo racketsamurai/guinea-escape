@@ -26,7 +26,7 @@ export const storySteps = [
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 복도',
     lines: [
       { speaker: '기니', text: '후… 이제 좀 살겠다. 사장실로 가보자.', aside: '늦은 밤, 복도는 조용하다.' },
-      { speaker: '기니', text: '복도를 따라가면 사장실이 나와. 들키지 않게 움직이자.', aside: '이곳의 주인공은, 오늘부터 나.' },
+      { speaker: '기니', text: '복도 끝이 사장실이야. 들키지 않게 가자.', aside: '복도 끝, 불이 켜진 사장실이 보인다.' },
     ],
   },
   {
