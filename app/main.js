@@ -15,15 +15,12 @@ const $ = (id) => document.getElementById(id);
 const controls = createGameInput();
 let flow, pInst, pictures = {}, state, firstPaint = false;
 let resumed = false;
-let homeMode = 'title';
-let playerName = '기니';
 const factories = { room: createRoomScene, seed: createSeedGame, maze: createMazeGame };
 const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 공통 버튼(app/ui.css .btn). 주 버튼은 Enter·Space로도 눌립니다.
 const button = (action, label, sub = false) => `<button type="button" class="btn${sub ? ' sub' : ''}" data-action="${action}"${sub ? '' : ' data-primary'}>${label}<span aria-hidden="true">${sub ? '' : '▶'}</span></button>`;
 // 공통 대화창 내용(이동 장면의 대화와 대사 화면이 같은 모양)
-const displaySpeaker = (speaker) => (speaker === '기니' || speaker === '나' ? playerName : speaker);
-const talkInner = ({ speaker, text, aside, index, total }) => `<span class="name-tag">${safe(displaySpeaker(speaker))}</span>${aside ? `<span class="aside">${safe(aside)}</span>` : ''}<p class="line">${safe(text)}</p><span class="next">${index+1} / ${total} · Space ▼</span>`;
+const talkInner = ({ speaker, text, aside, index, total }) => `<span class="name-tag">${safe(speaker)}</span>${aside ? `<span class="aside">${safe(aside)}</span>` : ''}<p class="line">${safe(text)}</p><span class="next">${index+1} / ${total} · Space ▼</span>`;
 
 function clearInput() { controls.clear(); }
 function showError(error) {
@@ -96,9 +93,7 @@ function render(next) {
   else if (state.screen !== 'game') showScene(null, false);
   const dim = '<div class="dim-back"></div>';
   if (state.screen === 'home') {
-    $('overlay').innerHTML = homeMode === 'name'
-      ? `<img class="home-guinea" alt="" src="./assets/maze/guinea-walk-down.png"><section class="home-title panel name-panel"><span class="note">PLAYER</span><h1 class="name-title">어떻게 불러드릴까요?</h1><form id="name-form"><input id="player-name" name="playerName" maxlength="8" autocomplete="off" placeholder="이름을 입력하세요" aria-label="플레이어 이름"><button type="submit" class="btn" data-primary>확인<span aria-hidden="true">▶</span></button></form><p class="name-help">입력한 이름은 이야기 속 주인공의 이름으로 표시됩니다.</p></section>`
-      : `<img class="home-guinea" alt="" src="./assets/maze/guinea-walk-down.png"><section class="home-title panel"><h1>기니의<br>탈출 작전</h1>${button('start','시작하기')}</section>`;
+    $('overlay').innerHTML = `<section class="home-title panel"><h1>기니의<br>탈출 작전</h1>${button('start','시작하기')}</section>`;
   } else if (state.screen === 'story') {
     // 대사 화면(확대 일러스트): 대화창을 누르거나 Enter·Space로 다음 줄
     const line = step.lines[state.lineIndex];
@@ -185,31 +180,8 @@ function setupDevJump() {
     select.blur(); // 이동 후 키 입력이 게임으로 가도록
   });
 }
-function act(action) {
-  if (!flow) return;
-  if (action === 'start' && state?.screen === 'home') {
-    homeMode = 'name';
-    render(state);
-    requestAnimationFrame(() => $('player-name')?.focus());
-    return;
-  }
-  if (action === 'home') {
-    homeMode = 'title';
-    playerName = '기니';
-    flow.home();
-    return;
-  }
-  if (typeof flow[action] === 'function') flow[action]();
-}
+function act(action) { if (flow && typeof flow[action] === 'function') flow[action](); }
 $('overlay').addEventListener('click', (event) => { const target=event.target.closest('[data-action]'); if(target) act(target.dataset.action); });
-$('overlay').addEventListener('submit', (event) => {
-  if (event.target.id !== 'name-form') return;
-  event.preventDefault();
-  const value = $('player-name')?.value?.trim();
-  playerName = value || '기니';
-  homeMode = 'title';
-  flow.start();
-});
 $('home-button').addEventListener('click', () => act('home'));
 $('talk').addEventListener('click', (event) => { event.currentTarget.blur(); controls.press('act'); }); // 대화창을 눌러도 다음 줄
 
