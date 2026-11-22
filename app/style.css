@@ -32,6 +32,11 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .overlay{position:absolute;inset:0;z-index:2}
 .overlay:empty{pointer-events:none}
 .dim-back{position:absolute;inset:0;background:var(--void);opacity:.55}
+/* 테스트용 장면 이동 메뉴(왼쪽 아래, 대화창 아래 24px 띠) */
+.dev-jump{position:absolute;z-index:5;left:calc(var(--u)*4);bottom:calc(var(--u)*2);display:flex;align-items:center;gap:calc(var(--u)*6);opacity:.7;
+  font-size:calc(var(--u)*13);color:var(--light);font-family:var(--font)}
+.dev-jump:hover,.dev-jump:focus-within{opacity:1}
+.dev-jump select{height:calc(var(--u)*20);font:inherit;background:var(--night);color:var(--light);border:1px solid var(--nightLine);padding:0 calc(var(--u)*4)}
 #home-button{z-index:4}#game-hud{z-index:3}#talk{z-index:2}
 .loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*12);text-align:center}
 .loading h1{margin:0;font-size:calc(var(--u)*var(--t-title))}.loading p{margin:0;font-size:calc(var(--u)*var(--t-body))}

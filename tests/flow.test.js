@@ -117,3 +117,14 @@ test('an explore scene starts without a briefing and moves on to the next step w
   assert.equal(flow.getState().step.id, 'seed');
   assert.equal(flow.getState().screen, 'brief');
 });
+
+test('the test scene menu can jump straight to any step or the ending', () => {
+  const { flow } = fixture();
+  flow.jump('maze');
+  assert.equal(flow.getState().step.id, 'maze');
+  assert.equal(flow.getState().screen, 'brief');
+  flow.jump('ending');
+  assert.equal(flow.getState().screen, 'ending');
+  flow.jump('nope');
+  assert.equal(flow.getState().screen, 'ending');
+});

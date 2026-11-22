@@ -82,6 +82,7 @@ function render(next) {
   $('stage').dataset.screen = state.screen;
   $('stage').dataset.step = step?.id ?? 'ending';
   $('home-button').hidden = state.screen === 'home';
+  if ($('dev-jump')) $('dev-jump').value = state.screen === 'home' ? 'home' : step?.id ?? 'ending';
   $('game-hud').hidden = state.screen !== 'game' || step?.id === 'seed';
   $('food-status').hidden = state.screen !== 'game' || step?.id !== 'seed';
   $('touch-controls').hidden = state.screen !== 'game' || step?.id === 'maze';
@@ -146,7 +147,8 @@ async function boot() {
           } });
         state = flow.getState();
         const direct=new URLSearchParams(window.location?.search??'').get('game');
-        if(direct&&Object.hasOwn(factories,direct))flow.jump(direct); // ?game=room, ?game=seed, ?game=maze 로 바로 보기
+        setupDevJump();
+        if(direct&&(direct==='ending'||storySteps.some((s)=>s.id===direct)))flow.jump(direct); // ?game=prologue·room·seed·bridge·maze·outro·ending 로 바로 보기
       } catch (error) { showError(error); }
     };
     p.draw = () => {
@@ -168,6 +170,16 @@ async function boot() {
   });
 }
 
+// 테스트용 장면 이동 메뉴: 홈·각 장면·베타 끝으로 바로 갑니다(?game=장면id 로도 가능).
+function setupDevJump() {
+  const select = $('dev-jump');
+  const options = [['home', '홈'], ...storySteps.map((s) => [s.id, `${s.chapter} ${s.title}`]), ['ending', '베타 끝']];
+  select.innerHTML = options.map(([id, label]) => `<option value="${id}">${safe(label)}</option>`).join('');
+  select.addEventListener('change', () => {
+    if (select.value === 'home') act('home'); else flow?.jump(select.value);
+    select.blur(); // 이동 후 키 입력이 게임으로 가도록
+  });
+}
 function act(action) { if (flow && typeof flow[action] === 'function') flow[action](); }
 $('overlay').addEventListener('click', (event) => { const target=event.target.closest('[data-action]'); if(target) act(target.dataset.action); });
 $('home-button').addEventListener('click', () => act('home'));
