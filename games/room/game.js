@@ -25,35 +25,37 @@ export const ROOM = {
 
 export function createRoomScene({ p, onFinish, report, step }) {
   const R = ROOM, data = step ?? {};
-  const spotLines = data.spots ?? {}, required = data.required ?? ['phone', 'bowl'];
+  const spotLines = data.spots ?? {}, sequence = data.sequence ?? data.required ?? ['mirror', 'phone', 'bowl'], objectives = data.objectives ?? {};
   let x, y, direction, seen, talk, near, clock, done, disposed;
   // 대사 묶음: 배열이면 이동 화면 대화창, { closeup: true, lines }이면 확대 일러스트 대사(대사 화면과 같은 연출)
   const say = (group, then) => {
     const lines = Array.isArray(group) ? group : group?.lines;
     talk = lines?.length ? { lines, i: 0, then, mode: group?.closeup ? 'closeup' : 'talk', look: group?.look } : null; if (!talk) then?.();
   };
+  const currentTarget = () => sequence.find((id) => !seen.has(id)) ?? 'door';
   const blocked = (nx, ny) => {
     const box = { x: nx - 13, y: ny - 2, w: 26, h: 12 }, w = R.walk; // 그림 몸통 아래쪽(발) 기준(기니 32 = 화면 48)
     if (box.x < w.x || box.y < w.y || box.x + box.w > w.x + w.w || box.y + box.h > w.y + w.h) return true;
     return R.solids.some((s) => box.x < s.x + s.w && box.x + box.w > s.x && box.y < s.y + s.h && box.y + box.h > s.y);
   };
   const nearest = () => {
-    let best = null, bestD = R.reach;
-    for (const [id, s] of Object.entries(R.spots)) { const d = Math.hypot(s.x - x, s.y - y); if (d < bestD) { best = id; bestD = d; } }
-    return best;
+    const id = currentTarget(), s = R.spots[id];
+    return Math.hypot(s.x - x, s.y - y) < R.reach ? id : null;
   };
   function interact(id) {
+    if (id !== currentTarget()) return;
     if (id === 'door') {
-      if (!required.every((r) => seen.has(r))) return say(spotLines.doorLocked);
-      return say(spotLines.door, () => { done = true; onFinish({ success: true, score: 0, reason: '' }); });
+      return say(spotLines.door, () => { done = true; onFinish({ success: true, score: sequence.length, reason: '' }); });
     }
     say(spotLines[id], () => seen.add(id));
   }
   function publish() {
-    const left = required.filter((r) => !seen.has(r)).length;
+    const target = currentTarget();
+    const complete = sequence.filter((id) => seen.has(id)).length;
+    const fallback = { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '방을 조금 더 살펴보자', door: '문으로 나가자' };
     const line = talk?.lines[talk.i];
-    report({ label: '할 일', value: left ? `방 둘러보기 ${required.length - left} / ${required.length}` : '문으로 나가기',
-      seconds: 0, progress: (required.length - left) / required.length,
+    report({ label: '할 일', value: objectives[target] ?? fallback[target] ?? '방을 둘러보자',
+      seconds: 0, progress: complete / sequence.length,
       talk: line ? { speaker: line.speaker, text: line.text, aside: line.aside, index: talk.i, total: talk.lines.length, mode: talk.mode, look: lookAt(talk.lines, talk.i, talk.look) } : null }); // look: 그림 구성(story/looks.js)
   }
   function drawRoom() {
@@ -113,7 +115,7 @@ export function createRoomScene({ p, onFinish, report, step }) {
     draw() {
       drawRoom();
       drawGuinea(p, x, y, direction);
-      if (near) drawMark(near);
+      if (!talk && !done) drawMark(currentTarget());
     },
     dispose() { disposed = true; talk = null; },
   };
