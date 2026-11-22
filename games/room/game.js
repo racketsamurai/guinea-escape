@@ -2,103 +2,153 @@ import { drawGuinea } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { lookAt } from '../../story/looks.js';
 
-// 기니 방: 조감도로 돌아다니다 물건 앞에서 Space(말하기)를 누르면 대사가 나옵니다.
-// 대사 문구는 story/script.js의 room 단계에서 고칩니다. 그림은 코드로 그린 임시 그림입니다.
-// 코드 좌표 640×360(화면 960×540), 위쪽 48(화면 72)px는 공통 상단 표시 자리. 기니는 코드 32 = 화면 48. 규칙: docs/design/화면_디자인_규칙.md
+// 기니 방: 현재 목표를 하나씩 따라 거울 → 휴대폰 → 밥그릇 → 문 순서로 확인합니다.
+// 코드 좌표 640×360(화면 960×540), 위쪽 48(화면 72)px는 공통 HUD 자리입니다.
 export const ROOM = {
-  wall: { x: 16, y: 48, w: 608, h: 56 },
-  floor: { x: 16, y: 104, w: 608, h: 240 },
-  walk: { x: 32, y: 116, w: 576, h: 220 },   // 기니 발 상자가 움직일 수 있는 범위
-  start: { x: 320, y: 214 },
-  reach: 40,                                  // 이 거리 안이면 상호작용
+  walk: { x: 32, y: 116, w: 576, h: 220 },
+  start: { x: 190, y: 220 },
+  reach: 42,
   solids: [
-    { x: 40, y: 220, w: 96, h: 110 },   // 침대
-    { x: 448, y: 294, w: 32, h: 18 },   // 밥그릇
+    { x: 42, y: 210, w: 130, h: 116 }, // 침대
+    { x: 180, y: 258, w: 40, h: 52 },  // 협탁
+    { x: 474, y: 228, w: 94, h: 64 },  // 낮은 수납장
   ],
   spots: {
-    mirror: { x: 136, y: 128, mark: { x: 136, y: 50 } },
-    phone: { x: 166, y: 262, mark: { x: 102, y: 224 } },
-    bowl: { x: 464, y: 280, mark: { x: 464, y: 276 } },
-    door: { x: 544, y: 128, mark: { x: 544, y: 50 } },
+    mirror: { x: 190, y: 138, mark: { x: 190, y: 104 }, glow: { x: 158, y: 106, w: 64, h: 62 } },
+    phone:  { x: 258, y: 270, mark: { x: 258, y: 242 }, glow: { x: 245, y: 250, w: 26, h: 40 } },
+    bowl:   { x: 430, y: 286, mark: { x: 430, y: 258 }, glow: { x: 410, y: 272, w: 42, h: 26 } },
+    door:   { x: 558, y: 138, mark: { x: 558, y: 102 }, glow: { x: 530, y: 104, w: 56, h: 66 } },
   },
 };
 
-export function createRoomScene({ p, onFinish, report, step }) {
+export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
   const R = ROOM, data = step ?? {};
-  const spotLines = data.spots ?? {}, sequence = data.sequence ?? data.required ?? ['mirror', 'phone', 'bowl'], objectives = data.objectives ?? {};
-  let x, y, direction, seen, talk, near, clock, done, disposed;
-  // 대사 묶음: 배열이면 이동 화면 대화창, { closeup: true, lines }이면 확대 일러스트 대사(대사 화면과 같은 연출)
+  const spotLines = data.spots ?? {};
+  const sequence = data.sequence ?? data.required ?? ['mirror', 'phone', 'bowl'];
+  const objectives = data.objectives ?? {};
+  let x, y, direction, seen, talk, near, done, disposed;
+
   const say = (group, then) => {
     const lines = Array.isArray(group) ? group : group?.lines;
-    talk = lines?.length ? { lines, i: 0, then, mode: group?.closeup ? 'closeup' : 'talk', look: group?.look } : null; if (!talk) then?.();
+    talk = lines?.length
+      ? { lines, i: 0, then, mode: group?.closeup ? 'closeup' : 'talk', look: group?.look }
+      : null;
+    if (!talk) then?.();
   };
+
   const currentTarget = () => sequence.find((id) => !seen.has(id)) ?? 'door';
+
   const blocked = (nx, ny) => {
-    const box = { x: nx - 13, y: ny - 2, w: 26, h: 12 }, w = R.walk; // 그림 몸통 아래쪽(발) 기준(기니 32 = 화면 48)
+    const box = { x: nx - 13, y: ny - 2, w: 26, h: 12 }, w = R.walk;
     if (box.x < w.x || box.y < w.y || box.x + box.w > w.x + w.w || box.y + box.h > w.y + w.h) return true;
     return R.solids.some((s) => box.x < s.x + s.w && box.x + box.w > s.x && box.y < s.y + s.h && box.y + box.h > s.y);
   };
+
   const nearest = () => {
-    const id = currentTarget(), s = R.spots[id];
-    return Math.hypot(s.x - x, s.y - y) < R.reach ? id : null;
+    const id = currentTarget();
+    const spot = R.spots[id];
+    return Math.hypot(spot.x - x, spot.y - y) < R.reach ? id : null;
   };
+
   function interact(id) {
     if (id !== currentTarget()) return;
     if (id === 'door') {
-      return say(spotLines.door, () => { done = true; onFinish({ success: true, score: sequence.length, reason: '' }); });
+      return say(spotLines.door, () => {
+        done = true;
+        onFinish({ success: true, score: sequence.length, reason: '' });
+      });
     }
     say(spotLines[id], () => seen.add(id));
   }
+
   function publish() {
     const target = currentTarget();
-    const complete = sequence.filter((id) => seen.has(id)).length;
-    const fallback = { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '방을 조금 더 살펴보자', door: '문으로 나가자' };
     const line = talk?.lines[talk.i];
-    report({ label: '할 일', value: objectives[target] ?? fallback[target] ?? '방을 둘러보자',
-      seconds: 0, progress: complete / sequence.length,
-      talk: line ? { speaker: line.speaker, text: line.text, aside: line.aside, index: talk.i, total: talk.lines.length, mode: talk.mode, look: lookAt(talk.lines, talk.i, talk.look) } : null }); // look: 그림 구성(story/looks.js)
+    const complete = sequence.filter((id) => seen.has(id)).length;
+    const fallback = {
+      mirror: '거울을 확인해보자',
+      phone: '휴대폰을 확인해보자',
+      bowl: '방을 조금 더 살펴보자',
+      door: '문으로 나가자',
+    };
+    report({
+      label: '할 일',
+      value: objectives[target] ?? fallback[target] ?? '방을 둘러보자',
+      seconds: 0,
+      progress: complete / sequence.length,
+      talk: line ? {
+        speaker: line.speaker,
+        text: line.text,
+        aside: line.aside,
+        index: talk.i,
+        total: talk.lines.length,
+        mode: talk.mode,
+        look: lookAt(talk.lines, talk.i, talk.look),
+      } : null,
+    });
   }
-  function drawRoom() {
-    const r = (a, b, w, h, c) => { p.fill(c); p.rect(a, b, w, h); };
+
+  function rect(a, b, w, h, c) { p.fill(c); p.rect(a, b, w, h); }
+
+  function drawFallbackBackground() {
     p.background(COLORS.void); p.noStroke();
-    const { wall, floor } = R;
-    r(wall.x, wall.y, wall.w, wall.h, '#4a3f5c');
-    for (let xx = wall.x; xx < wall.x + wall.w; xx += 24) r(xx, wall.y, 2, wall.h, '#55496a');
-    r(wall.x, wall.y + wall.h - 4, wall.w, 4, '#2b2236');
-    r(floor.x, floor.y, floor.w, floor.h, '#8a6a4f');
-    for (let yy = floor.y + 16; yy < floor.y + floor.h; yy += 16) r(floor.x, yy, floor.w, 1, '#7a5c44');
-    r(240, 180, 160, 96, '#c96a7b'); r(244, 184, 152, 88, '#a2465a');
-    // 거울과 슈퍼스타 포스터(벽)
-    r(116, 56, 40, 44, '#c9a96e'); r(120, 60, 32, 36, '#9fc3d6'); r(124, 64, 6, 12, '#d8edf5');
-    r(168, 58, 44, 38, '#e8bc6c'); r(171, 61, 38, 32, '#5a3f6e');
-    drawGuinea(p, 190, 79, 'down', 26);
-    // 문(벽)
-    r(520, 52, 48, 52, '#6b4a33'); r(524, 56, 40, 48, '#86603f'); r(556, 78, 4, 4, '#e8bc6c');
-    // 침대와 휴대폰
-    r(40, 220, 96, 110, '#3e4a73'); r(46, 226, 84, 26, '#e9e2d0'); r(40, 262, 96, 68, '#7f93c7'); r(40, 262, 96, 4, '#a3b3dc');
-    r(96, 244, 12, 18, '#1c2230'); r(98, 246, 8, 12, '#7fd0e6');
-    // 빈 밥그릇
-    r(448, 296, 32, 14, '#c0c7cf'); r(452, 296, 24, 4, '#6b7480'); r(450, 308, 28, 2, '#8d959e');
+    rect(16, 48, 608, 70, '#4a3f5c');
+    for (let xx = 24; xx < 624; xx += 24) rect(xx, 48, 2, 70, '#55496a');
+    rect(16, 116, 608, 228, '#8a6a4f');
+    for (let yy = 132; yy < 344; yy += 16) rect(16, yy, 608, 1, '#7a5c44');
+    rect(42, 210, 130, 116, '#3e4a73');
+    rect(50, 218, 114, 30, '#e9e2d0');
+    rect(50, 252, 114, 66, '#7f93c7');
+    rect(232, 208, 160, 88, '#a2465a');
+    rect(240, 216, 144, 72, '#c96a7b');
+    rect(474, 228, 94, 64, '#72503a');
+    rect(48, 62, 86, 54, '#35557d');
+    rect(392, 66, 92, 48, '#b88454');
   }
-  function drawMark(id) {
+
+  function drawInteractiveObjects() {
+    p.noStroke();
+    // 거울 + 슈퍼스타 포스터
+    rect(166, 108, 48, 60, '#17161b'); rect(170, 112, 40, 52, '#c9a96e'); rect(174, 116, 32, 44, '#9fc3d6');
+    rect(220, 110, 48, 58, '#17161b'); rect(224, 114, 40, 50, '#e8bc6c');
+    drawGuinea(p, 244, 140, 'down', 26);
+    // 휴대폰
+    rect(250, 254, 16, 26, '#17161b'); rect(253, 257, 10, 20, '#7fd0e6');
+    // 빈 밥그릇
+    rect(412, 280, 38, 16, '#17161b'); rect(416, 282, 30, 10, '#c0c7cf'); rect(420, 283, 22, 4, '#6b7480');
+    // 문
+    rect(532, 108, 52, 64, '#17161b'); rect(538, 114, 40, 58, '#86603f'); rect(570, 142, 4, 4, '#e8bc6c');
+  }
+
+  function drawTarget(id) {
+    const g = R.spots[id].glow;
+    p.noStroke(); p.fill(COLORS.gold);
+    p.rect(g.x, g.y, g.w, 2); p.rect(g.x, g.y + g.h - 2, g.w, 2);
+    p.rect(g.x, g.y, 2, g.h); p.rect(g.x + g.w - 2, g.y, 2, g.h);
+
     const m = R.spots[id].mark, bx = m.x - 7, by = m.y - 2;
-    p.noStroke(); p.fill(COLORS.outline); p.rect(bx - 1, by - 1, 16, 16);
+    p.fill(COLORS.outline); p.rect(bx - 1, by - 1, 16, 16);
     p.fill(COLORS.paper); p.rect(bx, by, 14, 14);
     p.fill(COLORS.ink); p.textAlign(p.CENTER, p.CENTER); p.textSize(TEXT.body); p.text('!', m.x, by + 7);
   }
+
   return {
     start() {
-      ({ x, y } = R.start); direction = 'down'; seen = new Set(); near = null; clock = 0; done = false; disposed = false;
-      say(data.opening, () => say(data.guide)); publish(); // 확대 대사로 깨어남 → 조작 안내 → 자유 이동
+      ({ x, y } = R.start);
+      direction = 'up'; seen = new Set(); near = null; done = false; disposed = false;
+      say(data.opening, () => say(data.guide));
+      publish();
     },
     update(dt, input) {
       if (disposed || done) return;
-      clock += dt;
       for (const command of input.commands ?? []) {
         if (command !== 'act') continue;
         if (talk) {
           talk.i++;
-          if (talk.i >= talk.lines.length) { const then = talk.then; talk = null; then?.(); if (done) return; }
+          if (talk.i >= talk.lines.length) {
+            const then = talk.then; talk = null; then?.();
+            if (done) return;
+          }
         } else if (near) interact(near);
       }
       if (!talk) {
@@ -113,9 +163,11 @@ export function createRoomScene({ p, onFinish, report, step }) {
       publish();
     },
     draw() {
-      drawRoom();
+      if (assets.room) p.image(assets.room, 0, 0, 640, 360);
+      else drawFallbackBackground();
+      drawInteractiveObjects();
       drawGuinea(p, x, y, direction);
-      if (!talk && !done) drawMark(currentTarget());
+      if (!talk && !done) drawTarget(currentTarget());
     },
     dispose() { disposed = true; talk = null; },
   };
