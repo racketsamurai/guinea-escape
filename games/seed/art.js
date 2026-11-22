@@ -1,6 +1,18 @@
-// 임시 64×64 스프라이트입니다. PNG가 준비되면 이 파일만 교체할 수 있습니다.
+import { art } from '../../app/art.js';
+
+// 현서 그림(assets/food → app/art.js의 art.food)이 있으면 그 그림을, 없으면 아래 임시 도형을 씁니다.
+// 임시 64×64 스프라이트입니다.
 const cream='#fff0cc', brown='#c48043', pink='#e99c9a', ink='#302b35';
 export function makeGuineaSprites(p) {
+  const a = art.food;
+  if (a['back-idle'] && a['face-full-0']) {
+    const pick = (id, alt) => a[id] ?? a[alt];
+    return {
+      front: ['full-0', 'full-1', 'full-2'].map((s) => pick(`face-${s}`, 'face-full-0')),
+      faces: Object.fromEntries(['wrong', 'poison', 'success'].map((s) => [s, pick(`face-${s}`, 'face-full-1')])),
+      backs: Object.fromEntries([['neutral', 'idle'], ['wrong', 'wrong'], ['poison', 'poison'], ['success', 'success']].map(([k, s]) => [k, pick(`back-${s}`, 'back-idle')])),
+    };
+  }
   function sprite(back, expression='neutral', cheeks=0) {
     const g=p.createGraphics(64,64); g.pixelDensity(1); g.noSmooth(); g.noStroke();
     const box=(x,y,w,h,c)=>{g.fill(c);g.rect(x,y,w,h);};
@@ -45,6 +57,7 @@ export function makeGuineaSprites(p) {
 // 벨트 뒤 음식 더미와 벽(640×122, layout.js 기준). 시작할 때 한 번만 그려 캐시합니다.
 // 최종 배경 PNG(assets/food/bg-food-pile.png)가 준비되면 이 함수가 그 이미지를 반환하도록 바꾸면 됩니다.
 export function makeFoodBackdrop(p,ids,{h=122,wallY=60,wallH=54,food=24}={}) {
+  if (art.food.pile) return art.food.pile; // 960×183 그림 → 게임에서 640×122로 그림
   const g=p.createGraphics(640,h); g.pixelDensity(1); g.noSmooth(); g.noStroke(); g.background('#080a0d');
   let seed=20261120; const rand=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
   const pick=(list)=>list[Math.floor(rand()*list.length)];
@@ -61,6 +74,8 @@ export function makeFoodBackdrop(p,ids,{h=122,wallY=60,wallH=54,food=24}={}) {
 
 // 작은 도형으로 음식 종류를 구분합니다. 복잡한 에셋 생성은 생략합니다.
 export function drawFood(p,id,x,y,size=20) {
+  const image = size <= 16 ? art.food[`icon-${id}`] ?? art.food[`food-${id}`] : art.food[`food-${id}`];
+  if (image) { p.image(image, Math.round(x - size / 2), Math.round(y - size / 2), size, size); return; }
   p.push();p.translate(Math.round(x-size/2),Math.round(y-size/2));p.scale(size/20);p.noStroke();
   const r=(a,b,w,h,c)=>{p.fill(c);p.rect(a,b,w,h);};
   if(id==='hay') {
@@ -85,7 +100,28 @@ export function drawFood(p,id,x,y,size=20) {
   p.pop();
 }
 
+const TURN = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 };
 export function drawKey(p,key,x,y,size,{done=false,active=false,wrong=false,forbidden=false}={}) {
+  // 그림은 ↑ 하나만 있고 방향은 돌려서 씁니다. 작은 키(커맨드 표)는 기본·금지 두 가지.
+  const small = size <= 16;
+  const state = small ? (forbidden ? 'small-forbidden' : 'small-idle')
+    : wrong ? 'wrong' : done ? 'done' : forbidden ? 'forbidden' : active ? 'active' : 'idle';
+  const image = art.food[`key-${state}`];
+  if (image && small) { // 작은 키는 통째로 돌림
+    p.push(); p.translate(x + size / 2, y + size / 2); p.rotate(TURN[key] ?? 0);
+    p.image(image, -size / 2, -size / 2, size, size); p.pop(); return;
+  }
+  if (image) {
+    // 큰 키는 아래쪽 두께(옆면)가 돌아가지 않도록 키는 그대로 두고,
+    // 화살표 부분(48×48 그림의 가운데 24×24, 중심 (24,22))만 잘라 돌려서 덮습니다.
+    p.image(image, x, y, size, size);
+    if (key !== 'up' && TURN[key] !== undefined) {
+      const k = size / 48, P = 24, cx = 24, cy = 22;
+      p.push(); p.translate(x + cx * k, y + cy * k); p.rotate(TURN[key]);
+      p.image(image, -P / 2 * k, -P / 2 * k, P * k, P * k, cx - P / 2, cy - P / 2, P, P); p.pop();
+    }
+    return;
+  }
   const tones=wrong?['#8e3843','#f7b4a9']:done?['#3c6956','#d8ebc2']:forbidden?['#65353b','#f4b6a6']:active?['#e8bc6c','#44362f']:['#e9dcc3','#544c49'];
   p.noStroke();p.fill('#17171d');p.rect(x+1,y+3,size,size,2);
   p.fill(tones[0]);p.rect(x,y,size,size,2);

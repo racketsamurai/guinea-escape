@@ -2,6 +2,7 @@ import { DIFFICULTY, FOODS, createFoodRound } from './round.js';
 import { makeGuineaSprites, makeFoodBackdrop, drawFood, drawKey } from './art.js';
 import { LAYOUT as L } from './layout.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
+import { art } from '../../app/art.js';
 
 export function createSeedGame({p,onFinish,report}) {
   let round,view,sprites,backdrop,clock=0,finished=false,disposed=false;
@@ -11,8 +12,20 @@ export function createSeedGame({p,onFinish,report}) {
     report({label:'ENERGY',value:`${view.fullness} / 100`,seconds:view.roundLeft,progress:view.fullness/100,
       food:view.food.name,combo:view.food.combo,completed:view.index,phase:view.phase,reaction:view.reaction,fullness:view.fullness});
   }
+  // 현서 그림: 가로 벨트 48×57(코드 32×38), 세로 벨트 66×24(코드 44×16), 배출구 129×81(코드 86×54)를 이어 붙여 움직입니다.
+  function beltArt(speed) {
+    const {y,h}=L.belt,c=L.chute,g=L.gate,a=art.food,tw=32,th=16;
+    for(let x=-tw+speed%tw;x<640;x+=tw)p.image(a.beltH,Math.round(x),y,tw,h);
+    const ctx=p.drawingContext;ctx.save();ctx.beginPath();ctx.rect(c.x,c.y,c.w,c.h);ctx.clip();
+    for(let yy=c.y-th+speed%th;yy<c.y+c.h;yy+=th)p.image(a.beltV,c.x,Math.round(yy),c.w,th);
+    ctx.restore();
+    const ids=Object.keys(FOODS);
+    for(let i=0;i<8;i++){const x=(i*94+clock*28*DIFFICULTY)%752-56;drawFood(p,ids[i%7],x,L.belt.foodY,L.food.size);}
+    p.image(a.gate,g.x,g.y,g.w,g.h);
+  }
   function belt() {
     const {y,h}=L.belt,speed=clock*35*DIFFICULTY;
+    if(art.food.beltH&&art.food.beltV&&art.food.gate)return beltArt(speed);
     rect(0,y,640,h,'#343940');rect(0,y+2,640,3,'#b0b4b8');rect(0,y+h-5,640,4,'#969da3');
     for(let x=-22+speed%22;x<650;x+=22)rect(x,y+6,2,h-12,'#191e25');
     const c=L.chute;
@@ -95,7 +108,7 @@ export function createSeedGame({p,onFinish,report}) {
       if(view.outcome){finished=true;onFinish({success:view.outcome==='success',score:view.eaten,reason:view.outcome==='success'?'볼이 빵빵해졌어요. 이제 출발해요!':'60초가 지났어요. 한 번 더 도전해요.'});}
     },
     draw() {
-      p.background(COLORS.void);p.noSmooth();p.image(backdrop,0,0);belt();portrait();legend();
+      p.background(COLORS.void);p.noSmooth();p.image(backdrop,0,0,640,L.backdrop.h);belt();portrait();legend();
       const fd=L.food;
       if(view.phase!=='settle')drawFood(p,view.food.id,320,view.phase==='arrival'?fd.arriveFrom+(1-view.phaseLeft/.4)*(fd.restY-fd.arriveFrom):fd.restY,fd.size);
       const mood=view.reaction==='timeout'?'wrong':view.reaction;
@@ -106,6 +119,6 @@ export function createSeedGame({p,onFinish,report}) {
       p.image(sprites.backs[mood]??sprites.backs.neutral,gn.x+wobble,gn.y+squash,gn.size,gn.size-squash);
       commands();timer();
     },
-    dispose() { disposed=true;round?.dispose(); backdrop?.remove();backdrop=null; if(sprites){[...sprites.front,...Object.values(sprites.faces),...Object.values(sprites.backs)].forEach(g=>g.remove());sprites=null;} },
+    dispose() { disposed=true;round?.dispose(); const shared=new Set(Object.values(art.food)); if(!shared.has(backdrop))backdrop?.remove?.();backdrop=null; if(sprites){[...sprites.front,...Object.values(sprites.faces),...Object.values(sprites.backs)].forEach(g=>{if(!shared.has(g))g.remove?.();});sprites=null;} },
   };
 }

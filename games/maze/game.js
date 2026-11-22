@@ -1,4 +1,5 @@
-import { drawGuinea } from '../../app/draw.js';
+import { drawGuinea, facing } from '../../app/draw.js';
+import { art } from '../../app/art.js';
 
 const GAME_WIDTH = 640;
 const GAME_HEIGHT = 360;
@@ -400,6 +401,7 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
   };
 
   const drawGoal = () => {
+    if (art.maze.door) { p.image(art.maze.door, goal.x - 16, goal.y - 16, 32, 32); return; } // 현서 그림 48×48 → 코드 32
     p.noStroke();
     p.fill('#e8bc6c');
     p.rect(goal.x - 12, goal.y - 16, 24, 32);
@@ -434,6 +436,8 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
   const drawGuards = () => {
     p.noStroke();
     for (const guard of guards) {
+      const sprite = art.maze[`guard-${facing(guard.angle)}`]; // 현서 그림 48×48 → 코드 32
+      if (sprite) { p.image(sprite, Math.round(guard.x - 16), Math.round(guard.y - 16), 32, 32); continue; }
       p.fill('#17161b');
       p.rect(Math.round(guard.x - 7), Math.round(guard.y - 7), 14, 14);
       p.fill('#59627b');
@@ -454,6 +458,8 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
   const drawOfficeFurniture = () => {
     p.noStroke();
     for (const item of furniture) {
+      const image = art.maze[item.type]; // 현서 그림(desk 96×72, cabinet 48×72, partition 96×24) → 코드 2/3 크기, 충돌 상자와 같은 자리
+      if (image) { p.image(image, item.x, item.y, item.w, item.h); continue; }
       p.fill('#17161b');
       p.rect(item.x - 2, item.y - 2, item.w + 4, item.h + 4);
       p.fill(item.type === 'desk' ? '#95613f' : item.type === 'cabinet' ? '#59627b' : '#6c3e35');

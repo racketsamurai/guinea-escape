@@ -7,11 +7,28 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .stage{--u:calc(min(100vw,100dvh*16/9)/960);position:relative;width:calc(var(--u)*960);height:calc(var(--u)*540);background:var(--void,#080a0d);isolation:isolate;overflow:hidden}
 #canvas-root{position:absolute;inset:0}#canvas-root canvas{display:block!important;width:100%!important;height:100%!important;image-rendering:pixelated}
 #stage[data-screen="story"] #canvas-root canvas{image-rendering:auto}
-/* 대사 화면 확대 일러스트(이동 장면 중 확대 대사에서도 사용) */
-.closeup{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;image-rendering:auto}
-/* 임시 시안(docs/design-examples/01-dialogue.png)에는 대사창과 이름표가 그려져 있어, 우리 이름표를 넓혀 가립니다.
-   최종 일러스트(배경 1920×1080 + 캐릭터 720×720)로 바꾸면 이 줄과 index.html의 data-sample을 지웁니다. */
-.stage:has(#closeup[data-sample]:not([hidden])) .name-tag{min-width:calc(var(--u)*156)}
+/* 대사 장면 그림(story/looks.js): 배경 1920×1080 → 960, 캐릭터 720×720 → (36,60) 360×360, 소품은 --x·--y·--w·--h(960 기준) */
+.closeup{position:absolute;inset:0;z-index:1;pointer-events:none;image-rendering:auto}
+.closeup img{position:absolute;display:block}
+.closeup .cu-bg{inset:0;width:100%;height:100%;object-fit:cover}
+.closeup .cu-prop{left:calc(var(--u)*var(--x));top:calc(var(--u)*var(--y));width:calc(var(--u)*var(--w));height:calc(var(--u)*var(--h))}
+.closeup .cu-portrait{left:calc(var(--u)*36);top:calc(var(--u)*60);width:calc(var(--u)*360);height:calc(var(--u)*360)}
+.closeup.pixel .cu-bg,.closeup .pixel,.closeup .phone-frame{image-rendering:pixelated}
+/* 휴대폰 화면(phone-frame 288×384, 자리 (648,120), 안쪽 화면 (19,36) 250×317). 휴대폰이 뜨면 대화창은 왼쪽 600px만 씀 */
+.closeup .phone{position:absolute;left:calc(var(--u)*648);top:calc(var(--u)*120);width:calc(var(--u)*288);height:calc(var(--u)*384)}
+.closeup .phone-frame{inset:0;width:100%;height:100%}
+.phone-screen{position:absolute;left:calc(var(--u)*19);top:calc(var(--u)*36);width:calc(var(--u)*250);height:calc(var(--u)*317);background:var(--paper);color:var(--ink);
+  padding:calc(var(--u)*16);display:flex;flex-direction:column;gap:calc(var(--u)*6);font-family:var(--font);overflow:hidden}
+.phone-screen p{margin:0}
+.phone-screen .app-name{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);border-bottom:calc(var(--u)*2) solid var(--paperShade);padding-bottom:calc(var(--u)*6);margin-bottom:calc(var(--u)*6)}
+.phone-screen .label{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft)}
+.phone-screen .money{font-size:calc(var(--u)*var(--t-title));font-weight:700}
+.phone-screen .money.small{font-size:calc(var(--u)*var(--t-talk));color:var(--danger)}
+.phone-screen .from{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft)}
+.phone-screen .bubble{background:var(--paperShade);padding:calc(var(--u)*10);font-size:calc(var(--u)*var(--t-body));line-height:1.5}
+.closeup .phone-screen .post{position:static;width:100%;height:auto;image-rendering:pixelated}
+.phone-screen .likes{font-size:calc(var(--u)*var(--t-small));color:var(--danger)}
+.stage[data-phone] .talk-box{width:calc(var(--u)*600)}
 .overlay{position:absolute;inset:0;z-index:2}
 .overlay:empty{pointer-events:none}
 .dim-back{position:absolute;inset:0;background:var(--void);opacity:.55}

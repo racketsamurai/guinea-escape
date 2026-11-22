@@ -1,6 +1,31 @@
-// 현서: 파일을 교체한 뒤 이 경로만 맞추면 됩니다. 아래는 화면 참고용 임시 이미지입니다.
+// 현서 그림 목록. 파일 이름을 바꾸거나 새 그림을 넣으면 여기 경로만 맞추면 됩니다.
+// 그림 파일이 없거나 못 불러오면 게임은 코드로 그린 임시 그림을 대신 씁니다.
+// 대사 장면(일러스트·프롤로그) 그림의 배치는 story/looks.js에 있습니다.
+const png = (path) => `./assets/${path}.png`;
+
+// 캔버스 배경(홈·안내·결과 팝업 뒤)
 export const assetManifest = {
-  home: './docs/design-examples/02-pixel-guinea.png',
-  dialogueScene: './docs/design-examples/01-dialogue.png',
-  office: './docs/visuals/03-office-overhead.png',
+  home: png('story/bg-home'),             // 홈·대부분의 안내/결과 팝업 배경
+  office: png('maze/bg-office-topview'),  // 길찾기 안내/결과 팝업 배경
+};
+
+// 먹이 게임(960 기준 크기 그대로, 코드에서 2/3로 그림)
+const foods = ['hay', 'pepper', 'cucumber', 'vitamin', 'bokchoy', 'chocolate', 'seed'];
+export const foodArt = {
+  pile: png('food/food-pile'),
+  beltH: png('food/belt-h'), beltV: png('food/belt-v'), gate: png('food/gate'),
+  ...Object.fromEntries(foods.map((id) => [`food-${id}`, png(`food/food-${id}`)])),
+  ...Object.fromEntries(foods.map((id) => [`icon-${id}`, png(`food/icon-${id}`)])),
+  ...Object.fromEntries(['idle', 'wrong', 'poison', 'success'].map((s) => [`back-${s}`, png(`food/guinea-back-${s}`)])),
+  ...Object.fromEntries(['full-0', 'full-1', 'full-2', 'wrong', 'poison', 'success'].map((s) => [`face-${s}`, png(`food/face-${s}`)])),
+  ...Object.fromEntries(['idle', 'active', 'done', 'wrong', 'forbidden', 'small-idle', 'small-forbidden'].map((s) => [`key-${s}`, png(`food/key-${s}`)])),
+};
+
+// 길찾기·기니 방(이동 화면 48×48 캐릭터와 가구)
+const sides = ['up', 'down', 'left', 'right'];
+export const mazeArt = {
+  ...Object.fromEntries(sides.map((d) => [`guinea-${d}`, png(`maze/guinea-walk-${d}`)])),
+  ...Object.fromEntries(sides.map((d) => [`guard-${d}`, png(`maze/guard-flashlight-${d}`)])),
+  desk: png('maze/desk-top'), cabinet: png('maze/cabinet-top'), partition: png('maze/partition-h'),
+  door: png('maze/office-door'),
 };
