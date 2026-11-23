@@ -1,310 +1,121 @@
 import { drawGuinea, facing } from '../../app/draw.js';
 import { art } from '../../app/art.js';
 
+// 사장실로 가는 길: 현서 사무실 탑뷰(빈 바닥 배경 + 가구 조각) 위에서 경비원 손전등을 피해 사장실 문까지 갑니다.
+// 좌표는 코드 640×360(화면 960×540의 2/3). 현서 그림(960 기준)은 2/3 크기로 그립니다.
+// 다희: 가구 배치·경비원 순찰·시작/도착 위치는 아래 상수만 고치면 됩니다. 가구 상자 = 충돌·손전등 가림 상자.
+
 const GAME_WIDTH = 640;
 const GAME_HEIGHT = 360;
 const TIME_LIMIT = 20;
 const MOVE_SPEED = 150;
 const PLAYER_HALF_WIDTH = 14;
 const PLAYER_HALF_HEIGHT = 10;
-const MAZE_COLUMNS = 10;
-const MAZE_ROWS = 5;
-const CELL_SIZE = 56;
-const TILE_SIZE = 16;
-const MAZE_X = (GAME_WIDTH - MAZE_COLUMNS * CELL_SIZE) / 2;
-const MAZE_Y = 56;
-const WALL_SIZE = 8;
-const GUARD_SPEEDS = [42, 48];
 const FLASHLIGHT_RANGE = 100;
 const FLASHLIGHT_HALF_ANGLE = Math.PI / 5;
 const FLASHLIGHT_RAYS = 18;
 const DARKNESS_ALPHA = 188;
-const START_CELL = { column: 0, row: MAZE_ROWS - 1 };
-const GOAL_CELL = { column: MAZE_COLUMNS - 1, row: 0 };
-const OFFICE_FIXTURES = [
-  { column: 0, row: 0, type: 'desk' },
-  { column: 4, row: 0, type: 'desk' },
-  { column: 0, row: 1, type: 'cabinet' },
-  { column: 2, row: 1, type: 'desk' },
-  { column: 4, row: 1, type: 'partition' },
-  { column: 2, row: 2, type: 'cabinet' },
-  { column: 3, row: 2, type: 'desk' },
-  { column: 9, row: 2, type: 'desk' },
-  { column: 9, row: 3, type: 'cabinet' },
-  { column: 9, row: 4, type: 'partition' },
+const GOAL_REACH = 18;
+const GRID = 8; // 진행도(남은 거리) 계산 칸
+
+// 걸을 수 있는 바닥(배경 그림의 벽 안쪽)
+export const FLOOR = { x: 24, y: 108, w: 588, h: 228 };
+export const START = { x: 44, y: 316 };
+export const GOAL = { x: 572, y: 118 }; // 배경 오른쪽 위 사장실 문 앞
+
+// 가구 종류별 크기(현서 그림 960 기준 크기 × 2/3)
+export const FURNITURE_SIZE = {
+  sofa: { w: 58, h: 31 },
+  bookshelf: { w: 46, h: 80 },
+  plant: { w: 20, h: 38 },
+  printer: { w: 27, h: 37 },
+  'desk-front': { w: 64, h: 47 },
+  'desk-back': { w: 67, h: 51 },
+  'desk-quad': { w: 133, h: 98 },
+};
+
+// 가구 배치(왼쪽 위 모서리 x, y)
+export const OFFICE_LAYOUT = [
+  { type: 'sofa', x: 30, y: 102 },
+  { type: 'plant', x: 94, y: 100 },
+  { type: 'printer', x: 150, y: 100 },
+  { type: 'bookshelf', x: 24, y: 180 },
+  { type: 'desk-quad', x: 128, y: 186 },
+  { type: 'desk-front', x: 300, y: 102 },
+  { type: 'plant', x: 372, y: 100 },
+  { type: 'desk-back', x: 318, y: 214 },
+  { type: 'desk-front', x: 440, y: 150 },
+  { type: 'desk-back', x: 440, y: 252 },
+  { type: 'bookshelf', x: 566, y: 190 },
+  { type: 'plant', x: 598, y: 112 },
+  { type: 'plant', x: 286, y: 298 },
 ];
-const GUARD_PATROLS = [
-  [{ column: 4, row: 4 }, { column: 5, row: 4 }, { column: 6, row: 4 }, { column: 5, row: 4 }],
-  [{ column: 6, row: 1 }, { column: 6, row: 0 }, { column: 7, row: 0 }, { column: 7, row: 1 }],
+
+// 경비원 순찰 지점(순서대로 오가며, 마지막 다음은 처음으로)
+export const GUARD_PATROLS = [
+  { speed: 42, route: [{ x: 110, y: 306 }, { x: 250, y: 306 }] }, // 아래 복도(처음엔 기니 반대쪽을 보고 출발)
+  { speed: 48, route: [{ x: 412, y: 300 }, { x: 412, y: 200 }] }, // 가운데 세로 통로
 ];
 
-const cellKey = ({ column, row }) => `${column},${row}`;
+// 배경 벽(손전등이 벽 너머로 새지 않게)
+const WALLS = [
+  { x: 0, y: 0, w: GAME_WIDTH, h: FLOOR.y },
+  { x: 0, y: FLOOR.y + FLOOR.h, w: GAME_WIDTH, h: GAME_HEIGHT - FLOOR.y - FLOOR.h },
+  { x: 0, y: 0, w: FLOOR.x, h: GAME_HEIGHT },
+  { x: FLOOR.x + FLOOR.w, y: 0, w: GAME_WIDTH - FLOOR.x - FLOOR.w, h: GAME_HEIGHT },
+];
 
-function openNeighbors(cells, { column, row }) {
-  return [
-    { column: column + 1, row, open: column < MAZE_COLUMNS - 1 && cells[row][column].right },
-    { column: column - 1, row, open: column > 0 && cells[row][column - 1].right },
-    { column, row: row + 1, open: row < MAZE_ROWS - 1 && cells[row][column].down },
-    { column, row: row - 1, open: row > 0 && cells[row - 1][column].down },
-  ].filter(({ open }) => open).map(({ column: nextColumn, row: nextRow }) => ({
-    column: nextColumn,
-    row: nextRow,
-  }));
-}
-
-function findRoute(cells, start, goal) {
-  const queue = [start];
-  const previous = new Map([[cellKey(start), null]]);
-  for (let i = 0; i < queue.length; i++) {
-    const current = queue[i];
-    if (cellKey(current) === cellKey(goal)) break;
-    for (const next of openNeighbors(cells, current)) {
-      if (previous.has(cellKey(next))) continue;
-      previous.set(cellKey(next), current);
-      queue.push(next);
-    }
-  }
-
-  const route = [];
-  for (let current = goal; current; current = previous.get(cellKey(current))) {
-    route.unshift(current);
-  }
-  return route;
-}
-
-function createMaze() {
-  let randomState = 1;
-  const random = () => {
-    randomState = (randomState * 1664525 + 1013904223) >>> 0;
-    return randomState / 4294967296;
-  };
-  const cells = Array.from({ length: MAZE_ROWS }, () =>
-    Array.from({ length: MAZE_COLUMNS }, () => ({ right: false, down: false })));
-  const visited = Array.from({ length: MAZE_ROWS }, () => Array(MAZE_COLUMNS).fill(false));
-  const stack = [START_CELL];
-  visited[START_CELL.row][START_CELL.column] = true;
-
-  while (stack.length) {
-    const current = stack[stack.length - 1];
-    const choices = [
-      { column: current.column + 1, row: current.row, direction: 'right' },
-      { column: current.column - 1, row: current.row, direction: 'left' },
-      { column: current.column, row: current.row + 1, direction: 'down' },
-      { column: current.column, row: current.row - 1, direction: 'up' },
-    ].filter(({ column, row }) =>
-      column >= 0 && column < MAZE_COLUMNS &&
-      row >= 0 && row < MAZE_ROWS &&
-      !visited[row][column]);
-
-    if (!choices.length) {
-      stack.pop();
-      continue;
-    }
-
-    for (let i = choices.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
-      [choices[i], choices[j]] = [choices[j], choices[i]];
-    }
-
-    const next = choices[0];
-    visited[next.row][next.column] = true;
-    if (next.direction === 'right') cells[current.row][current.column].right = true;
-    if (next.direction === 'left') cells[current.row][current.column - 1].right = true;
-    if (next.direction === 'down') cells[current.row][current.column].down = true;
-    if (next.direction === 'up') cells[current.row - 1][current.column].down = true;
-    stack.push({ column: next.column, row: next.row });
-  }
-
-  const route = findRoute(cells, START_CELL, GOAL_CELL);
-  const routeCells = new Set(route.map(cellKey));
-  const branchIds = Array.from({ length: MAZE_ROWS }, () => Array(MAZE_COLUMNS).fill(null));
-  for (const routeCell of route) {
-    const branchId = cellKey(routeCell);
-    const queue = openNeighbors(cells, routeCell).filter((cell) => !routeCells.has(cellKey(cell)));
-    for (const cell of queue) branchIds[cell.row][cell.column] = branchId;
-    for (let i = 0; i < queue.length; i++) {
-      for (const next of openNeighbors(cells, queue[i])) {
-        if (routeCells.has(cellKey(next)) || branchIds[next.row][next.column]) continue;
-        branchIds[next.row][next.column] = branchId;
-        queue.push(next);
-      }
-    }
-  }
-
-  for (let row = 0; row < MAZE_ROWS; row++) {
-    for (let column = 0; column < MAZE_COLUMNS; column++) {
-      const current = { column, row };
-      if (column < MAZE_COLUMNS - 1) {
-        const next = { column: column + 1, row };
-        if (
-          !cells[row][column].right &&
-          !routeCells.has(cellKey(current)) &&
-          !routeCells.has(cellKey(next)) &&
-          branchIds[row][column] === branchIds[row][column + 1] &&
-          random() < 0.72
-        ) cells[row][column].right = true;
-      }
-      if (row < MAZE_ROWS - 1) {
-        const next = { column, row: row + 1 };
-        if (
-          !cells[row][column].down &&
-          !routeCells.has(cellKey(current)) &&
-          !routeCells.has(cellKey(next)) &&
-          branchIds[row][column] === branchIds[row + 1][column] &&
-          random() < 0.72
-        ) cells[row][column].down = true;
-      }
-    }
-  }
-
-  const openPassage = (first, second) => {
-    if (first.row === second.row) {
-      cells[first.row][Math.min(first.column, second.column)].right = true;
-    } else {
-      cells[Math.min(first.row, second.row)][first.column].down = true;
-    }
-  };
-  openPassage({ column: 1, row: 0 }, { column: 1, row: 1 });
-  for (let row = 0; row < MAZE_ROWS; row++) {
-    for (let column = 0; column < MAZE_COLUMNS; column++) {
-      const current = { column, row };
-      if (routeCells.has(cellKey(current))) continue;
-      for (const neighbor of [
-        { column: column + 1, row },
-        { column: column - 1, row },
-        { column, row: row + 1 },
-        { column, row: row - 1 },
-      ]) {
-        if (
-          neighbor.column >= 0 && neighbor.column < MAZE_COLUMNS &&
-          neighbor.row >= 0 && neighbor.row < MAZE_ROWS &&
-          routeCells.has(cellKey(neighbor))
-        ) openPassage(current, neighbor);
-      }
-    }
-  }
-  for (const patrol of GUARD_PATROLS) {
-    for (let i = 0; i < patrol.length; i++) {
-      openPassage(patrol[i], patrol[(i + 1) % patrol.length]);
-    }
-  }
-
-  const distances = Array.from({ length: MAZE_ROWS }, () => Array(MAZE_COLUMNS).fill(-1));
-  distances[GOAL_CELL.row][GOAL_CELL.column] = 0;
-  const queue = [GOAL_CELL];
-  for (let i = 0; i < queue.length; i++) {
-    const { column, row } = queue[i];
-    for (const neighbor of openNeighbors(cells, { column, row })) {
-      if (distances[neighbor.row][neighbor.column] < 0) {
-        distances[neighbor.row][neighbor.column] = distances[row][column] + 1;
-        queue.push(neighbor);
-      }
-    }
-  }
-
-  const walls = [];
-  const mapWidth = MAZE_COLUMNS * CELL_SIZE;
-  const mapHeight = MAZE_ROWS * CELL_SIZE;
-  walls.push(
-    { x: MAZE_X - WALL_SIZE, y: MAZE_Y - WALL_SIZE, w: mapWidth + WALL_SIZE * 2, h: WALL_SIZE },
-    { x: MAZE_X - WALL_SIZE, y: MAZE_Y + mapHeight, w: mapWidth + WALL_SIZE * 2, h: WALL_SIZE },
-    { x: MAZE_X - WALL_SIZE, y: MAZE_Y, w: WALL_SIZE, h: mapHeight },
-    { x: MAZE_X + mapWidth, y: MAZE_Y, w: WALL_SIZE, h: mapHeight },
-  );
-  for (let row = 0; row < MAZE_ROWS; row++) {
-    for (let column = 0; column < MAZE_COLUMNS; column++) {
-      const x = MAZE_X + column * CELL_SIZE;
-      const y = MAZE_Y + row * CELL_SIZE;
-      if (column < MAZE_COLUMNS - 1 && !cells[row][column].right) {
-        walls.push({ x: x + CELL_SIZE - WALL_SIZE / 2, y, w: WALL_SIZE, h: CELL_SIZE });
-      }
-      if (row < MAZE_ROWS - 1 && !cells[row][column].down) {
-        walls.push({ x, y: y + CELL_SIZE - WALL_SIZE / 2, w: CELL_SIZE, h: WALL_SIZE });
-      }
-    }
-  }
-
-  return { cells, distances, walls, mapWidth, mapHeight, route };
-}
+const overlaps = (ax, ay, aw, ah, b) => ax < b.x + b.w && ax + aw > b.x && ay < b.y + b.h && ay + ah > b.y;
 
 export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, onFinish, report = () => {} }) {
-  const maze = createMaze();
-  const totalSteps = maze.distances[START_CELL.row][START_CELL.column];
-  const routeCells = new Set(maze.route.map(cellKey));
-  const goal = {
-    x: MAZE_X + GOAL_CELL.column * CELL_SIZE + CELL_SIZE / 2,
-    y: MAZE_Y + GOAL_CELL.row * CELL_SIZE + CELL_SIZE / 2,
-  };
-  const furniture = OFFICE_FIXTURES
-    .filter((fixture) => !routeCells.has(cellKey(fixture)))
-    .map((fixture) => {
-      const size = fixture.type === 'desk' ? { w: 64, h: 48 }
-        : fixture.type === 'partition' ? { w: 64, h: 16 }
-          : { w: 32, h: 48 };
-      return {
-        ...fixture,
-        ...size,
-        x: MAZE_X + fixture.column * CELL_SIZE + (CELL_SIZE - size.w) / 2,
-        y: MAZE_Y + fixture.row * CELL_SIZE + (CELL_SIZE - size.h) / 2,
-      };
-    });
-  const blockers = [...maze.walls, ...furniture];
-  const guards = GUARD_PATROLS.map((route, index) => {
-    const first = route[0];
-    const next = route[1];
-    return {
-      route,
-      targetIndex: 1,
-      speed: GUARD_SPEEDS[index],
-      angle: Math.atan2(next.row - first.row, next.column - first.column),
-      x: MAZE_X + first.column * CELL_SIZE + CELL_SIZE / 2,
-      y: MAZE_Y + first.row * CELL_SIZE + CELL_SIZE / 2,
-    };
-  });
-  let x = MAZE_X + START_CELL.column * CELL_SIZE + CELL_SIZE / 2;
-  let y = MAZE_Y + START_CELL.row * CELL_SIZE + CELL_SIZE / 2;
-  let elapsed = 0;
-  let direction = 'right';
-  let finished = false;
-  let disposed = false;
-
-  const cellAt = (px, py) => ({
-    column: Math.max(0, Math.min(MAZE_COLUMNS - 1, Math.floor((px - MAZE_X) / CELL_SIZE))),
-    row: Math.max(0, Math.min(MAZE_ROWS - 1, Math.floor((py - MAZE_Y) / CELL_SIZE))),
-  });
+  const furniture = OFFICE_LAYOUT.map((item) => ({ ...item, ...FURNITURE_SIZE[item.type] }));
+  const blockers = [...WALLS, ...furniture];
+  const guards = GUARD_PATROLS.map(({ speed, route }) => ({ speed, route, targetIndex: 1, x: 0, y: 0, angle: 0 }));
+  let x = START.x, y = START.y, elapsed = 0, direction = 'right', finished = false, disposed = false;
 
   const canOccupy = (cx, cy) => {
-    if (
-      cx - PLAYER_HALF_WIDTH < MAZE_X ||
-      cx + PLAYER_HALF_WIDTH > MAZE_X + maze.mapWidth ||
-      cy - PLAYER_HALF_HEIGHT < MAZE_Y ||
-      cy + PLAYER_HALF_HEIGHT > MAZE_Y + maze.mapHeight
-    ) return false;
-    return !maze.walls.some((wall) =>
-      cx + PLAYER_HALF_WIDTH > wall.x &&
-      cx - PLAYER_HALF_WIDTH < wall.x + wall.w &&
-      cy + PLAYER_HALF_HEIGHT > wall.y &&
-      cy - PLAYER_HALF_HEIGHT < wall.y + wall.h) &&
-      !furniture.some((item) =>
-        cx + PLAYER_HALF_WIDTH > item.x &&
-        cx - PLAYER_HALF_WIDTH < item.x + item.w &&
-        cy + PLAYER_HALF_HEIGHT > item.y &&
-        cy - PLAYER_HALF_HEIGHT < item.y + item.h);
+    const left = cx - PLAYER_HALF_WIDTH, top = cy - PLAYER_HALF_HEIGHT, w = PLAYER_HALF_WIDTH * 2, h = PLAYER_HALF_HEIGHT * 2;
+    if (left < FLOOR.x || top < FLOOR.y || left + w > FLOOR.x + FLOOR.w || top + h > FLOOR.y + FLOOR.h) return false;
+    return !furniture.some((item) => overlaps(left, top, w, h, item));
   };
+
+  // 도착 지점에서 각 칸까지 걸어서 몇 칸인지(진행도 표시용)
+  const columns = Math.ceil(GAME_WIDTH / GRID), rows = Math.ceil(GAME_HEIGHT / GRID);
+  const cellOf = (px, py) => ({
+    c: Math.max(0, Math.min(columns - 1, Math.floor(px / GRID))),
+    r: Math.max(0, Math.min(rows - 1, Math.floor(py / GRID))),
+  });
+  const distances = new Array(columns * rows).fill(-1);
+  {
+    const goalCell = cellOf(GOAL.x, GOAL.y);
+    const queue = [goalCell];
+    distances[goalCell.r * columns + goalCell.c] = 0;
+    for (let i = 0; i < queue.length; i++) {
+      const { c, r } = queue[i];
+      for (const [nc, nr] of [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]]) {
+        if (nc < 0 || nr < 0 || nc >= columns || nr >= rows || distances[nr * columns + nc] >= 0) continue;
+        if (!canOccupy(nc * GRID + GRID / 2, nr * GRID + GRID / 2)) continue;
+        distances[nr * columns + nc] = distances[r * columns + c] + 1;
+        queue.push({ c: nc, r: nr });
+      }
+    }
+  }
+  const remainingAt = (px, py) => { const { c, r } = cellOf(px, py); return distances[r * columns + c]; };
+  const totalSteps = Math.max(1, remainingAt(START.x, START.y));
 
   const rayRectDistance = (originX, originY, directionX, directionY, maxDistance, rect) => {
     let near = 0;
     let far = maxDistance;
-    for (const [origin, direction, min, max] of [
+    for (const [origin, dir, min, max] of [
       [originX, directionX, rect.x, rect.x + rect.w],
       [originY, directionY, rect.y, rect.y + rect.h],
     ]) {
-      if (Math.abs(direction) < 1e-8) {
+      if (Math.abs(dir) < 1e-8) {
         if (origin < min || origin > max) return null;
         continue;
       }
-      const first = (min - origin) / direction;
-      const second = (max - origin) / direction;
+      const first = (min - origin) / dir;
+      const second = (max - origin) / dir;
       near = Math.max(near, Math.min(first, second));
       far = Math.min(far, Math.max(first, second));
       if (near > far) return null;
@@ -320,10 +131,7 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
       const hit = rayRectDistance(guard.x, guard.y, directionX, directionY, distance, blocker);
       if (hit !== null) distance = hit;
     }
-    return {
-      x: guard.x + directionX * distance,
-      y: guard.y + directionY * distance,
-    };
+    return { x: guard.x + directionX * distance, y: guard.y + directionY * distance };
   };
 
   const isInGuardSight = (guard) => {
@@ -342,17 +150,12 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
   };
 
   const spotted = () => guards.some(isInGuardSight);
+  const atGoal = () => Math.hypot(GOAL.x - x, GOAL.y - y) < GOAL_REACH;
 
   const publish = () => {
-    const cell = cellAt(x, y);
-    const remaining = maze.distances[cell.row][cell.column];
-    const progress = Math.max(0, Math.min(1, 1 - remaining / totalSteps));
-    report({
-      label: '목적지',
-      value: '사장실',
-      seconds: Math.max(0, TIME_LIMIT - elapsed),
-      progress,
-    });
+    const remaining = remainingAt(x, y);
+    const progress = remaining < 0 ? 0 : Math.max(0, Math.min(1, 1 - remaining / totalSteps));
+    report({ label: '목적지', value: '사장실', seconds: Math.max(0, TIME_LIMIT - elapsed), progress });
   };
 
   const finish = (success, reason) => {
@@ -365,50 +168,58 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
     });
   };
 
+  const resetGuard = (guard) => {
+    const [first, next] = guard.route;
+    guard.targetIndex = 1;
+    guard.x = first.x;
+    guard.y = first.y;
+    guard.angle = Math.atan2(next.y - first.y, next.x - first.x);
+  };
+
   const updateGuard = (guard, dt) => {
     let distanceToMove = guard.speed * dt;
     while (distanceToMove > 0) {
       const target = guard.route[guard.targetIndex];
-      const targetX = MAZE_X + target.column * CELL_SIZE + CELL_SIZE / 2;
-      const targetY = MAZE_Y + target.row * CELL_SIZE + CELL_SIZE / 2;
-      const dx = targetX - guard.x;
-      const dy = targetY - guard.y;
+      const dx = target.x - guard.x;
+      const dy = target.y - guard.y;
       const distance = Math.hypot(dx, dy);
+      if (distance < 1e-6) { guard.targetIndex = (guard.targetIndex + 1) % guard.route.length; continue; }
       guard.angle = Math.atan2(dy, dx);
       const step = Math.min(distanceToMove, distance);
       guard.x += (dx / distance) * step;
       guard.y += (dy / distance) * step;
       distanceToMove -= step;
-      if (step >= distance) {
-        guard.targetIndex = (guard.targetIndex + 1) % guard.route.length;
-      }
+      if (step >= distance) guard.targetIndex = (guard.targetIndex + 1) % guard.route.length;
     }
   };
 
   const drawMap = () => {
+    if (art.maze.bgEmpty) { p.image(art.maze.bgEmpty, 0, 0, width, height); return; } // 현서 빈 사무실 배경(960×540)
     p.background('#080a0d');
     p.noStroke();
-    p.fill('#24364f');
-    p.rect(MAZE_X, MAZE_Y, maze.mapWidth, maze.mapHeight);
-    for (let tx = MAZE_X, column = 0; tx < MAZE_X + maze.mapWidth; tx += TILE_SIZE, column++) {
-      for (let ty = MAZE_Y, row = 0; ty < MAZE_Y + maze.mapHeight; ty += TILE_SIZE, row++) {
+    p.fill('#3a4658');
+    p.rect(0, 48, width, FLOOR.y - 48);
+    for (let tx = FLOOR.x, column = 0; tx < FLOOR.x + FLOOR.w; tx += 16, column++) {
+      for (let ty = FLOOR.y, row = 0; ty < FLOOR.y + FLOOR.h; ty += 16, row++) {
         p.fill((column + row) % 2 === 0 ? '#2b4261' : '#263a58');
-        p.rect(tx, ty, TILE_SIZE, TILE_SIZE);
+        p.rect(tx, ty, Math.min(16, FLOOR.x + FLOOR.w - tx), Math.min(16, FLOOR.y + FLOOR.h - ty));
       }
     }
-    p.fill('#5b6475');
-    for (const wall of maze.walls) p.rect(wall.x, wall.y, wall.w, wall.h);
+    p.fill('#6b4a33'); // 사장실 문(그림 없을 때)
+    p.rect(GOAL.x - 14, FLOOR.y - 36, 28, 36);
   };
 
-  const drawGoal = () => {
-    if (art.maze.door) { p.image(art.maze.door, goal.x - 16, goal.y - 16, 32, 32); return; } // 현서 그림 48×48 → 코드 32
+  const FALLBACK_COLORS = { sofa: '#7a4a3a', bookshelf: '#6b4a33', plant: '#4f7a45', printer: '#9aa3ad' };
+  const drawOfficeFurniture = () => {
     p.noStroke();
-    p.fill('#e8bc6c');
-    p.rect(goal.x - 12, goal.y - 16, 24, 32);
-    p.fill('#142237');
-    p.rect(goal.x - 7, goal.y - 11, 14, 22);
-    p.fill('#fff0d2');
-    p.rect(goal.x - 3, goal.y - 7, 6, 14);
+    for (const item of furniture) {
+      const image = art.maze[item.type]; // 그림 크기 = 충돌 상자
+      if (image) { p.image(image, item.x, item.y, item.w, item.h); continue; }
+      p.fill('#17161b');
+      p.rect(item.x - 1, item.y - 1, item.w + 2, item.h + 2);
+      p.fill(FALLBACK_COLORS[item.type] ?? '#95613f');
+      p.rect(item.x, item.y, item.w, item.h);
+    }
   };
 
   const drawDarkness = () => {
@@ -417,14 +228,23 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
     p.rect(0, 0, width, height);
   };
 
+  // 어둠 위에 도착 지점(문 앞 바닥)을 금색 테두리로 깜빡여 보여 줍니다.
+  const drawGoalMarker = () => {
+    const alpha = 150 + Math.round(60 * Math.sin(elapsed * 4));
+    p.noStroke();
+    p.fill(232, 188, 108, alpha);
+    p.rect(GOAL.x - 14, GOAL.y - 10, 28, 2);
+    p.rect(GOAL.x - 14, GOAL.y + 8, 28, 2);
+    p.rect(GOAL.x - 14, GOAL.y - 10, 2, 20);
+    p.rect(GOAL.x + 12, GOAL.y - 10, 2, 20);
+  };
+
   const drawGuardLights = () => {
     p.noStroke();
     for (const guard of guards) {
       for (let ray = 0; ray < FLASHLIGHT_RAYS; ray++) {
-        const angle1 = guard.angle - FLASHLIGHT_HALF_ANGLE +
-          (ray / FLASHLIGHT_RAYS) * FLASHLIGHT_HALF_ANGLE * 2;
-        const angle2 = guard.angle - FLASHLIGHT_HALF_ANGLE +
-          ((ray + 1) / FLASHLIGHT_RAYS) * FLASHLIGHT_HALF_ANGLE * 2;
+        const angle1 = guard.angle - FLASHLIGHT_HALF_ANGLE + (ray / FLASHLIGHT_RAYS) * FLASHLIGHT_HALF_ANGLE * 2;
+        const angle2 = guard.angle - FLASHLIGHT_HALF_ANGLE + ((ray + 1) / FLASHLIGHT_RAYS) * FLASHLIGHT_HALF_ANGLE * 2;
         const point1 = castLightRay(guard, angle1);
         const point2 = castLightRay(guard, angle2);
         p.fill(232, 188, 108, 132);
@@ -442,56 +262,15 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
       p.rect(Math.round(guard.x - 7), Math.round(guard.y - 7), 14, 14);
       p.fill('#59627b');
       p.rect(Math.round(guard.x - 5), Math.round(guard.y - 6), 10, 10);
-      p.fill('#46302a');
-      p.rect(Math.round(guard.x - 4), Math.round(guard.y + 4), 3, 5);
-      p.rect(Math.round(guard.x + 1), Math.round(guard.y + 4), 3, 5);
       p.fill('#fff0d2');
-      p.rect(
-        Math.round(guard.x + Math.cos(guard.angle) * 7 - 1),
-        Math.round(guard.y + Math.sin(guard.angle) * 7 - 1),
-        3,
-        3,
-      );
-    }
-  };
-
-  const drawOfficeFurniture = () => {
-    p.noStroke();
-    for (const item of furniture) {
-      const image = art.maze[item.type]; // 현서 그림(desk 96×72, cabinet 48×72, partition 96×24) → 코드 2/3 크기, 충돌 상자와 같은 자리
-      if (image) { p.image(image, item.x, item.y, item.w, item.h); continue; }
-      p.fill('#17161b');
-      p.rect(item.x - 2, item.y - 2, item.w + 4, item.h + 4);
-      p.fill(item.type === 'desk' ? '#95613f' : item.type === 'cabinet' ? '#59627b' : '#6c3e35');
-      p.rect(item.x, item.y, item.w, item.h);
-      if (item.type === 'desk') {
-        p.fill('#d39755');
-        p.rect(item.x, item.y, item.w, 6);
-        p.fill('#233048');
-        p.rect(item.x + item.w / 2 - 7, item.y + 10, 14, 10);
-      } else if (item.type === 'cabinet') {
-        p.fill('#b88454');
-        p.rect(item.x + 5, item.y + 8, item.w - 10, 3);
-        p.rect(item.x + 5, item.y + item.h - 11, item.w - 10, 3);
-      } else {
-        p.fill('#b88454');
-        p.rect(item.x, item.y + 2, item.w, 4);
-      }
+      p.rect(Math.round(guard.x + Math.cos(guard.angle) * 7 - 1), Math.round(guard.y + Math.sin(guard.angle) * 7 - 1), 3, 3);
     }
   };
 
   return {
     start() {
-      x = MAZE_X + START_CELL.column * CELL_SIZE + CELL_SIZE / 2;
-      y = MAZE_Y + START_CELL.row * CELL_SIZE + CELL_SIZE / 2;
-      guards.forEach((guard) => {
-        const first = guard.route[0];
-        const next = guard.route[1];
-        guard.targetIndex = 1;
-        guard.x = MAZE_X + first.column * CELL_SIZE + CELL_SIZE / 2;
-        guard.y = MAZE_Y + first.row * CELL_SIZE + CELL_SIZE / 2;
-        guard.angle = Math.atan2(next.row - first.row, next.column - first.column);
-      });
+      ({ x, y } = START);
+      guards.forEach(resetGuard);
       elapsed = 0;
       direction = 'right';
       finished = false;
@@ -517,10 +296,10 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
         const dx = (inputX / magnitude) * MOVE_SPEED * step;
         const dy = (inputY / magnitude) * MOVE_SPEED * step;
         const segments = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 2));
-        for (let i = 0; i < segments && Math.hypot(goal.x - x, goal.y - y) >= 18; i++) {
+        for (let i = 0; i < segments && !atGoal(); i++) {
           const nextX = x + dx / segments;
           if (canOccupy(nextX, y)) x = nextX;
-          if (Math.hypot(goal.x - x, goal.y - y) < 18) break;
+          if (atGoal()) break;
           const nextY = y + dy / segments;
           if (canOccupy(x, nextY)) y = nextY;
           if (spotted()) {
@@ -534,15 +313,15 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
       }
 
       publish();
-      if (Math.hypot(goal.x - x, goal.y - y) < 18) finish(true);
+      if (atGoal()) finish(true);
       else if (elapsed >= TIME_LIMIT) finish(false);
     },
 
     draw() {
       drawMap();
       drawOfficeFurniture();
-      drawGoal();
       drawDarkness();
+      drawGoalMarker();
       drawGuardLights();
       drawGuards();
       drawGuinea(p, x, y, direction);

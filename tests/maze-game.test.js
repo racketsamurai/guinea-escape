@@ -1,20 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMazeGame } from '../games/maze/game.js';
+import { createMazeGame, OFFICE_LAYOUT, FURNITURE_SIZE } from '../games/maze/game.js';
 
 function setup() {
   const position = {};
-  const walls = [];
-  const partitions = [];
-  let fill;
   const p = {
     background() {},
-    fill(value) { fill = value; },
+    fill() {},
     noStroke() {},
-    rect(x, y, w, h) {
-      if (fill === '#5b6475') walls.push({ x, y, w, h });
-      if (fill === '#6c3e35') partitions.push({ x, y, w, h });
-    },
+    rect() {},
+    image() {},
     push() {},
     pop() {},
     scale() {},
@@ -33,31 +28,20 @@ function setup() {
   });
   game.start();
   game.draw();
-  return { game, position, reports, result: () => result, walls, partitions };
+  return { game, position, reports, result: () => result };
 }
 
-test('one divider is open beside the upper-left office desks', () => {
-  const context = setup();
-  assert.equal(context.walls.some(({ x, y, w, h }) =>
-    x === 96 && y === 108 && w === 56 && h === 8), false);
-});
-
-test('the horizontal partition above the upper-left area is removed', () => {
-  const context = setup();
-  assert.equal(context.partitions.some(({ x, y }) => x === 148 && y === 76), false);
-});
-
-function followCells(context, cells) {
+// 각 지점까지 한 축씩 걸어가고, { wait: 초 }면 그 자리에서 기다립니다.
+function walk(context, points) {
   const { game, position, result } = context;
-  for (const [column, row] of cells.slice(1)) {
-    const targetX = 40 + column * 56 + 28;
-    const targetY = 56 + row * 56 + 28;
+  for (const point of points) {
+    if (point.wait) {
+      for (let t = 0; t < point.wait && !result(); t += 0.016) { game.update(0.016, {}); game.draw(); }
+      continue;
+    }
+    const [targetX, targetY] = point;
     let frames = 0;
-    while (
-      !result() &&
-      (Math.abs(position.x - targetX) > 2 || Math.abs(position.y - targetY) > 2) &&
-      frames++ < 2000
-    ) {
+    while (!result() && (Math.abs(position.x - targetX) > 2 || Math.abs(position.y - targetY) > 2) && frames++ < 2000) {
       game.update(0.016, {
         x: Math.abs(position.x - targetX) > 2 ? Math.sign(targetX - position.x) : 0,
         y: Math.abs(position.y - targetY) > 2 ? Math.sign(targetY - position.y) : 0,
@@ -67,22 +51,36 @@ function followCells(context, cells) {
   }
 }
 
-test('the office maze has a safe route around furniture and both guard patrols', () => {
+const SAFE_ROUTE = [[100, 316], [100, 165], [290, 165], { wait: 3.5 }, [412, 165], [412, 226], [530, 226], [530, 140], [572, 118]];
+
+test('the office route reaches the boss door by waiting for the middle guard', () => {
   const context = setup();
   assert.equal(context.reports[0].seconds, 20);
-  followCells(context, [
-    [0, 4], [0, 3], [0, 2], [1, 2], [1, 3], [1, 4], [1, 3], [2, 3], [3, 3],
-    [4, 3], [4, 2], [5, 2], [5, 3], [6, 3], [6, 4], [7, 4], [8, 4], [8, 3],
-    [8, 2], [8, 1], [8, 0], [9, 0],
-  ]);
+  assert.equal(context.reports[0].progress, 0);
+  walk(context, SAFE_ROUTE);
   assert.equal(context.result()?.success, true);
+  assert.ok(context.reports.at(-1).progress > 0.9);
 });
 
-test('entering a guard flashlight cone fails the attempt', () => {
+test('walking into a guard flashlight fails the attempt', () => {
   const context = setup();
-  followCells(context, [
-    [0, 4], [0, 3], [0, 2], [1, 2], [1, 3], [1, 4], [2, 4], [3, 4], [4, 4], [4, 3],
-  ]);
+  walk(context, SAFE_ROUTE.filter((point) => !point.wait)); // 기다리지 않고 바로 가면 가운데 경비원에게 들킴
   assert.equal(context.result()?.success, false);
   assert.equal(context.result()?.reason, '경비원에게 들켰어요!');
+});
+
+test('furniture blocks movement', () => {
+  const context = setup();
+  const quad = OFFICE_LAYOUT.find((item) => item.type === 'desk-quad');
+  walk(context, [[100, 316], [100, 235]]);
+  for (let i = 0; i < 40; i++) context.game.update(0.016, { x: 1, y: 0 }); // 4인 책상 쪽으로 밀기
+  context.game.draw();
+  assert.ok(context.position.x + 14 <= quad.x + 0.5, `기니가 책상(${quad.x}) 안으로 들어감: ${context.position.x}`);
+  assert.equal(FURNITURE_SIZE['desk-quad'].w, 133);
+});
+
+test('time runs out after 20 seconds', () => {
+  const context = setup();
+  walk(context, [[100, 316], [100, 165], { wait: 25 }]);
+  assert.equal(context.result()?.success, false);
 });
