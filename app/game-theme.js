@@ -43,7 +43,7 @@ export const UI = {
 export const ART = {
   background: { w:960, h:540 },                         // 홈·이동·미니게임 배경(픽셀, 1배)
   sprite: 48,                                           // 이동 화면 캐릭터(기니·직원)
-  portrait: { x:36, y:60, w:360, h:360 },               // 대사 화면 일러스트 캐릭터 자리
+  portrait: { x:48, y:120, w:300, h:300 },               // 대사 화면 일러스트 캐릭터 자리
   illustScale: 2,                                       // 일러스트는 2배(1920×1080 기준)로 그림
   homeTitle: { x:576, y:252, w:336, h:240 },            // 홈 제목·시작 버튼 자리
 };
