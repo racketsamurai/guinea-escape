@@ -1,6 +1,9 @@
 import { drawGuinea } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { lookAt } from '../../story/looks.js';
+import { sound } from '../../app/sound.js';
+
+const SPOT_SOUND = { phone: 'phone-open', bowl: 'bowl-empty', door: 'door-open' }; // 살펴보기 소리 뒤에 이어서
 
 // 기니 방: 현재 목표를 하나씩 따라 거울 → 휴대폰 → 밥그릇 → 문 순서로 확인합니다.
 // 코드 좌표 640×360(화면 960×540), 위쪽 48(화면 72)px는 공통 HUD 자리입니다.
@@ -52,6 +55,8 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
 
   function interact(id) {
     if (id !== currentTarget()) return;
+    sound.play('interact');
+    if (SPOT_SOUND[id]) sound.play(SPOT_SOUND[id], { delay: .12 });
     if (id === 'door') {
       return say(spotLines.door, () => {
         done = true;

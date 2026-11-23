@@ -10,6 +10,8 @@ import { createGameInput } from './input.js';
 import { frameSeconds } from './frame-time.js';
 import { SCREEN, CODE_SCALE, FONT } from './game-theme.js';
 import { applyTheme } from './apply-theme.js';
+import { sound } from './sound.js';
+import { screenSounds, withSound } from './sound-hooks.js';
 
 const $ = (id) => document.getElementById(id);
 const controls = createGameInput();
@@ -80,6 +82,7 @@ function report({ label, value, seconds, progress, food, combo, completed, phase
 }
 
 function render(next) {
+  for (const cue of screenSounds(state, next)) sound.play(cue.name, cue); // 대사 넘김·팝업·결과 소리
   state = next;
   const step = state.step;
   $('stage').dataset.screen = state.screen;
@@ -148,7 +151,7 @@ async function boot() {
         flow = createFlow({ steps: storySteps, clearInput, onChange: render,
           createGame(id,onFinish) {
             if (!factories[id]) throw new Error(`등록되지 않은 게임: ${id}`);
-            return factories[id]({ p, onFinish, report, assets: pictures, width:640, height:360, step: storySteps.find((s) => s.id === id) });
+            return withSound(id, { onFinish, report }, (hooked) => factories[id]({ p, ...hooked, assets: pictures, width:640, height:360, step: storySteps.find((s) => s.id === id) }));
           } });
         state = flow.getState();
         const direct=new URLSearchParams(window.location?.search??'').get('game');
@@ -201,20 +204,38 @@ function act(action) {
   }
   if (typeof flow[action] === 'function') flow[action]();
 }
-$('overlay').addEventListener('click', (event) => { const target=event.target.closest('[data-action]'); if(target) act(target.dataset.action); });
+$('overlay').addEventListener('click', (event) => {
+  const target=event.target.closest('[data-action]'); if(!target) return;
+  if (!(target.dataset.action === 'next' && state?.screen === 'story')) sound.play('ui-button'); // 대사 넘김은 render가 소리 냄
+  act(target.dataset.action);
+});
+$('overlay').addEventListener('input', (event) => { if (event.target.id === 'player-name') sound.play('ui-type'); });
 $('overlay').addEventListener('submit', (event) => {
   if (event.target.id !== 'name-form') return;
   event.preventDefault();
+  sound.play('ui-button');
   const value = $('player-name')?.value?.trim();
   playerName = value || '기니';
   homeMode = 'title';
   flow.start();
 });
-$('home-button').addEventListener('click', () => act('home'));
+$('home-button').addEventListener('click', () => { sound.play('ui-button'); act('home'); });
+// 효과음: 첫 키·클릭 때 오디오 켜기(브라우저 자동재생 제한), M 키나 오른쪽 아래 버튼으로 음소거
+window.guineaSound = sound; // 확인용: 콘솔에서 guineaSound.history
+document.addEventListener('pointerdown', () => sound.unlock(), true);
+$('sound-toggle')?.addEventListener('click', (event) => { sound.unlock(); sound.toggleMute(); event.currentTarget.blur(); });
+sound.onChange((muted) => {
+  const toggle = $('sound-toggle'); if (!toggle) return;
+  toggle.textContent = muted ? '소리 끔' : '소리 켬';
+  toggle.dataset.muted = String(muted);
+  toggle.setAttribute?.('aria-pressed', String(muted));
+});
 $('talk').addEventListener('click', (event) => { event.currentTarget.blur(); controls.press('act'); }); // 대화창을 눌러도 다음 줄
 
 document.addEventListener('keydown',(event) => {
+  sound.unlock();
   if (event.target.matches?.('input,textarea,select,[contenteditable="true"]')) return;
+  if (event.code === 'KeyM' && !event.repeat) { sound.toggleMute(); return; }
   if (state?.screen === 'game') {
     if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','KeyE'].includes(event.code)) { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
     return;

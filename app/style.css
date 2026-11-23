@@ -37,6 +37,10 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
   font-size:calc(var(--u)*13);color:var(--light);font-family:var(--font)}
 .dev-jump:hover,.dev-jump:focus-within{opacity:1}
 .dev-jump select{height:calc(var(--u)*20);font:inherit;background:var(--night);color:var(--light);border:1px solid var(--nightLine);padding:0 calc(var(--u)*4)}
+/* 효과음 켜기/끄기(오른쪽 아래 띠, M 키와 같음) */
+.sound-toggle{position:absolute;z-index:5;right:calc(var(--u)*4);bottom:calc(var(--u)*2);height:calc(var(--u)*20);padding:0 calc(var(--u)*8);opacity:.7;
+  font-size:calc(var(--u)*13);font-family:var(--font);color:var(--light);background:var(--night);border:1px solid var(--nightLine)}
+.sound-toggle:hover,.sound-toggle:focus-visible{opacity:1}.sound-toggle[data-muted="true"]{color:var(--text);text-decoration:line-through}
 #home-button{z-index:4}#game-hud{z-index:3}#talk{z-index:2}
 .loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*12);text-align:center}
 .loading h1{margin:0;font-size:calc(var(--u)*var(--t-title))}.loading p{margin:0;font-size:calc(var(--u)*var(--t-body))}

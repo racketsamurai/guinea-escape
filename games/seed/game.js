@@ -3,6 +3,16 @@ import { makeGuineaSprites, makeFoodBackdrop, drawFood, drawKey } from './art.js
 import { LAYOUT as L } from './layout.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { art } from '../../app/art.js';
+import { sound } from '../../app/sound.js';
+
+// 반응(round.js reaction) → 효과음. success는 오물오물 + ENERGY 오름 두 소리.
+const REACTION_SOUND={chew:'key-correct',discard:'key-correct',wrong:'key-wrong',poison:'poison-hit',timeout:'food-miss'};
+function cue(before,after){
+  if(after.phase==='arrival'&&before.phase!=='arrival')sound.play('food-drop');
+  if(after.feedbackSerial===before.feedbackSerial)return;
+  if(after.reaction==='success'){sound.play('eat-munch');sound.play('energy-up',{delay:.15});}
+  else if(REACTION_SOUND[after.reaction])sound.play(REACTION_SOUND[after.reaction]);
+}
 
 export function createSeedGame({p,onFinish,report}) {
   let round,view,sprites,backdrop,clock=0,finished=false,disposed=false;
@@ -104,7 +114,7 @@ export function createSeedGame({p,onFinish,report}) {
       if(disposed||finished)return;
       clock+=dt;round.tick(dt);
       for(const key of input.commands??[])round.press(key);
-      view=round.snapshot();publish();
+      const before=view;view=round.snapshot();cue(before,view);publish();
       if(view.outcome){finished=true;onFinish({success:view.outcome==='success',score:view.eaten,reason:view.outcome==='success'?'볼이 빵빵해졌어요. 이제 출발해요!':'60초가 지났어요. 한 번 더 도전해요.'});}
     },
     draw() {
