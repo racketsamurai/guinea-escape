@@ -91,7 +91,7 @@ function render(next) {
   if ($('dev-jump')) $('dev-jump').value = state.screen === 'home' ? 'home' : step?.id ?? 'ending';
   $('game-hud').hidden = state.screen !== 'game' || step?.id === 'seed';
   $('food-status').hidden = state.screen !== 'game' || step?.id !== 'seed';
-  $('touch-controls').hidden = state.screen !== 'game' || step?.id === 'maze';
+  $('touch-controls').hidden = state.screen !== 'game';
   $('touch-controls').dataset.game = step?.id;
   $('overlay').hidden = state.screen === 'game';
   if (state.screen !== 'game' || step?.kind !== 'explore') showTalk(null);
@@ -164,7 +164,7 @@ async function boot() {
       if (!firstPaint) { p.noSmooth(); backdrop(p,pictures.home); render(state); firstPaint = true; return; }
       if (state.screen === 'game') {
         if (!document.hidden) {
-          flow.update(frameSeconds(p.deltaTime,state.step.id,resumed),controls.read({wasdOnly:state.step.id==='maze'}));
+          flow.update(frameSeconds(p.deltaTime,state.step.id,resumed),controls.read());
           resumed=false;
         }
         // 게임은 640×360 좌표로 그리고 여기서 1.5배(960×540)로 확대합니다. 그림 PNG는 960 기준 크기로 받아 1:1로 보입니다.
