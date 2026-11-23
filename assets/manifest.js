@@ -7,6 +7,7 @@ const png = (path) => `./assets/${path}.png`;
 export const assetManifest = {
   home: png('story/bg-home'),             // 홈·대부분의 안내/결과 팝업 배경
   office: png('maze/bg-office-topview'),  // 길찾기 안내/결과 팝업 배경
+  room: png('room/bg-room'),              // 기니 방 조감도 픽셀 배경
 };
 
 // 먹이 게임(960 기준 크기 그대로, 코드에서 2/3로 그림)
@@ -21,11 +22,12 @@ export const foodArt = {
   ...Object.fromEntries(['idle', 'active', 'done', 'wrong', 'forbidden', 'small-idle', 'small-forbidden'].map((s) => [`key-${s}`, png(`food/key-${s}`)])),
 };
 
-// 길찾기·기니 방(이동 화면 48×48 캐릭터와 가구)
+// 길찾기·기니 방(이동 화면 48×48 캐릭터) + 길찾기 사무실 탑뷰(빈 배경과 가구 조각, games/maze/game.js의 OFFICE_LAYOUT)
 const sides = ['up', 'down', 'left', 'right'];
 export const mazeArt = {
   ...Object.fromEntries(sides.map((d) => [`guinea-${d}`, png(`maze/guinea-walk-${d}`)])),
   ...Object.fromEntries(sides.map((d) => [`guard-${d}`, png(`maze/guard-flashlight-${d}`)])),
-  desk: png('maze/desk-top'), cabinet: png('maze/cabinet-top'), partition: png('maze/partition-h'),
-  door: png('maze/office-door'),
+  bgEmpty: png('maze/bg-office-topview-empty'),
+  sofa: png('maze/sofa-topview'), bookshelf: png('maze/bookshelf-topview'), plant: png('maze/plant-topview'), printer: png('maze/printer-topview'),
+  'desk-front': png('maze/desk-chair-front'), 'desk-back': png('maze/desk-chair-back'), 'desk-quad': png('maze/desk-chair-quad'),
 };

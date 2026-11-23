@@ -9,22 +9,19 @@ const BG = {
   officeEntry: art('bg-office-entry-dialogue-night'),
   bossDoor: art('bg-boss-door-dialogue-night'),
   bedroom: art('bg-human-bedroom-night'),     // 픽셀(1배)
+  mirror: art('bg-guinea-mirror'),            // 거울 장면 통합 일러스트(기니·거울·포스터 포함)
 };
+// 상반신 일러스트. 아래쪽은 대화창 뒤로 살짝 가려집니다(자리: app/game-theme.js ART.portrait)
 const FACE = {
-  neutral: art('portrait-guinea-neutral'),
-  shocked: art('portrait-guinea-shocked'),
-  suspicious: art('portrait-guinea-suspicious'),
-  weak: art('portrait-guinea-weak'),
+  neutral: art('portrait-guinea-bust-neutral'),
+  shocked: art('portrait-guinea-bust-shocked'),
+  suspicious: art('portrait-guinea-bust-suspicious'),
+  weak: art('portrait-guinea-bust-weak'),
 };
 // 소품: [그림, x, y, 너비, 높이]
 const PROP = {
-  phoneOnFloor: [art('obj-phone'), 420, 300, 96, 128],
   paws: [art('guinea-paw-pov'), 236, 44, 480, 352], // 요청서는 240×176이지만 앞발이 너무 작아 원본 크기로 씀
 
-  mirror: [art('obj-mirror'), 520, 96, 180, 230],
-  reflection: [art('guinea-mirror-reflection'), 570, 126, 80, 103],
-  poster: [art('poster-superstar-guinea'), 716, 104, 128, 160],
-  bowl: [art('bowl-empty'), 560, 316, 128, 64],
   humanPhone: [art('human-phone'), 150, 150, 420, 320, 'pixel'],
   humanAsleep: [art('human-asleep'), 150, 150, 420, 320, 'pixel'],
 };
@@ -36,12 +33,12 @@ const look = (bg, portrait, props = [], phone = null) => ({ bg, portrait, props,
 export const LOOKS = {
   plain: look(BG.roomDay, FACE.neutral), // look을 안 정한 확대 대사의 기본값
   // 01 기니의 방(아침)
-  wake: look(BG.roomDay, FACE.neutral, [PROP.phoneOnFloor]),
-  paws: look(BG.roomDay, null, [PROP.phoneOnFloor, PROP.paws]),
-  mirror: look(BG.roomDay, FACE.shocked, [PROP.poster, PROP.mirror, PROP.reflection]),
-  mirrorCalm: look(BG.roomDay, FACE.neutral, [PROP.poster, PROP.mirror, PROP.reflection]),
-  realize: look(BG.roomDay, FACE.neutral, [PROP.poster]),
-  doubt: look(BG.roomDay, FACE.suspicious, [PROP.phoneOnFloor, PROP.bowl]),
+  wake: look(BG.roomDay, FACE.neutral),
+  paws: look(BG.roomDay, null, [PROP.paws]),
+  mirror: look(BG.mirror, null),
+  mirrorCalm: look(BG.mirror, null),
+  realize: look(BG.roomDay, FACE.neutral),
+  doubt: look(BG.roomDay, FACE.suspicious),
   night: look(BG.roomNight, FACE.neutral),
   hungry: look(BG.roomNight, FACE.weak),
   // 조감도 대화 중 휴대폰 화면만 띄움(배경 없음)

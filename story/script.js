@@ -20,8 +20,10 @@ export const storySteps = [
     id: 'room', kind: 'explore', chapter: '01', title: '기니의 방',
     // 대사 묶음: [ ... ] = 이동 화면 대화창, { closeup: true, lines: [ ... ] } = 확대 일러스트 대사(대사 화면과 같은 연출)
     opening: { closeup: true, lines: [me('아… 몇 시지?', 'wake'), me('……? 잠깐, 내 손이 왜 이래?', 'paws')] }, // 들어오자마자(확대)
-    guide: [{ speaker: '안내', text: '방을 둘러보며 지금 상황을 파악해보세요.' }, { speaker: '안내', text: '방향키로 움직이고, 물건 가까이에서 Space를 눌러 살펴보세요.' }],    // 이어서 조작 안내
-    required: ['phone', 'bowl'], // 이 둘을 살펴봐야 문이 열립니다
+    guide: [{ speaker: '안내', text: '방을 둘러보며 지금 상황을 파악해보세요.' }, { speaker: '안내', text: '상단의 할 일을 따라, 표시된 물건 가까이에서 Space를 눌러 확인하세요.' }],
+    required: ['mirror', 'phone', 'bowl'],
+    sequence: ['mirror', 'phone', 'bowl'],
+    objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '방을 조금 더 살펴보자', door: '문으로 나가자' },
     spots: {
       mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('잠깐, 어제 보던 기니잖아. 설마 나 지금 부자인 건가?', 'mirrorCalm')] },
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 8,400원', look: 'bank' }, me('뭐야… 이게 다야?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }],
@@ -46,7 +48,7 @@ export const storySteps = [
   {
     id: 'maze', kind: 'game', chapter: '04', title: '사장실로 가는 길',
     subtitle: '복도를 지나 오른쪽 위 사장실로 향해요.',
-    instruction: 'W·A·S·D 키로만 움직이며 경비원을 피해요.',
+    instruction: '방향키(또는 W·A·S·D)로 움직이며 경비원을 피해요.',
     detail: '20초 안에 두 경비원을 피해 사장실 문에 도착하세요.',
   },
   {
