@@ -20,11 +20,8 @@ const FACE = {
 };
 // 소품: [그림, x, y, 너비, 높이]
 const PROP = {
-  phoneOnFloor: [art('obj-phone'), 420, 300, 96, 128],
   paws: [art('guinea-paw-pov'), 236, 44, 480, 352], // 요청서는 240×176이지만 앞발이 너무 작아 원본 크기로 씀
 
-  poster: [art('poster-superstar-guinea'), 716, 104, 128, 160],
-  bowl: [art('bowl-empty'), 560, 316, 128, 64],
   humanPhone: [art('human-phone'), 150, 150, 420, 320, 'pixel'],
   humanAsleep: [art('human-asleep'), 150, 150, 420, 320, 'pixel'],
 };
@@ -36,12 +33,12 @@ const look = (bg, portrait, props = [], phone = null) => ({ bg, portrait, props,
 export const LOOKS = {
   plain: look(BG.roomDay, FACE.neutral), // look을 안 정한 확대 대사의 기본값
   // 01 기니의 방(아침)
-  wake: look(BG.roomDay, FACE.neutral, [PROP.phoneOnFloor]),
-  paws: look(BG.roomDay, null, [PROP.phoneOnFloor, PROP.paws]),
+  wake: look(BG.roomDay, FACE.neutral),
+  paws: look(BG.roomDay, null, [PROP.paws]),
   mirror: look(BG.mirror, null),
   mirrorCalm: look(BG.mirror, null),
-  realize: look(BG.roomDay, FACE.neutral, [PROP.poster]),
-  doubt: look(BG.roomDay, FACE.suspicious, [PROP.phoneOnFloor, PROP.bowl]),
+  realize: look(BG.roomDay, FACE.neutral),
+  doubt: look(BG.roomDay, FACE.suspicious),
   night: look(BG.roomNight, FACE.neutral),
   hungry: look(BG.roomNight, FACE.weak),
   // 조감도 대화 중 휴대폰 화면만 띄움(배경 없음)
