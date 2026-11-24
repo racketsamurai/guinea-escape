@@ -3,6 +3,17 @@ import { makeGuineaSprites, makeFoodBackdrop, drawCurtain, drawFood, drawKey } f
 import { LAYOUT as L } from './layout.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { art } from '../../app/art.js';
+import { sound } from '../../app/sound.js';
+
+// 반응(round.js reaction) → 효과음. 음식 하나를 다 먹으면(success) 사각사각, 진행도 +10 소리는 app/sound-hooks.js가 냅니다.
+// 게임 성공(진행도 100)은 "성공!" 순간에 game-clear로 따로 냅니다.
+const REACTION_SOUND={chew:'key-correct',discard:'key-correct',wrong:'key-wrong',poison:'poison-hit',timeout:'food-miss'};
+function cue(before,after){
+  if(after.phase==='arrival'&&before.phase!=='arrival')sound.play('food-drop');
+  if(after.feedbackSerial===before.feedbackSerial)return;
+  if(after.reaction==='success')sound.play('eat-munch');
+  else if(REACTION_SOUND[after.reaction])sound.play(REACTION_SOUND[after.reaction]);
+}
 
 // 게이지(초상화 오른쪽 세로 막대) = 진행도(round.js의 fullness, 옛 ENERGY 0→100).
 // 성공하면 결과 팝업 없이 "성공!" 뒤 화면이 닫히고, 다음 복도 장면(games/hall)에서 이 게이지가 포만도로 옮겨 갑니다.
@@ -104,19 +115,23 @@ export function createSeedGame({p,onFinish,report}) {
     p.fill(ink);p.noStroke();p.textSize(size);p.textAlign(p.RIGHT,p.CENTER);p.text(`${left}`,right,y-1);
     p.noFill();p.stroke(ink);p.strokeWeight(2);p.circle(iconX,y,iconR*2);p.line(iconX,y,iconX,y-iconR+4);p.line(iconX,y,iconX+iconR-4,y);
   }
+  // 배경·벨트·배출구(UI 없음)
+  function scene() {p.background(COLORS.void);p.noSmooth();p.image(backdrop,0,0,640,L.backdrop.h);belt();}
   return {
+    // UI 없는 장면(안내 팝업 뒤 배경): 배경·벨트·배출구와 기니 뒷모습. 초상화·게이지·키·조합표·타이머는 빼요.
+    drawScene() {scene();const gn=L.guinea;p.image(sprites.backs.neutral,gn.x,gn.y,gn.size,gn.size);},
     start() { round=createFoodRound();sprites=makeGuineaSprites(p);backdrop=makeFoodBackdrop(p,Object.keys(FOODS),{h:L.backdrop.h,wallY:L.wall.y,wallH:L.wall.h,food:L.food.size});view=round.snapshot();disposed=false;finished=false;publish(); },
     update(dt,input) {
       if(disposed||finished)return;
       if(ending){ending.t+=dt;publish();if(ending.t>=SUCCESS_SECONDS.hold+SUCCESS_SECONDS.close){finished=true;onFinish({success:true,score:view.eaten,reason:'볼이 빵빵해졌어요. 이제 출발해요!'});}return;}
       clock+=dt;round.tick(dt);
       for(const key of input.commands??[])round.press(key);
-      view=round.snapshot();publish();
-      if(view.outcome==='success')ending={t:0}; // 결과 팝업 대신 짧은 성공 연출
+      const before=view;view=round.snapshot();cue(before,view);publish();
+      if(view.outcome==='success'){ending={t:0};sound.play('game-clear',{delay:.3});} // 결과 팝업 대신 짧은 성공 연출
       else if(view.outcome){finished=true;onFinish({success:false,score:view.eaten,reason:'60초가 지났어요. 한 번 더 도전해요.'});}
     },
     draw() {
-      p.background(COLORS.void);p.noSmooth();p.image(backdrop,0,0,640,L.backdrop.h);belt();portrait();legend();
+      scene();portrait();legend();
       const fd=L.food;
       if(view.phase!=='settle')drawFood(p,view.food.id,320,view.phase==='arrival'?fd.arriveFrom+(1-view.phaseLeft/.4)*(fd.restY-fd.arriveFrom):fd.restY,fd.size);
       const mood=view.reaction==='timeout'?'wrong':view.reaction;

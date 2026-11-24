@@ -1,6 +1,7 @@
 import { drawFood } from '../seed/art.js';
 import { GAUGE, progressColor } from '../../app/gauge.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
+import { sound } from '../../app/sound.js';
 
 // 포만도 채우기 연출: 먹이 게임의 꽉 찬 세로 게이지(carry)에서 음식이 하나씩 "슉" 날아
 // 왼쪽 위 포만도 게이지(target)로 들어갑니다. 세로 게이지는 줄어들고 포만도는 from → to(%)로 찹니다.
@@ -30,15 +31,19 @@ export function createSatietyRush({ from, to, carry, target, random = Math.rando
     get glow() { return glow; },
     get done() { return t >= end + R.hold; },
     update(dt) {
+      const before = launched(), wasEnd = t >= end;
       t += dt; glow = Math.max(0, glow - dt * 3);
+      if (launched() > before) sound.play('satiety-whoosh'); // 음식이 슉
       for (const f of flyers) if (!f.arrived && t >= f.launch + R.flight) {
         f.arrived = true; hits++; glow = 1;
+        sound.play('satiety-fill', { pitch: 1 + hits * .07 }); // 포만도에 톡(점점 높게)
         const g = goal();
         pop = { x: target.x + target.w + 6, y: g.y, life: .5, text: `+${Math.round((to - from) / n)}%` };
         for (let i = 0; i < 6; i++) bits.push({ x: g.x, y: g.y, vx: (random() - .5) * 120, vy: -30 - random() * 70, life: .4 });
       }
       for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 300 * dt; b.life -= dt; }
       bits = bits.filter((b) => b.life > 0);
+      if (!wasEnd && t >= end) sound.play('satiety-full', { delay: .1 }); // '포만도 100%!' 글자가 뜰 때
       if (pop) { pop.x += 24 * dt; pop.life -= dt; if (pop.life <= 0) pop = null; }
     },
     // 복도 그림 위에 덮어 그립니다(왼쪽 위 게이지는 이 위에 공통 화면이 그림).

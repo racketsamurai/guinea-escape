@@ -1,6 +1,9 @@
-import { drawGuinea } from '../../app/draw.js';
+import { drawGuinea, drawBang } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { lookAt } from '../../story/looks.js';
+import { sound } from '../../app/sound.js';
+
+const SPOT_SOUND = { phone: 'phone-open', bowl: 'bowl-empty', door: 'door-open' }; // 살펴보기 소리 뒤에 이어서
 
 // 기니 방: 현재 목표를 하나씩 따라 거울 → 휴대폰 → 밥그릇 → 문 순서로 확인합니다.
 // 코드 좌표 640×360(화면 960×540), 위쪽 48(화면 72)px는 공통 HUD 자리입니다.
@@ -26,8 +29,6 @@ export const ROOM = {
 };
 
 // 픽셀 느낌표(1칸 = 코드 2px = 화면 3px). K 외곽선, Y 노랑, W 밝은 곳, O 그늘
-const BANG = ['.KKKK.', 'KWYYYK', 'KWYYOK', 'KYYYOK', 'KYYYOK', '.KYOK.', '.KYOK.', '..KK..', '......', '.KKKK.', 'KWYYOK', 'KYYOOK', '.KKKK.'];
-const BANG_COLORS = { K: '#17161b', Y: '#ffd23f', W: '#fff3a8', O: '#e0a526' };
 const MIRRORED = { up: 'down', down: 'up', left: 'left', right: 'right' };
 
 export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
@@ -35,7 +36,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
   const spotLines = data.spots ?? {};
   const sequence = data.sequence ?? data.required ?? ['mirror', 'phone', 'bowl'];
   const objectives = data.objectives ?? {};
-  let x, y, direction, seen, talk, near, done, disposed, clock = 0;
+  let x, y, direction, seen, talk, near, done, disposed, clock = 0, announced = null;
 
   const say = (group, then) => {
     const lines = Array.isArray(group) ? group : group?.lines;
@@ -61,6 +62,8 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
 
   function interact(id) {
     if (id !== currentTarget()) return;
+    sound.play('interact');
+    if (SPOT_SOUND[id]) sound.play(SPOT_SOUND[id], { delay: .12 });
     if (id === 'door') {
       return say(spotLines.door, () => {
         done = true;
@@ -137,13 +140,8 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
 
   // 지금 확인할 물건 위에 통통 튀는 픽셀 느낌표
   function drawMarker(id) {
-    const m = R.spots[id].mark, cell = 2;
-    const bounce = Math.round(Math.abs(Math.sin(clock * 5)) * 5 * 1.5) / 1.5; // 화면 1px 단위
-    const left = Math.round((m.x - BANG[0].length * cell / 2) * 1.5) / 1.5, top = m.y - BANG.length * cell - bounce;
-    p.noStroke();
-    BANG.forEach((row, j) => [...row].forEach((c, i) => {
-      if (BANG_COLORS[c]) rect(left + i * cell, top + j * cell, cell, cell, BANG_COLORS[c]);
-    }));
+    const m = R.spots[id].mark;
+    drawBang(p, m.x, m.y, clock);
   }
 
   return {
@@ -175,6 +173,8 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
         if (input.y) direction = input.y < 0 ? 'up' : 'down';
       }
       near = talk ? null : nearest();
+      if (near && near !== announced) sound.play('target-near'); // 느낌표 물건 앞에 도착
+      if (!talk) announced = near;
       publish();
     },
     draw() {

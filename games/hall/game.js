@@ -4,6 +4,7 @@ import { HUD, hudRowY } from '../../app/gauge.js';
 import { SATIETY } from '../../app/satiety.js';
 import { LAYOUT as SEED } from '../seed/layout.js';
 import { createSatietyRush } from './rush.js';
+import { sound } from '../../app/sound.js';
 
 // 숙소 복도(탑뷰, 건물 안 곧은 복도). 먹이 게임 바로 다음 장면입니다.
 // 1) 들어오면 먹이 게임의 꽉 찬 진행도 게이지가 같은 자리에 보이고, 음식이 "슉슉" 날아 왼쪽 위 포만도로 쌓입니다(rush.js).
@@ -111,6 +112,7 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
       progress: opening ? 1 : rush && !rush.done ? 0 : Math.max(0, Math.min(1, (x - H.start.x) / (D.stand.x - H.start.x))),
       satiety: rush ? rush.satiety : satiety,
       satietyGlow: rush ? rush.glow : 0,
+      still: !!opening || !!(rush && !rush.done), // 연출 중엔 발소리 없음(app/sound-hooks.js)
       talk: line ? { speaker: line.speaker, text: line.text, aside: line.aside, index: talk.i, total: talk.lines.length, mode: 'talk' } : null,
     });
   }
@@ -175,7 +177,7 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
         if (talk) {
           talk.i++;
           if (talk.i >= talk.lines.length) { const then = talk.then; talk = null; then?.(); if (opening) break; }
-        } else if (near) say(data.door, () => { opening = { t: 0, done: false }; });
+        } else if (near) { sound.play('interact'); say(data.door, () => { opening = { t: 0, done: false }; sound.play('door-open'); }); }
       }
       if (!talk && !opening) {
         const length = Math.hypot(input.x, input.y) || 1;
@@ -185,7 +187,9 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
         if (input.x) direction = input.x < 0 ? 'left' : 'right';
         if (input.y) direction = input.y < 0 ? 'up' : 'down';
       }
+      const wasNear = near;
       near = !talk && !opening && Math.hypot(D.stand.x - x, D.stand.y - y) < H.reach;
+      if (near && !wasNear && !talk) sound.play('target-near'); // 느낌표 문 앞에 도착
       publish();
     },
     draw() {
