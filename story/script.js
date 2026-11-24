@@ -1,5 +1,6 @@
 // 윤정: 문구·화자·장면 순서는 여기서 수정합니다. 게임 id(room, seed, maze)는 유지합니다.
-// kind: story = 대사 화면, game = 안내 → 게임 → 결과, explore = 조감도로 돌아다니며 물건 앞에서 대화(games/room)
+// kind: story = 대사 화면, game = 안내 → 게임 → 결과, explore = 조감도로 돌아다니며 물건 앞에서 대화(games/room·games/hall)
+// successPopup: false = 성공 결과 팝업 없이 바로 다음 장면, satietyOnSuccess = 성공하면 포만도(app/satiety.js)가 이 값이 됨
 // look: 그 대사에서 보일 그림 구성(배경·표정·소품·휴대폰 화면). 이름 목록과 배치는 story/looks.js.
 //       look이 없는 대사는 같은 묶음의 바로 앞 look을 이어서 씁니다.
 const me = (text, look) => ({ speaker: '기니', text, ...(look && { look }) });
@@ -25,18 +26,33 @@ export const storySteps = [
     sequence: ['mirror', 'phone', 'bowl'],
     objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '방을 조금 더 살펴보자', door: '문으로 나가자' },
     spots: {
-      mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('잠깐, 어제 보던 기니잖아. 설마 나 지금 부자인 건가?', 'mirrorCalm')] },
-      phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 8,400원', look: 'bank' }, me('뭐야… 이게 다야?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }],
-      bowl: [me('밥그릇이 텅 비었네.'), me('잠깐… 나 밥도 제대로 못 먹고 있었던 거야?')],
+      mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('이 얼굴… 어제 보던 그 기니잖아.', 'mirrorCalm'), me('…말도 안 돼. 나 지금 그 기니야.', 'mirrorCalm')] },
+      phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 8,400원', look: 'bank' }, me('잠깐… 3만 2천 원?'), me('어제 그렇게 잘나가 보였는데… 이게 전부라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('식사는 각자 해결… 그럼 밥은 어디 있지?')],
+      bowl: [me('…비어 있네.'), me('잠깐, 먹을 건 진짜 하나도 없는 거야?')],
       doorLocked: [me('뭘 더 확인해야 하지?')],
-      door: { closeup: true, lines: [me('진짜 내가 어제 보던 그 기니가 된 거네.', 'realize'), me('돈도 없고, 밥도 제대로 못 먹고 있었네. 대체 무슨 일이 있었던 거야?', 'doubt'), me('사장실에 가보면 뭔가 알 수 있지 않을까?', 'night'), me('배고프다… 일단 뭐라도 먹고 가자.', 'hungry')] },
+      door: { closeup: true, lines: [me('정산도 이상하고, 먹을 것도 없고…', 'realize'), me('사장이라면 이 상황을 알고 있지 않을까?', 'doubt'), me('사장실에 가서 직접 확인해보자.', 'night'), me('…근데 배고프다. 뭐라도 먹고 가야겠어.', 'hungry')] },
     },
   },
   {
     id: 'seed', kind: 'game', chapter: '02', title: '한 입의 용기',
-    subtitle: '커맨드로 먹이를 먹고 ENERGY를 채워요.',
+    subtitle: '커맨드로 먹이를 먹고 진행도를 채워요.',
     instruction: '음식에 표시된 방향키를 순서대로 입력하세요. 금지 음식은 ↓ 7번 후 →!',
-    detail: '음식당 1.8초 · 제한시간 60초 · 정상 음식 +10 ENERGY · 금지 음식 실수 시 ENERGY 절반 감소',
+    detail: '음식당 1.8초 · 제한시간 60초 · 정상 음식 +10 진행도 · 금지 음식 실수 시 진행도 절반 감소 · 진행도 100이면 포만도 100%',
+    // 안내 팝업 카드: goal(목표), keys(조작 키), rules([칩, 설명, 색]) — 색: good·bad·warn
+    brief: {
+      goal: '진행도를 100까지 채우면 성공!',
+      keys: ['left', 'up', 'down', 'right'], keysNote: '음식 위 방향키를 순서대로',
+      rules: [['60초', '전체 제한시간 · 음식당 1.8초'], ['+10', '조합을 다 맞히면 냠!', 'good'], ['-10', '틀리면 그 음식은 놓쳐요', 'bad'], ['↓×7 →', '금지 음식은 버리기 · 실수하면 절반', 'warn']],
+    },
+    successPopup: false,   // 성공하면 결과 팝업 없이 "성공!" 뒤 바로 복도로
+    satietyOnSuccess: 100, // 포만도 20% → 100%(복도 장면에서 채워지는 연출)
+  },
+  {
+    // 먹이 게임 직후의 탑뷰 복도(games/hall). 들어오면 먹이 게임 게이지가 포만도로 옮겨 가는 연출 → 끝의 문을 Space로 엽니다.
+    id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
+    satietyRush: true, // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출
+    opening: [me('배가 든든하니까 힘이 난다!'), { speaker: '안내', text: '방향키나 W·A·S·D로 움직이고, 복도 끝 문 앞에서 Space를 눌러 여세요.' }],
+    door: [me('이 문 너머가 회사 복도야.'), me('조심조심 열어 보자.')],
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 복도',
@@ -50,6 +66,11 @@ export const storySteps = [
     subtitle: '복도를 지나 오른쪽 위 사장실로 향해요.',
     instruction: '방향키(또는 W·A·S·D)로 움직이며 경비원을 피해요.',
     detail: '20초 안에 두 경비원을 피해 사장실 문에 도착하세요.',
+    brief: {
+      goal: '경비원 몰래 사장실 문까지 가요!',
+      keys: ['left', 'up', 'down', 'right', 'WASD'], keysNote: '이동',
+      rules: [['20초', '제한시간 안에 도착'], ['빛', '손전등 빛에 닿으면 들켜요', 'bad'], ['!', '노란 느낌표가 사장실 문', 'warn']],
+    },
   },
   {
     id: 'outro', kind: 'story', chapter: '05', title: '문 너머의 비밀',

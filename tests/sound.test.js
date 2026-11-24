@@ -60,9 +60,29 @@ test('game wrapper adds steps, talk clicks, timer warning and maze finish sounds
   const room = withSound('room', { onFinish() {}, report() {} }, (hooked) => ({ start() {}, draw() {}, dispose() {}, update() {}, hooked }), play);
   played.length = 0;
   const line = (text, index) => ({ speaker: '기니', text, index, total: 2 });
-  room.hooked.report({ label: '할 일', value: '거울', talk: line('a', 0) });
+  room.hooked.report({ progress: 0, talk: line('a', 0) });
   room.update(.016, { x: 1, y: 0 }); // 대화 중엔 발소리 없음
-  room.hooked.report({ label: '할 일', value: '거울', talk: line('b', 1) });
-  room.hooked.report({ label: '할 일', value: '휴대폰', talk: null });
-  assert.deepEqual(played, ['ui-talk-next', 'ui-talk-next', 'objective-update']);
+  room.hooked.report({ progress: 0, talk: line('b', 1) });
+  room.hooked.report({ progress: 1 / 3, talk: null }); // 물건 하나 확인 → 진행도 칸 오름
+  room.hooked.report({ progress: .34, talk: null });   // 조금씩 오르는 건 소리 없음
+  assert.deepEqual(played, ['ui-talk-next', 'ui-talk-next', 'progress-up']);
+});
+
+test('hall: no footsteps while the satiety fill or door opening is playing', () => {
+  const played = [], play = (name) => played.push(name);
+  const hall = withSound('hall', { onFinish() {}, report() {} }, (hooked) => ({ start() {}, draw() {}, dispose() {}, update() {}, hooked }), play);
+  hall.hooked.report({ progress: 0, satiety: 30, still: true, talk: null });
+  hall.update(.016, { x: 1, y: 0 });
+  assert.deepEqual(played, []);
+  hall.hooked.report({ progress: 0, satiety: 100, still: false, talk: null });
+  hall.update(.016, { x: 1, y: 0 });
+  assert.deepEqual(played, ['guinea-step']);
+});
+
+test('eating one food and clearing the game use different sounds', () => {
+  const notes = (name) => JSON.stringify(SYNTH[name]);
+  assert.notEqual(notes('eat-munch'), notes('game-clear'));
+  assert.ok(SYNTH['eat-munch'].filter((part) => part.type === 'bandpass').length >= 5, 'eat-munch = 여러 번 겹친 사각 소리');
+  assert.ok(SYNTH['eat-munch'].every((part) => part.wave === 'noise'));
+  assert.ok(SYNTH['game-clear'].every((part) => part.wave !== 'noise'));
 });

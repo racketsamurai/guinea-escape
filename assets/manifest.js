@@ -7,7 +7,7 @@ const png = (path) => `./assets/${path}.png`;
 export const assetManifest = {
   home: png('story/bg-home'),             // 홈·대부분의 안내/결과 팝업 배경
   office: png('maze/bg-office-topview'),  // 길찾기 안내/결과 팝업 배경
-  room: png('room/bg-room'),              // 기니 방 조감도 픽셀 배경
+  room: png('room/bg-room-pixel'),        // 기니 방 픽셀 배경(tools/build-room-bg.mjs로 탑뷰 조각을 합친 그림)
 };
 
 // 먹이 게임(960 기준 크기 그대로, 코드에서 2/3로 그림)

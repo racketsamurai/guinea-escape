@@ -7,34 +7,42 @@ import { SOUND_FILES, soundPath } from '../assets/sound/sounds.js';
 const VOLUME = 0.6;          // 전체 효과음 크기(0~1)
 const MUTE_KEY = 'guinea-sound-muted';
 
-// 임시 합성음. [시작(초), 파형, 시작 Hz, 끝 Hz, 길이(초), 크기]. 파형 'noise'는 Hz가 거르는 높이(낮을수록 둔탁).
+// 임시 합성음. T(시작초, 파형, 시작Hz, 끝Hz, 길이초, 크기). N = 잡음(cut = 거르는 높이, type lowpass·bandpass, cut2 = 끝 높이).
 const T = (t, wave, f, f2, d, v) => ({ t, wave, f, f2: f2 ?? f, d, v });
-const N = (t, d, v, cut) => ({ t, wave: 'noise', f: cut, f2: cut, d, v });
+const N = (t, d, v, cut, type = 'lowpass', cut2 = cut) => ({ t, wave: 'noise', f: cut, f2: cut2, d, v, type });
+// 사각: 높은 잡음 '삭' + 아주 짧은 낮은 '톡'(이빨이 채소를 끊는 느낌)
+const crunch = (t, cut, v) => [N(t, .03, v, cut, 'bandpass'), N(t, .014, v * .5, 700)];
 export const SYNTH = {
   'ui-talk-next': [T(0, 'square', 880, null, .04, .07)],
   'ui-button': [T(0, 'square', 660, null, .04, .08), T(.045, 'square', 990, null, .05, .08)],
+  'ui-start': [T(0, 'square', 523, null, .05, .08), T(.05, 'square', 784, null, .05, .08), T(.1, 'square', 1046, 1175, .12, .09)],
   'ui-popup': [T(0, 'triangle', 523, null, .07, .2), T(.07, 'triangle', 784, null, .09, .2)],
   'ui-type': [T(0, 'square', 1250, null, .02, .04)],
-  'objective-update': [T(0, 'square', 784, null, .05, .07), T(.06, 'square', 1046, null, .05, .07), T(.12, 'square', 1318, null, .08, .07)],
+  'progress-up': [T(0, 'triangle', 988, null, .06, .16), T(.06, 'triangle', 1319, null, .12, .16)],
   'phone-open': [T(0, 'sine', 1046, null, .06, .18), T(.07, 'sine', 1318, null, .08, .18)],
   'phone-swipe': [N(0, .1, .12, 3000), T(0, 'triangle', 500, 1100, .09, .08)],
   'phone-message': [T(0, 'sine', 1318, null, .07, .18), T(.08, 'sine', 1568, null, .07, .18), T(.16, 'sine', 2093, null, .1, .15)],
   'guinea-step': [N(0, .035, .14, 700)],
+  'target-near': [T(0, 'sine', 1568, null, .06, .09), T(.05, 'sine', 2093, null, .08, .07)],
   'interact': [T(0, 'triangle', 660, null, .05, .2), T(.05, 'triangle', 880, null, .07, .2)],
   'bowl-empty': [T(0, 'triangle', 330, 250, .18, .25)],
   'door-open': [T(0, 'sawtooth', 150, 90, .25, .07), N(0, .2, .06, 500)],
   'food-drop': [T(0, 'triangle', 900, 300, .08, .2)],
   'key-correct': [T(0, 'square', 1046, null, .04, .07)],
   'key-wrong': [T(0, 'sawtooth', 180, 140, .15, .1)],
-  'eat-munch': [N(0, .04, .2, 1500), N(.07, .04, .18, 1300), N(.14, .05, .16, 1100)],
-  'energy-up': [T(0, 'square', 600, 1200, .12, .06)],
+  'eat-munch': [...crunch(0, 3400, .5), ...crunch(.055, 4300, .42), ...crunch(.105, 3000, .48), ...crunch(.16, 3900, .4), ...crunch(.21, 3200, .36), ...crunch(.27, 4100, .28)],
   'poison-hit': [T(0, 'sawtooth', 420, 80, .32, .11), N(0, .12, .08, 900)],
   'food-miss': [T(0, 'triangle', 420, 200, .16, .2)],
   'timer-warning': [T(0, 'square', 1568, null, .05, .06), T(.09, 'square', 1568, null, .05, .06)],
+  'satiety-whoosh': [N(0, .16, .16, 700, 'bandpass', 3200)],
+  'satiety-fill': [T(0, 'sine', 660, 990, .07, .16)],
+  'satiety-full': [T(0, 'sine', 1046, null, .1, .16), T(.1, 'sine', 1318, null, .1, .16), T(.2, 'sine', 1568, null, .3, .16), T(.2, 'sine', 2093, null, .3, .06)],
   'guard-step': [N(0, .04, .05, 380)],
   'spotted': [T(0, 'square', 988, null, .09, .1), T(.1, 'square', 740, null, .09, .1), T(.2, 'square', 988, null, .12, .1)],
-  'door-reach': [T(0, 'square', 523, null, .06, .08), T(.06, 'square', 659, null, .06, .08), T(.12, 'square', 784, null, .06, .08), T(.18, 'square', 1046, null, .12, .08)],
-  'game-clear': [T(0, 'square', 523, null, .08, .08), T(.09, 'square', 659, null, .08, .08), T(.18, 'square', 784, null, .08, .08), T(.27, 'square', 1046, null, .22, .09)],
+  'door-reach': [T(0, 'sawtooth', 180, 120, .18, .06), T(.12, 'sine', 1318, null, .2, .14)],
+  // 게임 성공: 음식 하나(eat-munch + progress-up)와 다르게 크고 긴 '빠바바밤!'
+  'game-clear': [T(0, 'square', 523, null, .08, .08), T(.09, 'square', 659, null, .08, .08), T(.18, 'square', 784, null, .08, .08), T(.27, 'square', 1046, null, .1, .09),
+    T(.4, 'triangle', 784, null, .45, .16), T(.4, 'triangle', 1046, null, .45, .14), T(.4, 'triangle', 1318, null, .45, .12)],
   'game-fail': [T(0, 'triangle', 392, null, .14, .22), T(.15, 'triangle', 330, null, .14, .22), T(.3, 'triangle', 262, 220, .28, .22)],
   'mystery-sting': [T(0, 'triangle', 196, null, .6, .18), T(0, 'sine', 277, null, .6, .12), T(.15, 'sine', 415, 400, .45, .08)],
 };
@@ -93,8 +101,9 @@ export function createSound({ files = SOUND_FILES, synth = SYNTH, AudioCtx } = {
     return noise;
   }
 
-  function playSynth(parts, start, volume) {
-    for (const { t, wave, f, f2, d, v } of parts) {
+  function playSynth(parts, start, volume, pitch) {
+    for (const { t, wave, f: f1, f2: f3, d, v, type } of parts) {
+      const f = f1 * pitch, f2 = f3 * pitch;
       const at = start + t, gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, at);
       gain.gain.linearRampToValueAtTime(v * volume, at + .005);
@@ -103,7 +112,8 @@ export function createSound({ files = SOUND_FILES, synth = SYNTH, AudioCtx } = {
       let source;
       if (wave === 'noise') {
         source = ctx.createBufferSource(); source.buffer = noiseBuffer();
-        const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = f;
+        const filter = ctx.createBiquadFilter(); filter.type = type ?? 'lowpass'; filter.frequency.setValueAtTime(f, at);
+        if (f2 !== f) filter.frequency.exponentialRampToValueAtTime(f2, at + d);
         source.connect(filter); filter.connect(gain);
       } else {
         source = ctx.createOscillator(); source.type = wave;
@@ -115,14 +125,14 @@ export function createSound({ files = SOUND_FILES, synth = SYNTH, AudioCtx } = {
     }
   }
 
-  function playBuffer(buffer, start, volume) {
+  function playBuffer(buffer, start, volume, pitch) {
     const source = ctx.createBufferSource(), gain = ctx.createGain();
-    source.buffer = buffer; gain.gain.value = volume;
+    source.buffer = buffer; gain.gain.value = volume; source.playbackRate.value = pitch;
     source.connect(gain); gain.connect(master); source.start(start);
   }
 
-  // name: 효과음 이름. delay: 몇 초 뒤에, volume: 이 소리만 크기 조절(0~1).
-  function play(name, { delay = 0, volume = 1 } = {}) {
+  // name: 효과음 이름. delay: 몇 초 뒤에, volume: 이 소리만 크기(0~1), pitch: 높낮이 배율(1 = 그대로).
+  function play(name, { delay = 0, volume = 1, pitch = 1 } = {}) {
     if (!(name in synth) && !(name in files)) { console.warn(`모르는 효과음 이름: ${name}`); return false; }
     const at = now();
     if (at - (lastAt[name] ?? -Infinity) < 40) return false; // 같은 소리가 한 프레임에 겹치지 않게
@@ -133,8 +143,8 @@ export function createSound({ files = SOUND_FILES, synth = SYNTH, AudioCtx } = {
     try {
       if (ctx.state === 'suspended') ctx.resume?.()?.catch?.(() => {});
       const start = ctx.currentTime + Math.max(0, delay);
-      if (buffers[name]) playBuffer(buffers[name], start, volume);
-      else if (synth[name]) playSynth(synth[name], start, volume);
+      if (buffers[name]) playBuffer(buffers[name], start, volume, pitch);
+      else if (synth[name]) playSynth(synth[name], start, volume, pitch);
       return true;
     } catch (error) { console.warn(`효과음 재생 실패: ${name}`, error); return false; }
   }

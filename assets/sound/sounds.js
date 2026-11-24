@@ -5,33 +5,38 @@ export const SOUND_FILES = {
   // 공통 UI
   'ui-talk-next': null,     // 대화 넘김
   'ui-button': null,        // 버튼 누름
+  'ui-start': null,         // 안내 카드 '시작하기'(게임 출발)
   'ui-popup': null,         // 안내 팝업 뜸
   'ui-type': null,          // 이름 입력 한 글자
-  'objective-update': null, // 할 일 바뀜
+  'progress-up': null,      // 진행도 게이지 오름(방: 물건 확인, 먹이: 음식 하나 완성 +10)
   // 휴대폰(프롤로그·기니 방)
   'phone-open': null,       // 휴대폰 화면 켜짐
   'phone-swipe': null,      // SNS 넘김
   'phone-message': null,    // 메시지 도착
   // 이동(기니 방·길찾기)
   'guinea-step': null,      // 기니 발소리(이동 중 0.26초마다)
-  'interact': null,         // 물건 살펴보기
+  'target-near': null,      // 노란 느낌표 대상 앞에 도착(방 물건·복도 문)
+  'interact': null,         // 물건 살펴보기·문 앞 Space
   'bowl-empty': null,       // 빈 밥그릇
-  'door-open': null,        // 방 문 열기
+  'door-open': null,        // 문 열기(방 문, 복도 끝 문)
   // 먹이 게임
   'food-drop': null,        // 음식이 나옴
   'key-correct': null,      // 맞는 방향키
   'key-wrong': null,        // 틀린 방향키
-  'eat-munch': null,        // 다 먹음(오물오물)
-  'energy-up': null,        // ENERGY 오름
+  'eat-munch': null,        // 음식 하나 다 먹음(사각사각 갉아먹기)
   'poison-hit': null,       // 금지 음식 실수
   'food-miss': null,        // 시간 초과로 놓침
   'timer-warning': null,    // 남은 시간 10초, 5~1초
+  // 숙소 복도: 포만도 채우기 연출
+  'satiety-whoosh': null,   // 음식이 슉 날아감
+  'satiety-fill': null,     // 포만도 게이지에 톡 들어감(점점 높아짐)
+  'satiety-full': null,     // 포만도 100%!
   // 길찾기
   'guard-step': null,       // 경비원 발소리(작게, 0.6초마다)
   'spotted': null,          // 경비원에게 들킴
   'door-reach': null,       // 사장실 문 도착
   // 결과·연출
-  'game-clear': null,       // 성공 팝업
+  'game-clear': null,       // 게임 성공(먹이 '성공!' 순간, 길찾기 성공 팝업)
   'game-fail': null,        // 실패 팝업
   'mystery-sting': null,    // 문 너머의 비밀(마무리 장면 시작)
 };

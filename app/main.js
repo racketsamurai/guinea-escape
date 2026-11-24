@@ -6,12 +6,14 @@ import { LOOKS, lookAt, PHONE_FRAME, STORY_IMAGES } from '../story/looks.js';
 import { createSeedGame } from '../games/seed/game.js';
 import { createMazeGame } from '../games/maze/game.js';
 import { createRoomScene } from '../games/room/game.js';
+import { createHallScene } from '../games/hall/game.js';
 import { createGameInput } from './input.js';
 import { frameSeconds } from './frame-time.js';
 import { SCREEN, CODE_SCALE, FONT } from './game-theme.js';
 import { applyTheme } from './apply-theme.js';
 import { sound } from './sound.js';
 import { screenSounds, withSound } from './sound-hooks.js';
+import { drawHud } from './gauge.js';
 
 const $ = (id) => document.getElementById(id);
 const controls = createGameInput();
@@ -19,7 +21,10 @@ let flow, pInst, pictures = {}, state, firstPaint = false;
 let resumed = false;
 let homeMode = 'title';
 let playerName = '기니';
-const factories = { room: createRoomScene, seed: createSeedGame, maze: createMazeGame };
+// 왼쪽 위 공통 게이지(진행도·포만도·남은 시간). 게임이 report()로 알려 준 값을 캔버스에 그립니다. 먹이 게임(seed)은 자기 게이지를 씁니다.
+let hud = { progress: 0, satiety: null, seconds: 0, maxSeconds: 0 };
+let preview = null, previewKey = null; // 안내 팝업 뒤에 그릴 UI 없는 게임 장면(game.drawScene)
+const factories = { room: createRoomScene, seed: createSeedGame, hall: createHallScene, maze: createMazeGame };
 const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 공통 버튼(app/ui.css .btn). 주 버튼은 Enter·Space로도 눌립니다.
 const button = (action, label, sub = false) => `<button type="button" class="btn${sub ? ' sub' : ''}" data-action="${action}"${sub ? '' : ' data-primary'}>${label}<span aria-hidden="true">${sub ? '' : '▶'}</span></button>`;
@@ -33,7 +38,6 @@ function showError(error) {
   clearInput(); flow?.dispose(); flow = null;
   pInst?.noLoop();
   $('overlay').hidden = false;
-  $('game-hud').hidden = true;
   $('touch-controls').hidden = true;
   $('overlay').innerHTML = `<section class="popup panel"><h1>화면을 준비하지 못했어요.</h1><p>${safe(error.message)}</p><p>이미지 경로를 확인하고 새로고침해 주세요.</p></section>`;
 }
@@ -67,18 +71,19 @@ function showTalk(talk) {
   box.dataset.key = key; box.hidden = !talk;
   box.innerHTML = talk ? talkInner(talk) : '';
   showScene(talk?.look ?? null, talk?.mode === 'closeup');
-  $('game-hud').hidden = !!talk && talk.mode === 'closeup' || state?.screen !== 'game' || state?.step?.id === 'seed';
 }
-function report({ label, value, seconds, progress, food, combo, completed, phase, reaction, fullness, talk }) {
+function report({ seconds, progress, food, combo, completed, phase, reaction, progressValue, satiety, satietyGlow, talk }) {
   if (talk !== undefined) showTalk(talk);
-  $('hud-label').textContent = label; $('hud-value').textContent = value;
-  $('hud-time').textContent = seconds ? `${Math.ceil(seconds)}초` : '';
-  $('hud-progress').style.width = `${Math.max(0,Math.min(1,progress))*100}%`;
+  hud.progress = Math.max(0, Math.min(1, Number(progress) || 0));
+  hud.seconds = seconds > 0 ? seconds : 0; hud.maxSeconds = Math.max(hud.maxSeconds, hud.seconds);
+  if (satiety !== undefined) hud.satiety = satiety; // 장면이 포만도를 움직이는 중(복도의 채우기 연출)
+  hud.satietyGlow = satietyGlow ?? 0;
   if(food){
-    const message=`${food} · ${combo.map(k=>({left:'←',up:'↑',right:'→',down:'↓'}[k])).join(' ')} · ${completed}/${combo.length} · ${phase} · ${reaction} · ENERGY ${fullness}`;
+    const message=`${food} · ${combo.map(k=>({left:'←',up:'↑',right:'→',down:'↓'}[k])).join(' ')} · ${completed}/${combo.length} · ${phase} · ${reaction} · 진행도 ${progressValue} · 포만도 ${satiety}%`;
     if($('food-status').textContent!==message)$('food-status').textContent=message;
-    Object.assign($('stage').dataset,{food,combo:combo.join(','),completed:String(completed),phase,reaction,fullness:String(fullness)});
+    Object.assign($('stage').dataset,{food,combo:combo.join(','),completed:String(completed),phase,reaction,progress:String(progressValue)});
   }
+  if (satiety !== undefined) $('stage').dataset.satiety = String(satiety); // 포만도(%) — 흐름 값은 flow.getState().satiety
 }
 
 function render(next) {
@@ -89,7 +94,6 @@ function render(next) {
   $('stage').dataset.step = step?.id ?? 'ending';
   $('home-button').hidden = state.screen === 'home';
   if ($('dev-jump')) $('dev-jump').value = state.screen === 'home' ? 'home' : step?.id ?? 'ending';
-  $('game-hud').hidden = state.screen !== 'game' || step?.id === 'seed';
   $('food-status').hidden = state.screen !== 'game' || step?.id !== 'seed';
   $('touch-controls').hidden = state.screen !== 'game';
   $('touch-controls').dataset.game = step?.id;
@@ -98,6 +102,7 @@ function render(next) {
   if (state.screen === 'story') showScene(lookAt(step.lines, state.lineIndex, step.look), true);
   else if (state.screen !== 'game') showScene(null, false);
   const dim = '<div class="dim-back"></div>';
+  syncPreview();
   if (state.screen === 'home') {
     $('overlay').innerHTML = homeMode === 'name'
       ? `<section class="home-title panel name-panel"><span class="note">PLAYER</span><h1 class="name-title">어떻게 불러드릴까요?</h1><form id="name-form"><input id="player-name" name="playerName" maxlength="8" autocomplete="off" placeholder="이름을 입력하세요" aria-label="플레이어 이름"><button type="submit" class="btn" data-primary>확인<span aria-hidden="true">▶</span></button></form><p class="name-help">입력한 이름은 이야기 속 주인공의 이름으로 표시됩니다.</p></section>`
@@ -107,16 +112,45 @@ function render(next) {
     const line = step.lines[state.lineIndex];
     $('overlay').innerHTML = `<button type="button" class="talk-box panel" data-action="next" data-primary>${talkInner({ ...line, index: state.lineIndex, total: step.lines.length })}</button>`;
   } else if (state.screen === 'brief') {
-    $('overlay').innerHTML = `${dim}<section class="popup panel"><span class="note">CHAPTER ${safe(step.chapter)}</span><h1>${safe(step.title)}</h1><div class="box"><strong>${safe(step.instruction)}</strong><p>${safe(step.detail)}</p></div>${button('play','시작하기')}</section>`;
+    $('overlay').innerHTML = briefCard(step);
   } else if (state.screen === 'game') {
     $('overlay').innerHTML = '';
-    report({ label: '할 일', value: step.title, seconds: 0, progress: 0 });
+    hud = { progress: 0, satiety: null, seconds: 0, maxSeconds: 0 };
   } else if (state.screen === 'result') {
     const success = state.result.success;
     $('overlay').innerHTML = `${dim}<section class="popup panel"><span class="icon${success ? '' : ' fail'}" aria-hidden="true"></span><span class="note">${safe(step.title)}</span><h1>${success ? '잘했어요, 기니!' : '한 번 더 해볼까요?'}</h1><p>${safe(state.result.reason)}</p><div class="actions">${success ? button('next','이야기 이어가기') : button('retry','다시 도전하기')}${success ? button('retry','다시 해보기', true) : button('home','처음으로', true)}</div></section>`;
   } else if (state.screen === 'ending') {
     $('overlay').innerHTML = `${dim}<section class="popup panel"><span class="note">베타 끝</span><h1>이제, 문을 열 시간.</h1><div class="actions">${button('start','다시 시작하기')}</div></section>`;
   }
+}
+
+// 안내 팝업(픽셀 게임의 미션 카드처럼): 리본 제목 → 목표 → 조작 키 → 규칙 칩 → 시작. 내용은 story/script.js의 brief.
+const KEY_LABEL = { left: '←', up: '↑', right: '→', down: '↓' };
+function briefCard(step) {
+  const b = step.brief;
+  if (!b) return `<div class="dim-back"></div><section class="popup panel"><span class="note">CHAPTER ${safe(step.chapter)}</span><h1>${safe(step.title)}</h1><div class="box"><strong>${safe(step.instruction)}</strong><p>${safe(step.detail)}</p></div>${button('play','시작하기')}</section>`;
+  const keys = (b.keys ?? []).map((k) => `<kbd>${safe(KEY_LABEL[k] ?? k)}</kbd>`).join('');
+  const rules = (b.rules ?? []).map(([chip, text, tone]) => `<li><span class="chip${tone ? ` ${tone}` : ''}">${safe(chip)}</span>${safe(text)}</li>`).join('');
+  return `<div class="dim-back light"></div><section class="brief-card" aria-labelledby="brief-title">
+    <header class="brief-ribbon"><span class="chapter">CHAPTER ${safe(step.chapter)}</span><h1 id="brief-title">${safe(step.title)}</h1></header>
+    <div class="brief-body">
+      <p class="brief-goal"><span class="bang" aria-hidden="true">!</span>${safe(b.goal)}</p>
+      <div class="brief-keys"><span class="label">조작</span>${keys}<span class="keys-note">${safe(b.keysNote ?? '')}</span></div>
+      <ul class="brief-rules">${rules}</ul>
+      <div class="brief-start">${button('play','시작하기')}<span class="press">Space · Enter</span></div>
+    </div></section>`;
+}
+// 안내 화면이면 그 게임을 하나 만들어 UI 없는 장면만 그립니다(update 없이 시작 상태 그대로).
+function syncPreview() {
+  const key = state?.screen === 'brief' && typeof factories[state.step?.id] === 'function' ? state.step.id : null;
+  if (key === previewKey) return;
+  preview?.dispose?.(); preview = null; previewKey = key;
+  if (!key || !pInst) return;
+  try {
+    const game = factories[key]({ p: pInst, onFinish() {}, report() {}, satiety: state.satiety, assets: pictures, width: 640, height: 360, step: state.step });
+    if (typeof game.drawScene !== 'function') { game.dispose?.(); return; }
+    game.start(); preview = game;
+  } catch (error) { console.warn('안내 배경 장면을 못 그렸어요', error); preview = null; }
 }
 
 function backdrop(p, image) {
@@ -149,14 +183,14 @@ async function boot() {
         const [backs, food, maze] = await Promise.all([loadArt(p, assetManifest, { required: true }), loadArt(p, foodArt), loadArt(p, mazeArt)]);
         pictures = backs; Object.assign(art.food, food); Object.assign(art.maze, maze);
         flow = createFlow({ steps: storySteps, clearInput, onChange: render,
-          createGame(id,onFinish) {
+          createGame(id,onFinish,{ satiety, satietyFrom } = {}) { // 지금 포만도와 바로 전 값(%, app/satiety.js)
             if (!factories[id]) throw new Error(`등록되지 않은 게임: ${id}`);
-            return withSound(id, { onFinish, report }, (hooked) => factories[id]({ p, ...hooked, assets: pictures, width:640, height:360, step: storySteps.find((s) => s.id === id) }));
+            return withSound(id, { onFinish, report }, (hooked) => factories[id]({ p, ...hooked, satiety, satietyFrom, assets: pictures, width:640, height:360, step: storySteps.find((s) => s.id === id) }));
           } });
         state = flow.getState();
         const direct=new URLSearchParams(window.location?.search??'').get('game');
         setupDevJump();
-        if(direct&&(direct==='ending'||storySteps.some((s)=>s.id===direct)))flow.jump(direct); // ?game=prologue·room·seed·bridge·maze·outro·ending 로 바로 보기
+        if(direct&&(direct==='ending'||storySteps.some((s)=>s.id===direct)))flow.jump(direct); // ?game=prologue·room·seed·hall·bridge·maze·outro·ending 로 바로 보기
       } catch (error) { showError(error); }
     };
     p.draw = () => {
@@ -168,10 +202,15 @@ async function boot() {
           resumed=false;
         }
         // 게임은 640×360 좌표로 그리고 여기서 1.5배(960×540)로 확대합니다. 그림 PNG는 960 기준 크기로 받아 1:1로 보입니다.
-        if (state.screen === 'game') { p.noSmooth(); p.push(); p.scale(CODE_SCALE); flow.draw(); p.pop(); }
+        if (state.screen === 'game') {
+          p.noSmooth(); p.push(); p.scale(CODE_SCALE); flow.draw();
+          if (state.step?.id !== 'seed') drawHud(p, { ...hud, satiety: hud.satiety ?? state.satiety });
+          p.pop();
+        }
       } else {
         // 대사 화면은 #closeup 일러스트가 덮으므로 캔버스는 안내·결과·홈 배경만 그립니다.
-        const image = state.step?.id === 'maze' && (state.screen === 'brief' || state.screen === 'result') ? pictures.office : pictures.home;
+        if (preview) { p.noSmooth(); p.push(); p.scale(CODE_SCALE); preview.drawScene(); p.pop(); return; } // 안내: 실제 게임 장면(UI 없음)
+        const image = state.step?.id === 'maze' && state.screen === 'result' ? pictures.office : pictures.home;
         p.noSmooth(); backdrop(p,image);
       }
     };
@@ -206,7 +245,8 @@ function act(action) {
 }
 $('overlay').addEventListener('click', (event) => {
   const target=event.target.closest('[data-action]'); if(!target) return;
-  if (!(target.dataset.action === 'next' && state?.screen === 'story')) sound.play('ui-button'); // 대사 넘김은 render가 소리 냄
+  if (target.dataset.action === 'play') sound.play('ui-start'); // 안내 카드 '시작하기' = 출발 소리
+  else if (!(target.dataset.action === 'next' && state?.screen === 'story')) sound.play('ui-button'); // 대사 넘김은 render가 소리 냄
   act(target.dataset.action);
 });
 $('overlay').addEventListener('input', (event) => { if (event.target.id === 'player-name') sound.play('ui-type'); });

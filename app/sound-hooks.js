@@ -3,7 +3,7 @@
 import { sound } from './sound.js';
 import { lookAt } from '../story/looks.js';
 
-const WALKING = new Set(['room', 'maze']); // 기니가 걸어다니는 게임(발소리)
+const WALKING = new Set(['room', 'hall', 'maze']); // 기니가 걸어다니는 게임(발소리)
 const STEP_GAP = .26;                      // 기니 발소리 간격(초)
 const GUARD_GAP = .6;                      // 경비원 발소리 간격(초)
 
@@ -26,8 +26,9 @@ export function screenSounds(prev, next) {
 
 // createGame을 감쌉니다: make({ onFinish, report })가 진짜 게임을 만들고, 돌려받은 게임에 발소리를 더합니다.
 // 게임이 onFinish에 sound: '이름'을 넣으면 그 소리를 냅니다(없으면 길찾기는 결과로 짐작).
+// report 값으로 내는 소리: 대화창 넘김, 진행도가 한 번에 오름(progress-up), 남은 시간 경고. report에 still: true면 발소리를 멈춥니다(연출 중).
 export function withSound(id, { onFinish, report }, make, play = sound.play) {
-  let talkKey = null, talking = false, objective, lastSecond, stepLeft = 0, guardLeft = GUARD_GAP;
+  let talkKey = null, talking = false, still = false, lastProgress, lastSecond, stepLeft = 0, guardLeft = GUARD_GAP;
   const hooked = {
     report(info = {}) {
       if (info.talk !== undefined) { // 이동 장면 대화창: 줄이 넘어가거나 닫히면 딸깍
@@ -35,9 +36,10 @@ export function withSound(id, { onFinish, report }, make, play = sound.play) {
         if (talkKey && key !== talkKey) play(talk?.look?.phone?.kind === 'message' ? 'phone-message' : 'ui-talk-next');
         talkKey = key; talking = !!talk;
       }
-      if (info.label === '할 일' && info.value !== objective) {
-        if (objective !== undefined) play('objective-update', { delay: .15 });
-        objective = info.value;
+      if (info.still !== undefined) still = !!info.still;
+      if (typeof info.progress === 'number') { // 진행도 게이지가 한 번에 오름(방: 물건 확인, 먹이: +10). 이동으로 조금씩 오르는 건 소리 없음
+        if (lastProgress !== undefined && info.progress - lastProgress >= .09) play('progress-up', { delay: .2 });
+        lastProgress = info.progress;
       }
       if (info.seconds > 0) { // 남은 시간 10초, 5·4·3·2·1초
         const second = Math.ceil(info.seconds);
@@ -58,7 +60,7 @@ export function withSound(id, { onFinish, report }, make, play = sound.play) {
     ...game,
     update(dt, input = {}) {
       if (WALKING.has(id)) {
-        if (!talking && (input.x || input.y)) {
+        if (!talking && !still && (input.x || input.y)) {
           stepLeft -= dt;
           if (stepLeft <= 0) { play('guinea-step'); stepLeft = STEP_GAP; }
         } else stepLeft = 0; // 멈췄다 다시 걸으면 바로 한 발

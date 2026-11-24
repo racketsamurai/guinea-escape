@@ -1,4 +1,4 @@
-import { drawGuinea, facing } from '../../app/draw.js';
+import { drawGuinea, drawBang, facing } from '../../app/draw.js';
 import { art } from '../../app/art.js';
 
 // 사장실로 가는 길: 현서 사무실 탑뷰(빈 바닥 배경 + 가구 조각) 위에서 경비원 손전등을 피해 사장실 문까지 갑니다.
@@ -22,6 +22,7 @@ const GRID = 8; // 진행도(남은 거리) 계산 칸
 export const FLOOR = { x: 24, y: 108, w: 588, h: 228 };
 export const START = { x: 44, y: 316 };
 export const GOAL = { x: 572, y: 118 }; // 배경 오른쪽 위 사장실 문 앞
+const GOAL_MARK_Y = 98; // 느낌표 아래끝(문 그림 위)
 
 // 가구 종류별 크기(현서 그림 960 기준 크기 × 2/3)
 export const FURNITURE_SIZE = {
@@ -228,16 +229,8 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
     p.rect(0, 0, width, height);
   };
 
-  // 어둠 위에 도착 지점(문 앞 바닥)을 금색 테두리로 깜빡여 보여 줍니다.
-  const drawGoalMarker = () => {
-    const alpha = 150 + Math.round(60 * Math.sin(elapsed * 4));
-    p.noStroke();
-    p.fill(232, 188, 108, alpha);
-    p.rect(GOAL.x - 14, GOAL.y - 10, 28, 2);
-    p.rect(GOAL.x - 14, GOAL.y + 8, 28, 2);
-    p.rect(GOAL.x - 14, GOAL.y - 10, 2, 20);
-    p.rect(GOAL.x + 12, GOAL.y - 10, 2, 20);
-  };
+  // 어둠 위, 사장실 문 앞에 기니의 방과 같은 노란 느낌표를 띄웁니다.
+  const drawGoalMarker = () => drawBang(p, GOAL.x, GOAL_MARK_Y, elapsed);
 
   const drawGuardLights = () => {
     p.noStroke();
@@ -266,6 +259,16 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
       p.rect(Math.round(guard.x + Math.cos(guard.angle) * 7 - 1), Math.round(guard.y + Math.sin(guard.angle) * 7 - 1), 3, 3);
     }
   };
+
+  // UI 없는 장면: 사무실·가구·어둠·손전등·경비원·기니
+  function drawScene() {
+    drawMap();
+    drawOfficeFurniture();
+    drawDarkness();
+    drawGuardLights();
+    drawGuards();
+    drawGuinea(p, x, y, direction);
+  }
 
   return {
     start() {
@@ -317,14 +320,11 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
       else if (elapsed >= TIME_LIMIT) finish(false);
     },
 
+    drawScene, // UI 없는 장면(안내 팝업 뒤 배경)
+
     draw() {
-      drawMap();
-      drawOfficeFurniture();
-      drawDarkness();
+      drawScene();
       drawGoalMarker();
-      drawGuardLights();
-      drawGuards();
-      drawGuinea(p, x, y, direction);
     },
 
     dispose() {
