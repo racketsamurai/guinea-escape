@@ -25,11 +25,11 @@ export const storySteps = [
     sequence: ['mirror', 'phone', 'bowl'],
     objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '방을 조금 더 살펴보자', door: '문으로 나가자' },
     spots: {
-      mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('잠깐… 어제 보던 그 기니잖아. 이게 어떻게 된 거야?', 'mirrorCalm')] },
+      mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('이 얼굴… 어제 보던 그 기니잖아.', 'mirrorCalm'), me('…말도 안 돼. 나 지금 그 기니야.', 'mirrorCalm')] },
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 8,400원', look: 'bank' }, me('잠깐… 3만 2천 원?'), me('어제 그렇게 잘나가 보였는데… 이게 전부라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('식사는 각자 해결… 그럼 밥은 어디 있지?')],
       bowl: [me('…비어 있네.'), me('잠깐, 먹을 건 진짜 하나도 없는 거야?')],
       doorLocked: [me('뭘 더 확인해야 하지?')],
-      door: { closeup: true, lines: [me('이상한 게 한두 개가 아니네.', 'realize'), me('사장실에 가면 뭔가 알 수 있겠지.', 'doubt'), me('일단 직접 확인해보자.', 'night'), me('…근데 배고프다. 뭐라도 먹고 가야겠어.', 'hungry')] },
+      door: { closeup: true, lines: [me('정산도 이상하고, 먹을 것도 없고…', 'realize'), me('사장이라면 이 상황을 알고 있지 않을까?', 'doubt'), me('사장실에 가서 직접 확인해보자.', 'night'), me('…근데 배고프다. 뭐라도 먹고 가야겠어.', 'hungry')] },
     },
   },
   {
