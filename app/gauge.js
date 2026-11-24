@@ -1,7 +1,7 @@
 import { COLORS, TEXT } from './game-theme.js';
 
-// 캔버스용 가로 게이지 한 줄: [이름][막대][숫자]. 먹이 게임(진행도·포만도)과 굴 복도(포만도)가 함께 씁니다.
-// 좌표는 게임 코드 기준(640×360). value는 0~1, scale로 통째로 키울 수 있습니다(성공 연출).
+// 캔버스용 가로 게이지 한 줄: [이름][막대][숫자]. 모든 이동 화면 왼쪽 위 공통 게이지(drawHud)가 씁니다.
+// 좌표는 게임 코드 기준(640×360). value는 0~1, scale로 통째로 키울 수 있습니다.
 export const GAUGE = { h: 18, labelW: 40, valueW: 38 };
 export const SATIETY_COLOR = '#f0a95a';
 
@@ -33,4 +33,13 @@ export function drawGauge(p, { x, y, w, label, value, color, text, glow = 0, war
   p.textAlign(p.RIGHT, p.CENTER); p.fill(glow > 0 ? '#fff3c4' : COLORS.light);
   p.text(text ?? `${Math.round(n * 100)}%`, w - 6, h / 2 + 1);
   p.pop();
+}
+
+// 모든 이동·게임 화면 왼쪽 위의 공통 게이지(옛 '할 일' 막대 대신). 진행도 → 포만도 → (시간 제한 장면만) 남은 시간.
+export const HUD = { x: 16, y: 6, w: 200, gap: 4 };
+export const hudRowY = (row) => HUD.y + row * (GAUGE.h + HUD.gap);
+export function drawHud(p, { progress = 0, satiety = 0, seconds = 0, maxSeconds = 0, satietyGlow = 0 }) {
+  drawGauge(p, { x: HUD.x, y: hudRowY(0), w: HUD.w, label: '진행도', value: progress, color: progressColor(p, progress) });
+  drawGauge(p, { x: HUD.x, y: hudRowY(1), w: HUD.w, label: '포만도', value: satiety / 100, color: SATIETY_COLOR, glow: satietyGlow });
+  if (seconds > 0) drawGauge(p, { x: HUD.x, y: hudRowY(2), w: HUD.w, label: '시간', value: maxSeconds ? seconds / maxSeconds : 1, color: '#8fb8de', text: `${Math.ceil(seconds)}초` });
 }

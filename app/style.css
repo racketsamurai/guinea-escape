@@ -37,10 +37,9 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
   font-size:calc(var(--u)*13);color:var(--light);font-family:var(--font)}
 .dev-jump:hover,.dev-jump:focus-within{opacity:1}
 .dev-jump select{height:calc(var(--u)*20);font:inherit;background:var(--night);color:var(--light);border:1px solid var(--nightLine);padding:0 calc(var(--u)*4)}
-#home-button{z-index:4}#game-hud{z-index:3}#talk{z-index:2}
+#home-button{z-index:4}#talk{z-index:2}
 .loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*12);text-align:center}
 .loading h1{margin:0;font-size:calc(var(--u)*var(--t-title))}.loading p{margin:0;font-size:calc(var(--u)*var(--t-body))}
-.stage[data-step="room"] .timer,.stage[data-step="tunnel"] .timer{display:none}
 /* 터치 기기용 방향·말하기 버튼(마우스가 있는 기기에서는 숨김) */
 .touch-controls{position:absolute;z-index:4;bottom:calc(var(--u)*12);right:calc(var(--u)*24);display:grid;grid-template-columns:repeat(3,auto);gap:calc(var(--u)*6)}
 .touch-controls button{height:max(40px,calc(var(--u)*48));width:max(40px,calc(var(--u)*48));background:var(--night);color:var(--light);border:calc(var(--u)*var(--bd)) solid var(--nightLine);
@@ -48,7 +47,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .touch-controls button:active{background:#27364c}
 .touch-controls [data-direction="up"]{grid-column:2}.touch-controls [data-direction="left"]{grid-column:1;grid-row:2}
 .touch-controls [data-direction="down"]{grid-column:2;grid-row:2}.touch-controls [data-direction="right"]{grid-column:3;grid-row:2}
-.touch-controls [data-direction="act"]{display:none;grid-column:1/4;width:auto}.touch-controls[data-game="room"] [data-direction="act"],.touch-controls[data-game="tunnel"] [data-direction="act"]{display:block}
+.touch-controls [data-direction="act"]{display:none;grid-column:1/4;width:auto}.touch-controls[data-game="room"] [data-direction="act"],.touch-controls[data-game="hall"] [data-direction="act"]{display:block}
 @media(hover:hover) and (pointer:fine){.touch-controls{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}

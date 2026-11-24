@@ -3,27 +3,18 @@ import { makeGuineaSprites, makeFoodBackdrop, drawFood, drawKey } from './art.js
 import { LAYOUT as L } from './layout.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { art } from '../../app/art.js';
-import { drawGauge, progressColor, SATIETY_COLOR } from '../../app/gauge.js';
-import { SATIETY } from '../../app/satiety.js';
-import { createSatietyRush } from './celebrate.js';
 
-// 진행도 = 이 게임 안의 성공 진행(round.js의 fullness, 옛 ENERGY 0→100). 포만도 = 흐름 전체가 함께 쓰는 값(app/satiety.js).
-export function createSeedGame({p,onFinish,report,satiety:startSatiety=SATIETY.start,step={}}) {
+// 게이지(초상화 오른쪽 세로 막대) = 진행도(round.js의 fullness, 옛 ENERGY 0→100).
+// 성공하면 결과 팝업 없이 "성공!" 뒤 화면이 닫히고, 다음 복도 장면(games/hall)에서 이 게이지가 포만도로 옮겨 갑니다.
+export const SUCCESS_SECONDS = { hold: .55, close: .45 };
+export function createSeedGame({p,onFinish,report}) {
   let round,view,sprites,backdrop,clock=0,finished=false,disposed=false;
-  let rush=null; // 성공 연출(celebrate.js). 있으면 게임 입력을 멈추고 연출만 진행합니다.
-  const satietyGoal=step.satietyOnSuccess??SATIETY.full;
+  let ending=null; // 성공 후 남은 연출 시간(초)
   const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rect=(x,y,w,h,c)=>{p.noStroke();p.fill(c);p.rect(x,y,w,h);};
-  const satietyNow=()=>rush?rush.satiety:startSatiety;
   function publish() {
-    report({label:'진행도',value:`${view.fullness} / 100`,seconds:view.roundLeft,progress:view.fullness/100,
-      food:view.food.name,combo:view.food.combo,completed:view.index,phase:rush?'celebrate':view.phase,reaction:view.reaction,progressValue:view.fullness,satiety:satietyNow()});
-  }
-  // 왼쪽 위 게이지 두 줄: 진행도(위) · 포만도(아래). 자리는 layout.js의 gauges.
-  function gauges() {
-    const g=L.gauges,n=view.fullness/100;
-    drawGauge(p,{x:g.x,y:g.progressY,w:g.w,label:'진행도',value:n,color:progressColor(p,n),text:`${view.fullness}`,warn:view.reaction==='poison'});
-    drawGauge(p,{x:g.x,y:g.satietyY,w:g.w,label:'포만도',value:satietyNow()/100,color:SATIETY_COLOR,glow:rush?.glow??0});
+    report({label:'ENERGY',value:`${view.fullness} / 100`,seconds:view.roundLeft,progress:view.fullness/100,
+      food:view.food.name,combo:view.food.combo,completed:view.index,phase:ending?'success':view.phase,reaction:view.reaction,progressValue:view.fullness});
   }
   // 현서 그림: 가로 벨트 48×57(코드 32×38), 세로 벨트 66×24(코드 44×16), 배출구 129×81(코드 86×54)를 이어 붙여 움직입니다.
   function beltArt(speed) {
@@ -77,6 +68,13 @@ export function createSeedGame({p,onFinish,report,satiety:startSatiety=SATIETY.s
     ctx.save();ctx.beginPath();ctx.rect(f.x+b,f.y+b,f.inner,f.inner);ctx.clip(); // 액자 밖으로 나가지 않게
     p.image(face,Math.round(f.x+b+(f.inner-w)/2+mv.dx),Math.round(f.y+b+f.inner-h+mv.dy),w,h);
     ctx.restore();
+    const m=L.gauge;
+    rect(m.x,m.y,m.w,m.h,'#b6b5a9');rect(m.x+2,m.y+2,m.w-4,m.h-4,'#262a30');
+    const n=view.fullness/100,inner=m.h-8,filled=Math.round(inner*n);
+    const color=n<.5?p.lerpColor(p.color(COLORS.danger),p.color(COLORS.warn),n*2):p.lerpColor(p.color(COLORS.warn),p.color(COLORS.ok),(n-.5)*2);
+    rect(m.x+4,m.y+4+inner-filled,m.w-8,filled,color);
+    if(view.reaction==='poison') {p.noFill();p.stroke('#e87c7c');p.strokeWeight(2);p.rect(m.x-2,m.y-2,m.w+4,m.h+4);}
+    if(ending) {const k=.5+.5*Math.sin(ending.t*18);p.noFill();p.stroke(`rgba(255,243,196,${(.4+k*.6).toFixed(3)})`);p.strokeWeight(2);p.rect(m.x-2,m.y-2,m.w+4,m.h+4);p.noStroke();} // 꽉 찬 게이지 반짝
   }
   function commands() {
     const combo=view.food.combo,{size,gap,y}=L.keys,total=combo.length*(size+gap)-gap;
@@ -109,11 +107,11 @@ export function createSeedGame({p,onFinish,report,satiety:startSatiety=SATIETY.s
     start() { round=createFoodRound();sprites=makeGuineaSprites(p);backdrop=makeFoodBackdrop(p,Object.keys(FOODS),{h:L.backdrop.h,wallY:L.wall.y,wallH:L.wall.h,food:L.food.size});view=round.snapshot();disposed=false;finished=false;publish(); },
     update(dt,input) {
       if(disposed||finished)return;
-      if(rush){rush.update(dt);publish();if(rush.done){finished=true;onFinish({success:true,score:view.eaten,reason:'볼이 빵빵해졌어요. 이제 출발해요!'});}return;}
+      if(ending){ending.t+=dt;publish();if(ending.t>=SUCCESS_SECONDS.hold+SUCCESS_SECONDS.close){finished=true;onFinish({success:true,score:view.eaten,reason:'볼이 빵빵해졌어요. 이제 출발해요!'});}return;}
       clock+=dt;round.tick(dt);
       for(const key of input.commands??[])round.press(key);
       view=round.snapshot();publish();
-      if(view.outcome==='success'){rush=createSatietyRush({from:startSatiety,to:satietyGoal,gauge:{x:L.gauges.x,y:L.gauges.satietyY,w:L.gauges.w},reduced});} // 결과 팝업 대신 성공 연출
+      if(view.outcome==='success')ending={t:0}; // 결과 팝업 대신 짧은 성공 연출
       else if(view.outcome){finished=true;onFinish({success:false,score:view.eaten,reason:'60초가 지났어요. 한 번 더 도전해요.'});}
     },
     draw() {
@@ -126,8 +124,12 @@ export function createSeedGame({p,onFinish,report,satiety:startSatiety=SATIETY.s
       const squash=!reduced&&active?Math.sin(clock*55)*1.2:0;
       const gn=L.guinea;
       p.image(sprites.backs[mood]??sprites.backs.neutral,gn.x+wobble,gn.y+squash,gn.size,gn.size-squash);
-      commands();timer();gauges();
-      if(rush)rush.draw(p,gauges);
+      commands();timer();
+      if(ending){ // "성공!" → 화면 닫힘
+        p.noStroke();p.fill(186,221,148,Math.min(1,ending.t/.15)*255);p.textAlign(p.CENTER,p.CENTER);p.textSize(20);p.text('성공!',320,200);
+        const close=Math.max(0,Math.min(1,(ending.t-SUCCESS_SECONDS.hold)/SUCCESS_SECONDS.close));
+        if(close>0){const ctx=p.drawingContext;ctx.save();ctx.globalAlpha=close;ctx.fillStyle=COLORS.void;ctx.fillRect(0,0,640,360);ctx.restore();}
+      }
     },
     dispose() { disposed=true;round?.dispose(); const shared=new Set(Object.values(art.food)); if(!shared.has(backdrop))backdrop?.remove?.();backdrop=null; if(sprites){[...sprites.front,...Object.values(sprites.faces),...Object.values(sprites.backs)].forEach(g=>{if(!shared.has(g))g.remove?.();});sprites=null;} },
   };
