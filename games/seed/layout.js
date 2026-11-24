@@ -11,7 +11,7 @@ export const LAYOUT = {
   keys:{ y:312, size:32, gap:8 },
   feedback:{ x:360, y:268 },
   face:{ x:16, y:244, size:100, border:2, inner:96 },
-  gauge:{ x:124, y:244, w:16, h:100 },
+  gauges:{ x:16, w:200, progressY:66, satietyY:88 }, // 왼쪽 위 벽: 진행도(위)·포만도(아래), 한 줄 높이 18(app/gauge.js)
   timer:{ right:624, y:87 },
   legend:{ x:496, keyX:520, y:176, row:24, icon:16, key:16, keyStep:20 },
 };

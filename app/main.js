@@ -6,6 +6,7 @@ import { LOOKS, lookAt, PHONE_FRAME, STORY_IMAGES } from '../story/looks.js';
 import { createSeedGame } from '../games/seed/game.js';
 import { createMazeGame } from '../games/maze/game.js';
 import { createRoomScene } from '../games/room/game.js';
+import { createTunnelScene } from '../games/tunnel/game.js';
 import { createGameInput } from './input.js';
 import { frameSeconds } from './frame-time.js';
 import { SCREEN, CODE_SCALE, FONT } from './game-theme.js';
@@ -17,7 +18,7 @@ let flow, pInst, pictures = {}, state, firstPaint = false;
 let resumed = false;
 let homeMode = 'title';
 let playerName = '기니';
-const factories = { room: createRoomScene, seed: createSeedGame, maze: createMazeGame };
+const factories = { room: createRoomScene, seed: createSeedGame, tunnel: createTunnelScene, maze: createMazeGame };
 const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 공통 버튼(app/ui.css .btn). 주 버튼은 Enter·Space로도 눌립니다.
 const button = (action, label, sub = false) => `<button type="button" class="btn${sub ? ' sub' : ''}" data-action="${action}"${sub ? '' : ' data-primary'}>${label}<span aria-hidden="true">${sub ? '' : '▶'}</span></button>`;
@@ -67,16 +68,17 @@ function showTalk(talk) {
   showScene(talk?.look ?? null, talk?.mode === 'closeup');
   $('game-hud').hidden = !!talk && talk.mode === 'closeup' || state?.screen !== 'game' || state?.step?.id === 'seed';
 }
-function report({ label, value, seconds, progress, food, combo, completed, phase, reaction, fullness, talk }) {
+function report({ label, value, seconds, progress, food, combo, completed, phase, reaction, progressValue, satiety, talk }) {
   if (talk !== undefined) showTalk(talk);
   $('hud-label').textContent = label; $('hud-value').textContent = value;
   $('hud-time').textContent = seconds ? `${Math.ceil(seconds)}초` : '';
   $('hud-progress').style.width = `${Math.max(0,Math.min(1,progress))*100}%`;
   if(food){
-    const message=`${food} · ${combo.map(k=>({left:'←',up:'↑',right:'→',down:'↓'}[k])).join(' ')} · ${completed}/${combo.length} · ${phase} · ${reaction} · ENERGY ${fullness}`;
+    const message=`${food} · ${combo.map(k=>({left:'←',up:'↑',right:'→',down:'↓'}[k])).join(' ')} · ${completed}/${combo.length} · ${phase} · ${reaction} · 진행도 ${progressValue} · 포만도 ${satiety}%`;
     if($('food-status').textContent!==message)$('food-status').textContent=message;
-    Object.assign($('stage').dataset,{food,combo:combo.join(','),completed:String(completed),phase,reaction,fullness:String(fullness)});
+    Object.assign($('stage').dataset,{food,combo:combo.join(','),completed:String(completed),phase,reaction,progress:String(progressValue)});
   }
+  if (satiety !== undefined) $('stage').dataset.satiety = String(satiety); // 포만도(%) — 흐름 값은 flow.getState().satiety
 }
 
 function render(next) {
@@ -146,14 +148,14 @@ async function boot() {
         const [backs, food, maze] = await Promise.all([loadArt(p, assetManifest, { required: true }), loadArt(p, foodArt), loadArt(p, mazeArt)]);
         pictures = backs; Object.assign(art.food, food); Object.assign(art.maze, maze);
         flow = createFlow({ steps: storySteps, clearInput, onChange: render,
-          createGame(id,onFinish) {
+          createGame(id,onFinish,{ satiety } = {}) { // satiety: 지금 포만도(%, app/satiety.js)
             if (!factories[id]) throw new Error(`등록되지 않은 게임: ${id}`);
-            return factories[id]({ p, onFinish, report, assets: pictures, width:640, height:360, step: storySteps.find((s) => s.id === id) });
+            return factories[id]({ p, onFinish, report, satiety, assets: pictures, width:640, height:360, step: storySteps.find((s) => s.id === id) });
           } });
         state = flow.getState();
         const direct=new URLSearchParams(window.location?.search??'').get('game');
         setupDevJump();
-        if(direct&&(direct==='ending'||storySteps.some((s)=>s.id===direct)))flow.jump(direct); // ?game=prologue·room·seed·bridge·maze·outro·ending 로 바로 보기
+        if(direct&&(direct==='ending'||storySteps.some((s)=>s.id===direct)))flow.jump(direct); // ?game=prologue·room·seed·tunnel·bridge·maze·outro·ending 로 바로 보기
       } catch (error) { showError(error); }
     };
     p.draw = () => {

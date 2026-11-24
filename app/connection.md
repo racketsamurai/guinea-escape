@@ -9,6 +9,8 @@
 - 대환: `games/seed/game.js`의 `createSeedGame(ctx)`.
 - 다희: `games/maze/game.js`의 `createMazeGame(ctx)`.
 - 기니 방(조감도 이동 장면): `games/room/game.js`의 `createRoomScene(ctx)`. 공통 대화창 모양은 `app/ui.css`가 그린다. `kind: 'explore'` 단계는 안내·결과 팝업 없이 바로 시작하고, 성공하면 다음 장면으로 넘어간다. 대사는 `story/script.js`의 `room` 단계에서, 대화창은 `report({ talk })`로 공통 화면이 그린다. 말하기 키는 Space·Enter·E(단발 명령 `act`), 터치는 `말하기` 버튼.
+- 굴 복도(조감도 이동 장면, 먹이 게임 바로 다음): `games/tunnel/game.js`의 `createTunnelScene(ctx)`. 끝의 문 앞에서 Space로 열면 다음 장면.
+- 포만도: `app/satiety.js`(20% 시작). 값은 `flow.getState().satiety`, 게임에는 `ctx.satiety`로 전달. 단계에 `satietyOnSuccess`를 적으면 성공 시 그 값이 되고, `successPopup: false`면 성공 결과 팝업 없이 다음 장면.
 - 이름과 내보내기(export)는 유지하고 함수 내부를 실제 게임으로 교체한다.
 
 ```js
@@ -49,7 +51,7 @@ export function createMazeGame({ p, assets, width, height, onFinish, report }) {
 
 ## 바꾸고 나서
 
-1. 자기 게임의 안내 → 게임 시작 → 성공/실패 → 재도전 확인. 바로 보기: `?game=room`, `?game=seed`, `?game=maze`.
+1. 자기 게임의 안내 → 게임 시작 → 성공/실패 → 재도전 확인. 바로 보기: `?game=room`, `?game=seed`, `?game=tunnel`, `?game=maze`.
 2. 게임 도중 처음으로/다른 장면을 누른 뒤 이전 입력·소리·타이머가 남지 않는지 확인.
 3. 스토리에서 들어와 다음 스토리로 나가는 흐름 확인.
 4. 내 브랜치에 commit·push하고 PR. main의 최종 검수·merge는 racketsamurai.
