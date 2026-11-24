@@ -117,8 +117,7 @@ function render(next) {
     $('overlay').innerHTML = '';
     hud = { progress: 0, satiety: null, seconds: 0, maxSeconds: 0 };
   } else if (state.screen === 'result') {
-    const success = state.result.success;
-    $('overlay').innerHTML = `${dim}<section class="popup panel"><span class="icon${success ? '' : ' fail'}" aria-hidden="true"></span><span class="note">${safe(step.title)}</span><h1>${success ? '잘했어요, 기니!' : '한 번 더 해볼까요?'}</h1><p>${safe(state.result.reason)}</p><div class="actions">${success ? button('next','이야기 이어가기') : button('retry','다시 도전하기')}${success ? button('retry','다시 해보기', true) : button('home','처음으로', true)}</div></section>`;
+    $('overlay').innerHTML = resultCard(step, state.result);
   } else if (state.screen === 'ending') {
     $('overlay').innerHTML = `${dim}<section class="popup panel"><span class="note">베타 끝</span><h1>이제, 문을 열 시간.</h1><div class="actions">${button('start','다시 시작하기')}</div></section>`;
   }
@@ -140,14 +139,29 @@ function briefCard(step) {
       <div class="brief-start">${button('play','시작하기')}<span class="press">Space · Enter</span></div>
     </div></section>`;
 }
+// 결과 팝업도 안내 카드와 같은 모양: 리본(성공 초록·실패 빨강) → 결과 한 줄 → 기록·팁 칩 → 버튼
+function resultCard(step, result) {
+  const success = result.success, r = step.brief?.result ?? {};
+  const chips = [];
+  if (r.score && (success || r.score[2] !== 'win')) chips.push([r.score[0], r.score[1].replace('{n}', result.score), success ? 'good' : '']); // [칩, 설명, 'win'이면 성공일 때만]
+  if (!success && r.tip) chips.push(['TIP', r.tip, 'warn']);
+  const rules = chips.map(([chip, text, tone]) => `<li><span class="chip${tone ? ` ${tone}` : ''}">${safe(chip)}</span>${safe(text)}</li>`).join('');
+  return `<div class="dim-back light"></div><section class="brief-card result-card ${success ? 'win' : 'lose'}" aria-labelledby="result-title">
+    <header class="brief-ribbon"><span class="chapter">CHAPTER ${safe(step.chapter)} · ${safe(step.title)}</span><h1 id="result-title">${success ? '잘했어요, 기니!' : '한 번 더 해볼까요?'}</h1></header>
+    <div class="brief-body">
+      <p class="brief-goal"><span class="bang" aria-hidden="true">${success ? '✓' : '×'}</span>${safe(result.reason)}</p>
+      ${rules ? `<ul class="brief-rules">${rules}</ul>` : ''}
+      <div class="brief-start">${success ? button('next','이야기 이어가기') : button('retry','다시 도전하기')}${success ? button('retry','다시 해보기', true) : button('home','처음으로', true)}</div>
+    </div></section>`;
+}
 // 안내 화면이면 그 게임을 하나 만들어 UI 없는 장면만 그립니다(update 없이 시작 상태 그대로).
 function syncPreview() {
-  const key = state?.screen === 'brief' && typeof factories[state.step?.id] === 'function' ? state.step.id : null;
+  const key = (state?.screen === 'brief' || state?.screen === 'result') && typeof factories[state.step?.id] === 'function' ? `${state.step.id}:${state.screen}` : null;
   if (key === previewKey) return;
   preview?.dispose?.(); preview = null; previewKey = key;
   if (!key || !pInst) return;
   try {
-    const game = factories[key]({ p: pInst, onFinish() {}, report() {}, satiety: state.satiety, assets: pictures, width: 640, height: 360, step: state.step });
+    const game = factories[state.step.id]({ p: pInst, onFinish() {}, report() {}, satiety: state.satiety, assets: pictures, width: 640, height: 360, step: state.step });
     if (typeof game.drawScene !== 'function') { game.dispose?.(); return; }
     game.start(); preview = game;
   } catch (error) { console.warn('안내 배경 장면을 못 그렸어요', error); preview = null; }
@@ -210,8 +224,7 @@ async function boot() {
       } else {
         // 대사 화면은 #closeup 일러스트가 덮으므로 캔버스는 안내·결과·홈 배경만 그립니다.
         if (preview) { p.noSmooth(); p.push(); p.scale(CODE_SCALE); preview.drawScene(); p.pop(); return; } // 안내: 실제 게임 장면(UI 없음)
-        const image = state.step?.id === 'maze' && state.screen === 'result' ? pictures.office : pictures.home;
-        p.noSmooth(); backdrop(p,image);
+        p.noSmooth(); backdrop(p,pictures.home);
       }
     };
   });
