@@ -1,4 +1,5 @@
 import { art } from '../../app/art.js';
+import { LAYOUT as L } from './layout.js';
 
 // 현서 그림(assets/food → app/art.js의 art.food)이 있으면 그 그림을, 없으면 아래 임시 도형을 씁니다.
 // 임시 64×64 스프라이트입니다.
@@ -54,11 +55,33 @@ export function makeGuineaSprites(p) {
   };
 }
 
-// 벨트 뒤 음식 더미와 벽(640×122, layout.js 기준). 시작할 때 한 번만 그려 캐시합니다.
-// 최종 배경 PNG(assets/food/bg-food-pile.png)가 준비되면 이 함수가 그 이미지를 반환하도록 바꾸면 됩니다.
-export function makeFoodBackdrop(p,ids,{h=122,wallY=60,wallH=54,food=24}={}) {
-  if (art.food.pile) return art.food.pile; // 960×183 그림 → 게임에서 640×122로 그림
-  const g=p.createGraphics(640,h); g.pixelDensity(1); g.noSmooth(); g.noStroke(); g.background('#080a0d');
+// 배경 전체(960×540 → 게임에서 640×360). 위쪽은 현서 그림(음식 더미 + 벽, 640×122) 그대로,
+// 돌담 아래 틈과 벨트 아래 검은 부분(코드 y 114부터)은 픽셀 아트 고동색 나무 바닥으로 채웁니다. 시작할 때 한 번만 그려 캐시합니다.
+export function makeFoodBackdrop(p,ids,{wallY=60,wallH=54,food=24}={}) {
+  const g=p.createGraphics(960,540); g.pixelDensity(1); g.noSmooth(); g.noStroke(); g.background('#080a0d');
+  if (art.food.pile) g.image(art.food.pile,0,0,960,183);
+  else { g.push(); g.scale(1.5); drawPileFallback(g,ids,{wallY,wallH,food}); g.pop(); }
+  drawWoodFloor(g,L.floor.y*1.5);
+  return g;
+}
+
+// 기니 방과 같은 결의 나무 바닥(고동색). 그림 1칸 = 화면 3픽셀(코드 2). 가로 판자 + 엇갈린 이음매 + 나뭇결·옹이.
+function drawWoodFloor(g,top) {
+  const S=3,B=(x,y,w,h,c)=>{g.fill(c);g.rect(x*S,y*S,w*S,h*S);};
+  let seed=20261124; const ri=(n)=>Math.floor((seed=(seed*1103515245+12345)%2147483648)/2147483648*n);
+  const planks=['#5e3b26','#573621','#623f29','#5a3923'], t=Math.round(top/S);
+  for(let y=t,row=0;y<180;y+=8,row++) {
+    B(0,y,320,8,planks[row%4]); B(0,y,320,1,'#38220f'); B(0,y+1,320,1,'#704a31');
+    for(let x=(row*37)%64;x<320;x+=64){B(x,y+1,1,7,'#38220f');B(x+1,y+1,1,7,'#704a31');}
+    for(let i=0;i<10;i++)B(ri(320),y+3+ri(4),4+ri(8),1,'#4c2f1c');
+    for(let i=0;i<2;i++){const kx=ri(320);B(kx,y+4,2,1,'#3f2616');B(kx+1,y+5,1,1,'#3f2616');}
+  }
+  B(0,t,320,1,'#2e1c10'); // 돌담 아래 그늘
+  const belt=Math.round(L.floor.belt*1.5/S); B(0,belt,320,2,'#24160c'); // 벨트 아래 그늘
+}
+
+// 그림 파일이 없을 때 쓰는 임시 음식 더미와 벽(코드 좌표 640×122).
+function drawPileFallback(g,ids,{wallY,wallH,food}) {
   let seed=20261120; const rand=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
   const pick=(list)=>list[Math.floor(rand()*list.length)];
   // 뒷줄부터 앞줄 순서로 겹쳐 그려 더미처럼 보이게 합니다.
@@ -69,7 +92,27 @@ export function makeFoodBackdrop(p,ids,{h=122,wallY=60,wallH=54,food=24}={}) {
   const box=(x,y,w,h,c)=>{g.fill(c);g.rect(x,y,w,h);};
   box(0,wallY,640,wallH,'#c4a27c'); box(0,wallY,640,2,'#e6cfa8'); box(0,wallY+2,640,1,'#d8bb93'); box(0,wallY+wallH-3,640,3,'#9c7d5c');
   for(let i=0;i<1500;i++) box(Math.floor(rand()*640),wallY+3+Math.floor(rand()*(wallH-6)),1,1,pick(['#b08d69','#d5b893','#a8855f','#cdb08a']));
-  return g;
+}
+
+// 배출구 안쪽에 다는 커튼. 위는 거의 닫혀 있고 아래로 갈수록 살짝 벌어지며, 음식이 나오는 0.4초 동안 더 열립니다.
+// 코드 좌표에 2칸(화면 3픽셀) 단위로 그려 현서 그림과 픽셀 크기를 맞춥니다.
+const CURTAIN=['#b4505a','#963543','#963543','#963543','#7a2836','#68202e'];
+export function drawCurtain(p,{clock=0,phase='ready',phaseLeft=0}={}) {
+  const c=L.curtain, x0=c.x/2, y0=c.y/2, w=c.w/2, h=c.h/2;
+  const R=(x,y,ww,hh,col)=>{p.fill(col);p.rect(x*2,y*2,ww*2,hh*2);};
+  p.noStroke();
+  const push=phase==='arrival'?Math.sin(Math.PI*Math.min(1,Math.max(0,1-phaseLeft/.4))):0;
+  const sway=Math.sin(clock*2.2)*.6, open=[];
+  for(let y=0;y<h;y++){const t=y/(h-1);open.push(Math.floor(1+t*t*(3+6*push)+t*sway));}
+  for(let i=0;i<w/2;i++) for(const side of [-1,1]) {
+    const x=side<0?x0+i:x0+w-1-i, d=w/2-i;
+    let end=0; while(end<h&&d>open[end])end++;
+    if(!end)continue;
+    R(x,y0,1,end,CURTAIN[i%CURTAIN.length]);
+    R(x,y0+end-1,1,1,end===h?'#d9a441':'#4e1621');
+  }
+  R(x0-1,y0-1,w+2,1,'#d9a441');                                   // 커튼 봉
+  R(x0,y0+Math.floor(h*.65),2,2,'#d9a441'); R(x0+w-2,y0+Math.floor(h*.65),2,2,'#d9a441'); // 묶은 끈
 }
 
 // 작은 도형으로 음식 종류를 구분합니다. 복잡한 에셋 생성은 생략합니다.

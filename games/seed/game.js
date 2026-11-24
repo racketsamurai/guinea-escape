@@ -1,5 +1,5 @@
 import { DIFFICULTY, FOODS, createFoodRound } from './round.js';
-import { makeGuineaSprites, makeFoodBackdrop, drawFood, drawKey } from './art.js';
+import { makeGuineaSprites, makeFoodBackdrop, drawCurtain, drawFood, drawKey } from './art.js';
 import { LAYOUT as L } from './layout.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { art } from '../../app/art.js';
@@ -26,6 +26,7 @@ export function createSeedGame({p,onFinish,report}) {
     const ids=Object.keys(FOODS);
     for(let i=0;i<8;i++){const x=(i*94+clock*28*DIFFICULTY)%752-56;drawFood(p,ids[i%7],x,L.belt.foodY,L.food.size);}
     p.image(a.gate,g.x,g.y,g.w,g.h);
+    drawCurtain(p,{clock,phase:view.phase,phaseLeft:view.phaseLeft});
   }
   function belt() {
     const {y,h}=L.belt,speed=clock*35*DIFFICULTY;
@@ -99,9 +100,9 @@ export function createSeedGame({p,onFinish,report}) {
     });
   }
   function timer() {
-    const {right,y}=L.timer;
-    p.fill('#3b2e25');p.noStroke();p.textSize(TEXT.body);p.textAlign(p.RIGHT,p.CENTER);p.text(`${Math.ceil(view.roundLeft)}`,right,y);
-    p.noFill();p.stroke('#5a4636');p.strokeWeight(1);p.circle(right-31,y,10);p.line(right-31,y,right-31,y-3);p.line(right-31,y,right-28,y);
+    const {right,y,size,iconX,iconR}=L.timer,left=Math.ceil(view.roundLeft),ink=left<=10?'#a8392c':'#3b2e25';
+    p.fill(ink);p.noStroke();p.textSize(size);p.textAlign(p.RIGHT,p.CENTER);p.text(`${left}`,right,y-1);
+    p.noFill();p.stroke(ink);p.strokeWeight(2);p.circle(iconX,y,iconR*2);p.line(iconX,y,iconX,y-iconR+4);p.line(iconX,y,iconX+iconR-4,y);
   }
   return {
     start() { round=createFoodRound();sprites=makeGuineaSprites(p);backdrop=makeFoodBackdrop(p,Object.keys(FOODS),{h:L.backdrop.h,wallY:L.wall.y,wallH:L.wall.h,food:L.food.size});view=round.snapshot();disposed=false;finished=false;publish(); },
