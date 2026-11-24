@@ -1,5 +1,5 @@
 import { DIFFICULTY, FOODS, createFoodRound } from './round.js';
-import { makeGuineaSprites, makeFoodBackdrop, drawFood, drawKey } from './art.js';
+import { makeGuineaSprites, makeFoodBackdrop, drawRail, drawFood, drawKey } from './art.js';
 import { LAYOUT as L } from './layout.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { art } from '../../app/art.js';
@@ -12,36 +12,8 @@ export function createSeedGame({p,onFinish,report}) {
     report({label:'ENERGY',value:`${view.fullness} / 100`,seconds:view.roundLeft,progress:view.fullness/100,
       food:view.food.name,combo:view.food.combo,completed:view.index,phase:view.phase,reaction:view.reaction,fullness:view.fullness});
   }
-  // 현서 그림: 가로 벨트 48×57(코드 32×38), 세로 벨트 66×24(코드 44×16), 배출구 129×81(코드 86×54)를 이어 붙여 움직입니다.
-  function beltArt(speed) {
-    const {y,h}=L.belt,c=L.chute,g=L.gate,a=art.food,tw=32,th=16;
-    for(let x=-tw+speed%tw;x<640;x+=tw)p.image(a.beltH,Math.round(x),y,tw,h);
-    const ctx=p.drawingContext;ctx.save();ctx.beginPath();ctx.rect(c.x,c.y,c.w,c.h);ctx.clip();
-    for(let yy=c.y-th+speed%th;yy<c.y+c.h;yy+=th)p.image(a.beltV,c.x,Math.round(yy),c.w,th);
-    ctx.restore();
-    const ids=Object.keys(FOODS);
-    for(let i=0;i<8;i++){const x=(i*94+clock*28*DIFFICULTY)%752-56;drawFood(p,ids[i%7],x,L.belt.foodY,L.food.size);}
-    p.image(a.gate,g.x,g.y,g.w,g.h);
-  }
-  function belt() {
-    const {y,h}=L.belt,speed=clock*35*DIFFICULTY;
-    if(art.food.beltH&&art.food.beltV&&art.food.gate)return beltArt(speed);
-    rect(0,y,640,h,'#343940');rect(0,y+2,640,3,'#b0b4b8');rect(0,y+h-5,640,4,'#969da3');
-    for(let x=-22+speed%22;x<650;x+=22)rect(x,y+6,2,h-12,'#191e25');
-    const c=L.chute;
-    rect(c.x-4,c.y,c.w+8,c.h,'#91979a');rect(c.x,c.y,c.w,c.h,'#333941');
-    for(let yy=c.y+speed%14;yy<c.y+c.h-2;yy+=14)rect(c.x+1,yy,c.w-2,2,'#1b2026');
-    for(let x=12;x<640;x+=55){rect(x,y+h-1,7,5,'#858a8e');rect(x+2,y+h,3,2,'#242b32');}
-    // 음식은 화면 밖에서 지나오며 중앙 배출구에서는 하나씩만 나옵니다.
-    const ids=Object.keys(FOODS);
-    for(let i=0;i<8;i++){const x=(i*94+clock*28*DIFFICULTY)%752-56;drawFood(p,ids[i%7],x,L.belt.foodY,L.food.size);}
-    const g=L.gate,gx=g.x,gy=g.y;
-    rect(gx+6,gy+9,74,42,'#776658');rect(gx+12,gy+15,62,36,'#b19a7c');rect(gx+21,gy+19,44,32,'#11151b');
-    rect(gx,gy,86,11,'#e4c99c');
-    for(let x=gx+3;x<gx+83;x+=16)rect(x,gy,8,11,'#a66e50');
-    rect(gx+2,gy+11,6,40,'#d4b98c');rect(gx+78,gy+11,6,40,'#d4b98c');
-    rect(gx+20,gy+50,46,4,'#e2c797');
-  }
+  // 창고 출구 커튼과 움직이는 레일(그림은 art.js의 drawRail, 정지 배경은 makeFoodBackdrop).
+  function belt() { drawRail(p,{clock,speed:clock*35*DIFFICULTY,phase:view.phase,phaseLeft:view.phaseLeft}); }
   // 반응별 움직임(동작 줄이기 설정이면 멈춤). dx·dy는 위치, sx·sy는 가로·세로 배율.
   function motion() {
     const still={dx:0,dy:0,sx:1,sy:1};

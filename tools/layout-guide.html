@@ -39,11 +39,10 @@ function box(x,y,w,h,label,{code=false,safe=false,tag=''}={}){
 }
 const k=L.keys,f=L.food,g=L.legend;
 const s=SAFE/K;box(s,s,640-s*2,360-s*2,'',{safe:true});
-box(0,0,640,L.backdrop.h,'① 배경: 음식 더미 + 벽  960×183',{tag:'in'});
-box(0,L.belt.y,32,L.belt.h,'② 가로 벨트 타일 48×57',{tag:'below'});
-box(L.chute.x,L.gate.y+L.gate.h,L.chute.w,16,'③ 세로 벨트 타일 66×24',{tag:'left'});
-box(L.gate.x,L.gate.y,L.gate.w,L.gate.h,'④ 배출구 129×81');
-box(100-f.size/2,L.belt.foodY-f.size/2,f.size,f.size,'⑤ 음식 36×36');
+box(0,0,640,L.wall.h,'창고 벽·선반(코드, 픽셀 아트)',{code:true,tag:'in'});
+box(L.exit.x,L.exit.y,L.exit.w,L.exit.h,'커튼 출구(코드)',{code:true,tag:'left'});
+box(L.rail.x,L.rail.y,L.rail.w,L.rail.endY-L.rail.y,'레일(코드)',{code:true,tag:'left'});
+box(320-f.size/2,f.restY-f.size/2,f.size,f.size,'⑤ 음식 36×36',{tag:'below'});
 box(L.guinea.x,L.guinea.y,L.guinea.size,L.guinea.size,'⑥ 기니 뒷모습 96×96');
 box(L.face.x+L.face.border,L.face.y+L.face.border,L.face.inner,L.face.inner,'⑦ 기니 얼굴 144×144');
 box(320-(4*(k.size+k.gap)-k.gap)/2,k.y,k.size,k.size,'⑧ 방향키 48×48',{tag:'below'});
