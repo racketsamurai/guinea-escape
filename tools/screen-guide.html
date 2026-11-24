@@ -49,9 +49,10 @@ const guides = () => dims ? `<div class="band" style="height:${u(UI.topBand)}"><
 // 아래 UI 조각은 app/main.js가 실제로 만드는 마크업과 같습니다.
 const button = (label, sub = false) => `<span class="btn${sub ? ' sub' : ''}">${label}<span>${sub ? '' : '▶'}</span></span>`;
 const system = () => `<div class="sys dark">처음으로</div>`;
-const hud = (label, value, time = '') => `<div class="hud dark"><div><span class="hud-label">${label}</span><span class="hud-value">${value}</span></div>
-  <div class="meter"><i style="width:50%"></i></div>${time ? `<div><span class="hud-label">남은 시간</span><span class="hud-value">${time}</span></div>` : ''}</div>${system()}
-  ${dim(UI.hud.x, UI.hud.y, UI.hud.w, UI.hud.h, `상단 표시 ${UI.hud.w}×${UI.hud.h}`, 'in r')}`;
+// 왼쪽 위 게이지 줄(게임에서는 app/gauge.js가 캔버스에 그림): [이름, 0~100, 색]
+const row = ([name, n, fill]) => `<div class="gauge-row"><b>${name}</b><i style="--n:${n}%;--fill:${fill}"></i><span>${n}%</span></div>`;
+const hud = (rows = [['진행도', 50, COLORS.warn], ['포만도', 100, '#f0a95a']]) => `<div class="hud">${rows.map(row).join('')}</div>${system()}
+  ${dim(UI.hud.x, UI.hud.y, UI.hud.w, UI.hud.h, `게이지 줄 ${UI.hud.w}×${UI.hud.row} · 간격 ${UI.hud.gap}`, 'r')}`;
 const talk = (speaker, text, page) => { const t = UI.talk; return `<div class="talk-box panel"><span class="name-tag">${speaker}</span><p class="line">${text}</p><span class="next">${page} · Space ▼</span></div>
   ${dim(t.x, t.y, t.w, t.h, `대화창 ${t.w}×${t.h} · 글자 ${TYPE.talk} · 한 줄 약 36자, 최대 2줄`, 'in r')}`; };
 const popup = (inner) => `<div class="ph" style="${at(0, 0, W, H)};background:var(--void);opacity:.55"></div><section class="popup panel">${inner}</section>`;
@@ -73,7 +74,7 @@ const screens = {
     ${dim(0, 0, W, H, `홈 배경 ${W}×${H} (픽셀)`, 'art in')}${dim(t.x, t.y, t.w, t.h, `제목 판 ${t.w}×${t.h} · 제목 ${TYPE.display}`)}`; }],
   walk: ['이동 화면 (조감도 + 대화)', () => `${pixelRoom()}${guinea(672, 288, sprite)}
     <div class="bubble" style="${at(690, 258, 18, 18)}">!</div><div class="ph" style="${at(684, 348, 36, 15)};background:#c0c7cf"></div>
-    ${hud('할 일', '방 둘러보기 1 / 2')}${talk('기니', '밥그릇이 텅 비었네.', '1 / 2')}
+    ${hud()}${talk('기니', '밥그릇이 텅 비었네.', '1 / 2')}
     ${dim(690, 258, 18, 18, '! 18×18')}${dims ? `<div class="dim" style="${at(0, 156, TILE, TILE)}"><b>바닥 칸 ${TILE}×${TILE}</b></div>` : ''}`],
   dialogue: ['대사 화면 (확대 일러스트)', () => { const pt = ART.portrait; return `
     <div class="ph illust" style="${at(-12, -12, W + 24, H + 24)};background:radial-gradient(circle at 70% 30%,#f3d9a8,#b98b6a 45%,#5a4660 100%)"></div>

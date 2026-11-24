@@ -1,8 +1,8 @@
-import { COLORS, TEXT } from './game-theme.js';
+import { COLORS, TEXT, UI, CODE_SCALE } from './game-theme.js';
 
 // 캔버스용 가로 게이지 한 줄: [이름][막대][숫자]. 모든 이동 화면 왼쪽 위 공통 게이지(drawHud)가 씁니다.
-// 좌표는 게임 코드 기준(640×360). value는 0~1, scale로 통째로 키울 수 있습니다.
-export const GAUGE = { h: 18, labelW: 40, valueW: 38 };
+// 좌표는 게임 코드 기준(640×360). 자리·크기의 기준 값은 game-theme.js의 UI.hud(960 기준)입니다. value는 0~1.
+export const GAUGE = { h: UI.hud.row / CODE_SCALE, labelW: 40, valueW: 38 };
 export const SATIETY_COLOR = '#f0a95a';
 
 // 진행도 색: 낮음 빨강 → 주황 → 초록(옛 ENERGY 게이지와 같은 규칙)
@@ -11,12 +11,12 @@ export function progressColor(p, n) {
     : p.lerpColor(p.color(COLORS.warn), p.color(COLORS.ok), (n - .5) * 2);
 }
 
-export function drawGauge(p, { x, y, w, label, value, color, text, glow = 0, warn = false, scale = 1 }) {
+export function drawGauge(p, { x, y, w, label, value, color, text, glow = 0 }) {
   const h = GAUGE.h, n = Math.max(0, Math.min(1, value));
   const r = (a, b, ww, hh, c) => { p.fill(c); p.rect(a, b, ww, hh); };
   p.push();
-  p.translate(Math.round(x), Math.round(y)); p.scale(scale); p.noStroke();
-  r(0, 0, w, h, warn ? '#e87c7c' : glow > 0 ? p.lerpColor(p.color('#b6b5a9'), p.color('#fff3c4'), glow) : '#b6b5a9');
+  p.translate(Math.round(x), Math.round(y)); p.noStroke();
+  r(0, 0, w, h, glow > 0 ? p.lerpColor(p.color('#b6b5a9'), p.color('#fff3c4'), glow) : '#b6b5a9');
   r(2, 2, w - 4, h - 4, '#1d2128');
   p.textSize(TEXT.small); p.textAlign(p.LEFT, p.CENTER); p.fill(COLORS.light);
   p.text(label, 6, h / 2 + 1);
@@ -36,7 +36,7 @@ export function drawGauge(p, { x, y, w, label, value, color, text, glow = 0, war
 }
 
 // 모든 이동·게임 화면 왼쪽 위의 공통 게이지(옛 '할 일' 막대 대신). 진행도 → 포만도 → (시간 제한 장면만) 남은 시간.
-export const HUD = { x: 16, y: 6, w: 200, gap: 4 };
+export const HUD = { x: UI.hud.x / CODE_SCALE, y: UI.hud.y / CODE_SCALE, w: UI.hud.w / CODE_SCALE, gap: UI.hud.gap / CODE_SCALE };
 export const hudRowY = (row) => HUD.y + row * (GAUGE.h + HUD.gap);
 export function drawHud(p, { progress = 0, satiety = 0, seconds = 0, maxSeconds = 0, satietyGlow = 0 }) {
   drawGauge(p, { x: HUD.x, y: hudRowY(0), w: HUD.w, label: '진행도', value: progress, color: progressColor(p, progress) });

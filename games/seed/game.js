@@ -13,7 +13,7 @@ export function createSeedGame({p,onFinish,report}) {
   const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rect=(x,y,w,h,c)=>{p.noStroke();p.fill(c);p.rect(x,y,w,h);};
   function publish() {
-    report({label:'ENERGY',value:`${view.fullness} / 100`,seconds:view.roundLeft,progress:view.fullness/100,
+    report({seconds:view.roundLeft,progress:view.fullness/100,
       food:view.food.name,combo:view.food.combo,completed:view.index,phase:ending?'success':view.phase,reaction:view.reaction,progressValue:view.fullness});
   }
   // 현서 그림: 가로 벨트 48×57(코드 32×38), 세로 벨트 66×24(코드 44×16), 배출구 129×81(코드 86×54)를 이어 붙여 움직입니다.
@@ -127,7 +127,7 @@ export function createSeedGame({p,onFinish,report}) {
       p.image(sprites.backs[mood]??sprites.backs.neutral,gn.x+wobble,gn.y+squash,gn.size,gn.size-squash);
       commands();timer();
       if(ending){ // "성공!" → 화면 닫힘
-        p.noStroke();p.fill(186,221,148,Math.min(1,ending.t/.15)*255);p.textAlign(p.CENTER,p.CENTER);p.textSize(20);p.text('성공!',320,200);
+        const a=Math.min(1,ending.t/.15)*255;p.noStroke();p.fill(23,22,27,a);p.rect(266,180,108,34);p.fill(20,22,28,a);p.rect(268,182,104,30);p.fill(186,221,148,a);p.rect(268,182,104,2);p.textAlign(p.CENTER,p.CENTER);p.textSize(20);p.text('성공!',320,198);
         const close=Math.max(0,Math.min(1,(ending.t-SUCCESS_SECONDS.hold)/SUCCESS_SECONDS.close));
         if(close>0){const ctx=p.drawingContext;ctx.save();ctx.globalAlpha=close;ctx.fillStyle=COLORS.void;ctx.fillRect(0,0,640,360);ctx.restore();}
       }
