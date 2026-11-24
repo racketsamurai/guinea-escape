@@ -43,6 +43,7 @@ export const storySteps = [
       goal: '진행도를 100까지 채우면 성공!',
       keys: ['left', 'up', 'down', 'right'], keysNote: '음식 위 방향키를 순서대로',
       rules: [['60초', '전체 제한시간 · 음식당 1.8초'], ['+10', '조합을 다 맞히면 냠!', 'good'], ['-10', '틀리면 그 음식은 놓쳐요', 'bad'], ['↓×7 →', '금지 음식은 버리기 · 실수하면 절반', 'warn']],
+      result: { score: ['먹은 음식', '{n}개'], tip: '헷갈리면 오른쪽 조합표를 봐요' }, // 결과 카드 칩({n} = 점수)
     },
     successPopup: false,   // 성공하면 결과 팝업 없이 "성공!" 뒤 바로 복도로
     satietyOnSuccess: 100, // 포만도 20% → 100%(복도 장면에서 채워지는 연출)
@@ -70,6 +71,7 @@ export const storySteps = [
       goal: '경비원 몰래 사장실 문까지 가요!',
       keys: ['left', 'up', 'down', 'right', 'WASD'], keysNote: '이동',
       rules: [['20초', '제한시간 안에 도착'], ['빛', '손전등 빛에 닿으면 들켜요', 'bad'], ['!', '노란 느낌표가 사장실 문', 'warn']],
+      result: { score: ['남은 시간', '{n}초', 'win'], tip: '경비원이 등을 돌렸을 때 지나가요' },
     },
   },
   {

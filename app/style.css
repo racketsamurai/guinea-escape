@@ -152,3 +152,9 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 @keyframes brief-blink{50%{opacity:0}}
 @keyframes brief-bob{50%{transform:translateY(calc(var(--u)*-3))}}
 @media (prefers-reduced-motion: reduce){.brief-goal .bang,.brief-start .press{animation:none}}
+/* 결과 카드: 안내 카드와 같은 틀, 실패는 빨간 리본·×, 성공은 초록 ✓ */
+.result-card.lose .brief-ribbon{background:#8a3a37;box-shadow:inset 0 calc(var(--u)*-4) 0 #5e2523,inset 0 calc(var(--u)*3) 0 rgba(255,240,210,.18)}
+.result-card.lose .brief-ribbon h1{text-shadow:calc(var(--u)*3) calc(var(--u)*3) 0 #5e2523}
+.result-card.win .brief-goal .bang{background:#9acb73;box-shadow:inset calc(var(--u)*-3) calc(var(--u)*-3) 0 #5f9446,inset calc(var(--u)*3) calc(var(--u)*3) 0 #d6f0bd}
+.result-card.lose .brief-goal .bang{background:#e0736d;color:#fff3e8;box-shadow:inset calc(var(--u)*-3) calc(var(--u)*-3) 0 #a8423d,inset calc(var(--u)*3) calc(var(--u)*3) 0 #f6b3ad}
+.result-card .brief-goal{font-size:calc(var(--u)*var(--t-body))}
