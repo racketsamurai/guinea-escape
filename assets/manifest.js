@@ -13,7 +13,8 @@ export const assetManifest = {
 // 먹이 게임(960 기준 크기 그대로, 코드에서 2/3로 그림)
 const foods = ['hay', 'pepper', 'cucumber', 'vitamin', 'bokchoy', 'chocolate', 'seed'];
 export const foodArt = {
-  // 배경·벨트·배출구는 games/seed/art.js가 픽셀 아트로 직접 그립니다(food-pile·belt-h·belt-v·gate 그림은 쓰지 않음).
+  pile: png('food/food-pile'),
+  beltH: png('food/belt-h'), beltV: png('food/belt-v'), gate: png('food/gate'),
   ...Object.fromEntries(foods.map((id) => [`food-${id}`, png(`food/food-${id}`)])),
   ...Object.fromEntries(foods.map((id) => [`icon-${id}`, png(`food/icon-${id}`)])),
   ...Object.fromEntries(['idle', 'wrong', 'poison', 'success'].map((s) => [`back-${s}`, png(`food/guinea-back-${s}`)])),
