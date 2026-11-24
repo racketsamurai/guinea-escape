@@ -4,13 +4,17 @@ import { LAYOUT as L } from './layout.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { art } from '../../app/art.js';
 
+// 게이지(초상화 오른쪽 세로 막대) = 진행도(round.js의 fullness, 옛 ENERGY 0→100).
+// 성공하면 결과 팝업 없이 "성공!" 뒤 화면이 닫히고, 다음 복도 장면(games/hall)에서 이 게이지가 포만도로 옮겨 갑니다.
+export const SUCCESS_SECONDS = { hold: .55, close: .45 };
 export function createSeedGame({p,onFinish,report}) {
   let round,view,sprites,backdrop,clock=0,finished=false,disposed=false;
+  let ending=null; // 성공 후 남은 연출 시간(초)
   const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rect=(x,y,w,h,c)=>{p.noStroke();p.fill(c);p.rect(x,y,w,h);};
   function publish() {
-    report({label:'ENERGY',value:`${view.fullness} / 100`,seconds:view.roundLeft,progress:view.fullness/100,
-      food:view.food.name,combo:view.food.combo,completed:view.index,phase:view.phase,reaction:view.reaction,fullness:view.fullness});
+    report({seconds:view.roundLeft,progress:view.fullness/100,
+      food:view.food.name,combo:view.food.combo,completed:view.index,phase:ending?'success':view.phase,reaction:view.reaction,progressValue:view.fullness});
   }
   // 현서 그림: 가로 벨트 48×57(코드 32×38), 세로 벨트 66×24(코드 44×16), 배출구 129×81(코드 86×54)를 이어 붙여 움직입니다.
   function beltArt(speed) {
@@ -71,6 +75,7 @@ export function createSeedGame({p,onFinish,report}) {
     const color=n<.5?p.lerpColor(p.color(COLORS.danger),p.color(COLORS.warn),n*2):p.lerpColor(p.color(COLORS.warn),p.color(COLORS.ok),(n-.5)*2);
     rect(m.x+4,m.y+4+inner-filled,m.w-8,filled,color);
     if(view.reaction==='poison') {p.noFill();p.stroke('#e87c7c');p.strokeWeight(2);p.rect(m.x-2,m.y-2,m.w+4,m.h+4);}
+    if(ending) {const k=.5+.5*Math.sin(ending.t*18);p.noFill();p.stroke(`rgba(255,243,196,${(.4+k*.6).toFixed(3)})`);p.strokeWeight(2);p.rect(m.x-2,m.y-2,m.w+4,m.h+4);p.noStroke();} // 꽉 찬 게이지 반짝
   }
   function commands() {
     const combo=view.food.combo,{size,gap,y}=L.keys,total=combo.length*(size+gap)-gap;
@@ -103,10 +108,12 @@ export function createSeedGame({p,onFinish,report}) {
     start() { round=createFoodRound();sprites=makeGuineaSprites(p);backdrop=makeFoodBackdrop(p,Object.keys(FOODS),{h:L.backdrop.h,wallY:L.wall.y,wallH:L.wall.h,food:L.food.size});view=round.snapshot();disposed=false;finished=false;publish(); },
     update(dt,input) {
       if(disposed||finished)return;
+      if(ending){ending.t+=dt;publish();if(ending.t>=SUCCESS_SECONDS.hold+SUCCESS_SECONDS.close){finished=true;onFinish({success:true,score:view.eaten,reason:'볼이 빵빵해졌어요. 이제 출발해요!'});}return;}
       clock+=dt;round.tick(dt);
       for(const key of input.commands??[])round.press(key);
       view=round.snapshot();publish();
-      if(view.outcome){finished=true;onFinish({success:view.outcome==='success',score:view.eaten,reason:view.outcome==='success'?'볼이 빵빵해졌어요. 이제 출발해요!':'60초가 지났어요. 한 번 더 도전해요.'});}
+      if(view.outcome==='success')ending={t:0}; // 결과 팝업 대신 짧은 성공 연출
+      else if(view.outcome){finished=true;onFinish({success:false,score:view.eaten,reason:'60초가 지났어요. 한 번 더 도전해요.'});}
     },
     draw() {
       p.background(COLORS.void);p.noSmooth();p.image(backdrop,0,0,640,L.backdrop.h);belt();portrait();legend();
@@ -119,6 +126,11 @@ export function createSeedGame({p,onFinish,report}) {
       const gn=L.guinea;
       p.image(sprites.backs[mood]??sprites.backs.neutral,gn.x+wobble,gn.y+squash,gn.size,gn.size-squash);
       commands();timer();
+      if(ending){ // "성공!" → 화면 닫힘
+        const a=Math.min(1,ending.t/.15)*255;p.noStroke();p.fill(23,22,27,a);p.rect(266,180,108,34);p.fill(20,22,28,a);p.rect(268,182,104,30);p.fill(186,221,148,a);p.rect(268,182,104,2);p.textAlign(p.CENTER,p.CENTER);p.textSize(20);p.text('성공!',320,198);
+        const close=Math.max(0,Math.min(1,(ending.t-SUCCESS_SECONDS.hold)/SUCCESS_SECONDS.close));
+        if(close>0){const ctx=p.drawingContext;ctx.save();ctx.globalAlpha=close;ctx.fillStyle=COLORS.void;ctx.fillRect(0,0,640,360);ctx.restore();}
+      }
     },
     dispose() { disposed=true;round?.dispose(); const shared=new Set(Object.values(art.food)); if(!shared.has(backdrop))backdrop?.remove?.();backdrop=null; if(sprites){[...sprites.front,...Object.values(sprites.faces),...Object.values(sprites.backs)].forEach(g=>{if(!shared.has(g))g.remove?.();});sprites=null;} },
   };

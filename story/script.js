@@ -1,5 +1,6 @@
 // 윤정: 문구·화자·장면 순서는 여기서 수정합니다. 게임 id(room, seed, maze)는 유지합니다.
-// kind: story = 대사 화면, game = 안내 → 게임 → 결과, explore = 조감도로 돌아다니며 물건 앞에서 대화(games/room)
+// kind: story = 대사 화면, game = 안내 → 게임 → 결과, explore = 조감도로 돌아다니며 물건 앞에서 대화(games/room·games/hall)
+// successPopup: false = 성공 결과 팝업 없이 바로 다음 장면, satietyOnSuccess = 성공하면 포만도(app/satiety.js)가 이 값이 됨
 // look: 그 대사에서 보일 그림 구성(배경·표정·소품·휴대폰 화면). 이름 목록과 배치는 story/looks.js.
 //       look이 없는 대사는 같은 묶음의 바로 앞 look을 이어서 씁니다.
 const me = (text, look) => ({ speaker: '기니', text, ...(look && { look }) });
@@ -34,9 +35,18 @@ export const storySteps = [
   },
   {
     id: 'seed', kind: 'game', chapter: '02', title: '한 입의 용기',
-    subtitle: '커맨드로 먹이를 먹고 ENERGY를 채워요.',
+    subtitle: '커맨드로 먹이를 먹고 진행도를 채워요.',
     instruction: '음식에 표시된 방향키를 순서대로 입력하세요. 금지 음식은 ↓ 7번 후 →!',
-    detail: '음식당 1.8초 · 제한시간 60초 · 정상 음식 +10 ENERGY · 금지 음식 실수 시 ENERGY 절반 감소',
+    detail: '음식당 1.8초 · 제한시간 60초 · 정상 음식 +10 진행도 · 금지 음식 실수 시 진행도 절반 감소 · 진행도 100이면 포만도 100%',
+    successPopup: false,   // 성공하면 결과 팝업 없이 "성공!" 뒤 바로 복도로
+    satietyOnSuccess: 100, // 포만도 20% → 100%(복도 장면에서 채워지는 연출)
+  },
+  {
+    // 먹이 게임 직후의 탑뷰 복도(games/hall). 들어오면 먹이 게임 게이지가 포만도로 옮겨 가는 연출 → 끝의 문을 Space로 엽니다.
+    id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
+    satietyRush: true, // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출
+    opening: [me('배가 든든하니까 힘이 난다!'), { speaker: '안내', text: '방향키나 W·A·S·D로 움직이고, 복도 끝 문 앞에서 Space를 눌러 여세요.' }],
+    door: [me('이 문 너머가 회사 복도야.'), me('조심조심 열어 보자.')],
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 복도',

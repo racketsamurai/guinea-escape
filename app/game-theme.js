@@ -31,7 +31,7 @@ export const COLORS = {
 // 공통 UI 자리와 모양. 모든 화면이 같은 자리를 씁니다.
 export const UI = {
   topBand: 72,                                          // 위쪽 72px = 상단 표시 자리
-  hud: { x:24, y:12, w:816, h:48 },                     // 할 일·ENERGY·남은 시간
+  hud: { x:24, y:9, w:300, h:60, row:27, gap:6 },      // 왼쪽 위 게이지 줄: 진행도·포만도(+시간 제한 장면은 남은 시간 한 줄 더). app/gauge.js
   system: { x:852, y:12, w:84, h:48 },                  // 처음으로
   talk: { x:24, y:396, w:912, h:120, pad:20, name:{ x:42, y:378, h:30 } }, // 대화창(이동·대사 화면 공통)
   popup: { w:480, pad:24 },                             // 안내·결과 팝업(가운데)
