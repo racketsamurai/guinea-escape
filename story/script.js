@@ -38,6 +38,12 @@ export const storySteps = [
     subtitle: '커맨드로 먹이를 먹고 진행도를 채워요.',
     instruction: '음식에 표시된 방향키를 순서대로 입력하세요. 금지 음식은 ↓ 7번 후 →!',
     detail: '음식당 1.8초 · 제한시간 60초 · 정상 음식 +10 진행도 · 금지 음식 실수 시 진행도 절반 감소 · 진행도 100이면 포만도 100%',
+    // 안내 팝업 카드: goal(목표), keys(조작 키), rules([칩, 설명, 색]) — 색: good·bad·warn
+    brief: {
+      goal: '진행도를 100까지 채우면 성공!',
+      keys: ['left', 'up', 'down', 'right'], keysNote: '음식 위 방향키를 순서대로',
+      rules: [['60초', '전체 제한시간 · 음식당 1.8초'], ['+10', '조합을 다 맞히면 냠!', 'good'], ['-10', '틀리면 그 음식은 놓쳐요', 'bad'], ['↓×7 →', '금지 음식은 버리기 · 실수하면 절반', 'warn']],
+    },
     successPopup: false,   // 성공하면 결과 팝업 없이 "성공!" 뒤 바로 복도로
     satietyOnSuccess: 100, // 포만도 20% → 100%(복도 장면에서 채워지는 연출)
   },
@@ -60,6 +66,11 @@ export const storySteps = [
     subtitle: '복도를 지나 오른쪽 위 사장실로 향해요.',
     instruction: '방향키(또는 W·A·S·D)로 움직이며 경비원을 피해요.',
     detail: '20초 안에 두 경비원을 피해 사장실 문에 도착하세요.',
+    brief: {
+      goal: '경비원 몰래 사장실 문까지 가요!',
+      keys: ['left', 'up', 'down', 'right', 'WASD'], keysNote: '이동',
+      rules: [['20초', '제한시간 안에 도착'], ['빛', '손전등 빛에 닿으면 들켜요', 'bad'], ['!', '노란 느낌표가 사장실 문', 'warn']],
+    },
   },
   {
     id: 'outro', kind: 'story', chapter: '05', title: '문 너머의 비밀',

@@ -104,7 +104,11 @@ export function createSeedGame({p,onFinish,report}) {
     p.fill(ink);p.noStroke();p.textSize(size);p.textAlign(p.RIGHT,p.CENTER);p.text(`${left}`,right,y-1);
     p.noFill();p.stroke(ink);p.strokeWeight(2);p.circle(iconX,y,iconR*2);p.line(iconX,y,iconX,y-iconR+4);p.line(iconX,y,iconX+iconR-4,y);
   }
+  // 배경·벨트·배출구(UI 없음)
+  function scene() {p.background(COLORS.void);p.noSmooth();p.image(backdrop,0,0,640,L.backdrop.h);belt();}
   return {
+    // UI 없는 장면(안내 팝업 뒤 배경): 배경·벨트·배출구와 기니 뒷모습. 초상화·게이지·키·조합표·타이머는 빼요.
+    drawScene() {scene();const gn=L.guinea;p.image(sprites.backs.neutral,gn.x,gn.y,gn.size,gn.size);},
     start() { round=createFoodRound();sprites=makeGuineaSprites(p);backdrop=makeFoodBackdrop(p,Object.keys(FOODS),{h:L.backdrop.h,wallY:L.wall.y,wallH:L.wall.h,food:L.food.size});view=round.snapshot();disposed=false;finished=false;publish(); },
     update(dt,input) {
       if(disposed||finished)return;
@@ -116,7 +120,7 @@ export function createSeedGame({p,onFinish,report}) {
       else if(view.outcome){finished=true;onFinish({success:false,score:view.eaten,reason:'60초가 지났어요. 한 번 더 도전해요.'});}
     },
     draw() {
-      p.background(COLORS.void);p.noSmooth();p.image(backdrop,0,0,640,L.backdrop.h);belt();portrait();legend();
+      scene();portrait();legend();
       const fd=L.food;
       if(view.phase!=='settle')drawFood(p,view.food.id,320,view.phase==='arrival'?fd.arriveFrom+(1-view.phaseLeft/.4)*(fd.restY-fd.arriveFrom):fd.restY,fd.size);
       const mood=view.reaction==='timeout'?'wrong':view.reaction;

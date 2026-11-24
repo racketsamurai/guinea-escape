@@ -21,6 +21,7 @@ let homeMode = 'title';
 let playerName = '기니';
 // 왼쪽 위 공통 게이지(진행도·포만도·남은 시간). 게임이 report()로 알려 준 값을 캔버스에 그립니다. 먹이 게임(seed)은 자기 게이지를 씁니다.
 let hud = { progress: 0, satiety: null, seconds: 0, maxSeconds: 0 };
+let preview = null, previewKey = null; // 안내 팝업 뒤에 그릴 UI 없는 게임 장면(game.drawScene)
 const factories = { room: createRoomScene, seed: createSeedGame, hall: createHallScene, maze: createMazeGame };
 const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 공통 버튼(app/ui.css .btn). 주 버튼은 Enter·Space로도 눌립니다.
@@ -98,6 +99,7 @@ function render(next) {
   if (state.screen === 'story') showScene(lookAt(step.lines, state.lineIndex, step.look), true);
   else if (state.screen !== 'game') showScene(null, false);
   const dim = '<div class="dim-back"></div>';
+  syncPreview();
   if (state.screen === 'home') {
     $('overlay').innerHTML = homeMode === 'name'
       ? `<section class="home-title panel name-panel"><span class="note">PLAYER</span><h1 class="name-title">어떻게 불러드릴까요?</h1><form id="name-form"><input id="player-name" name="playerName" maxlength="8" autocomplete="off" placeholder="이름을 입력하세요" aria-label="플레이어 이름"><button type="submit" class="btn" data-primary>확인<span aria-hidden="true">▶</span></button></form><p class="name-help">입력한 이름은 이야기 속 주인공의 이름으로 표시됩니다.</p></section>`
@@ -107,7 +109,7 @@ function render(next) {
     const line = step.lines[state.lineIndex];
     $('overlay').innerHTML = `<button type="button" class="talk-box panel" data-action="next" data-primary>${talkInner({ ...line, index: state.lineIndex, total: step.lines.length })}</button>`;
   } else if (state.screen === 'brief') {
-    $('overlay').innerHTML = `${dim}<section class="popup panel"><span class="note">CHAPTER ${safe(step.chapter)}</span><h1>${safe(step.title)}</h1><div class="box"><strong>${safe(step.instruction)}</strong><p>${safe(step.detail)}</p></div>${button('play','시작하기')}</section>`;
+    $('overlay').innerHTML = briefCard(step);
   } else if (state.screen === 'game') {
     $('overlay').innerHTML = '';
     hud = { progress: 0, satiety: null, seconds: 0, maxSeconds: 0 };
@@ -117,6 +119,35 @@ function render(next) {
   } else if (state.screen === 'ending') {
     $('overlay').innerHTML = `${dim}<section class="popup panel"><span class="note">베타 끝</span><h1>이제, 문을 열 시간.</h1><div class="actions">${button('start','다시 시작하기')}</div></section>`;
   }
+}
+
+// 안내 팝업(픽셀 게임의 미션 카드처럼): 리본 제목 → 목표 → 조작 키 → 규칙 칩 → 시작. 내용은 story/script.js의 brief.
+const KEY_LABEL = { left: '←', up: '↑', right: '→', down: '↓' };
+function briefCard(step) {
+  const b = step.brief;
+  if (!b) return `<div class="dim-back"></div><section class="popup panel"><span class="note">CHAPTER ${safe(step.chapter)}</span><h1>${safe(step.title)}</h1><div class="box"><strong>${safe(step.instruction)}</strong><p>${safe(step.detail)}</p></div>${button('play','시작하기')}</section>`;
+  const keys = (b.keys ?? []).map((k) => `<kbd>${safe(KEY_LABEL[k] ?? k)}</kbd>`).join('');
+  const rules = (b.rules ?? []).map(([chip, text, tone]) => `<li><span class="chip${tone ? ` ${tone}` : ''}">${safe(chip)}</span>${safe(text)}</li>`).join('');
+  return `<div class="dim-back light"></div><section class="brief-card" aria-labelledby="brief-title">
+    <header class="brief-ribbon"><span class="chapter">CHAPTER ${safe(step.chapter)}</span><h1 id="brief-title">${safe(step.title)}</h1></header>
+    <div class="brief-body">
+      <p class="brief-goal"><span class="bang" aria-hidden="true">!</span>${safe(b.goal)}</p>
+      <div class="brief-keys"><span class="label">조작</span>${keys}<span class="keys-note">${safe(b.keysNote ?? '')}</span></div>
+      <ul class="brief-rules">${rules}</ul>
+      <div class="brief-start">${button('play','시작하기')}<span class="press">Space · Enter</span></div>
+    </div></section>`;
+}
+// 안내 화면이면 그 게임을 하나 만들어 UI 없는 장면만 그립니다(update 없이 시작 상태 그대로).
+function syncPreview() {
+  const key = state?.screen === 'brief' && typeof factories[state.step?.id] === 'function' ? state.step.id : null;
+  if (key === previewKey) return;
+  preview?.dispose?.(); preview = null; previewKey = key;
+  if (!key || !pInst) return;
+  try {
+    const game = factories[key]({ p: pInst, onFinish() {}, report() {}, satiety: state.satiety, assets: pictures, width: 640, height: 360, step: state.step });
+    if (typeof game.drawScene !== 'function') { game.dispose?.(); return; }
+    game.start(); preview = game;
+  } catch (error) { console.warn('안내 배경 장면을 못 그렸어요', error); preview = null; }
 }
 
 function backdrop(p, image) {
@@ -175,7 +206,8 @@ async function boot() {
         }
       } else {
         // 대사 화면은 #closeup 일러스트가 덮으므로 캔버스는 안내·결과·홈 배경만 그립니다.
-        const image = state.step?.id === 'maze' && (state.screen === 'brief' || state.screen === 'result') ? pictures.office : pictures.home;
+        if (preview) { p.noSmooth(); p.push(); p.scale(CODE_SCALE); preview.drawScene(); p.pop(); return; } // 안내: 실제 게임 장면(UI 없음)
+        const image = state.step?.id === 'maze' && state.screen === 'result' ? pictures.office : pictures.home;
         p.noSmooth(); backdrop(p,image);
       }
     };

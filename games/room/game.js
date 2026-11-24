@@ -1,4 +1,4 @@
-import { drawGuinea } from '../../app/draw.js';
+import { drawGuinea, drawBang } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { lookAt } from '../../story/looks.js';
 
@@ -26,8 +26,6 @@ export const ROOM = {
 };
 
 // 픽셀 느낌표(1칸 = 코드 2px = 화면 3px). K 외곽선, Y 노랑, W 밝은 곳, O 그늘
-const BANG = ['.KKKK.', 'KWYYYK', 'KWYYOK', 'KYYYOK', 'KYYYOK', '.KYOK.', '.KYOK.', '..KK..', '......', '.KKKK.', 'KWYYOK', 'KYYOOK', '.KKKK.'];
-const BANG_COLORS = { K: '#17161b', Y: '#ffd23f', W: '#fff3a8', O: '#e0a526' };
 const MIRRORED = { up: 'down', down: 'up', left: 'left', right: 'right' };
 
 export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
@@ -137,13 +135,8 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
 
   // 지금 확인할 물건 위에 통통 튀는 픽셀 느낌표
   function drawMarker(id) {
-    const m = R.spots[id].mark, cell = 2;
-    const bounce = Math.round(Math.abs(Math.sin(clock * 5)) * 5 * 1.5) / 1.5; // 화면 1px 단위
-    const left = Math.round((m.x - BANG[0].length * cell / 2) * 1.5) / 1.5, top = m.y - BANG.length * cell - bounce;
-    p.noStroke();
-    BANG.forEach((row, j) => [...row].forEach((c, i) => {
-      if (BANG_COLORS[c]) rect(left + i * cell, top + j * cell, cell, cell, BANG_COLORS[c]);
-    }));
+    const m = R.spots[id].mark;
+    drawBang(p, m.x, m.y, clock);
   }
 
   return {
