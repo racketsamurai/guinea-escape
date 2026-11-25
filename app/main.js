@@ -290,7 +290,7 @@ document.addEventListener('keydown',(event) => {
   if (event.target.matches?.('input,textarea,select,[contenteditable="true"]')) return;
   if (event.code === 'KeyM' && !event.repeat) { sound.toggleMute(); return; }
   if (state?.screen === 'game') {
-    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','KeyE'].includes(event.code)) { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','KeyE','KeyP'].includes(event.code)) { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
     return;
   }
   // 게임 밖(홈·대사·안내·결과): Enter·Space = 주 버튼(대사 넘기기 포함). 버튼에 포커스가 있으면 브라우저 기본 동작에 맡깁니다.

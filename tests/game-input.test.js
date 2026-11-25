@@ -23,3 +23,7 @@ test('WASD-only mode ignores arrow keys and touch movement',()=>{
   const i=input();i.keyDown('ArrowLeft');i.keyDown('KeyD');i.pointerDown(1,'up');
   assert.deepEqual(i.read({wasdOnly:true}),{x:1,y:0,commands:['left','right','up']});
 });
+test('P toggles the maze layout preview command',()=>{
+  const i=input();i.keyDown('KeyP');
+  assert.deepEqual(i.read().commands,['preview']);
+});

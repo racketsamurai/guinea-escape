@@ -11,51 +11,64 @@ const TIME_LIMIT = 20;
 const MOVE_SPEED = 150;
 const PLAYER_HALF_WIDTH = 14;
 const PLAYER_HALF_HEIGHT = 10;
-const FLASHLIGHT_RANGE = 100;
-const FLASHLIGHT_HALF_ANGLE = Math.PI / 5;
-const FLASHLIGHT_RAYS = 18;
-const DARKNESS_ALPHA = 188;
+const FLASHLIGHT_RANGE = 72;
+const FLASHLIGHT_HALF_ANGLE = Math.PI / 7;
+const FLASHLIGHT_RAYS = 14;
+const DARKNESS_ALPHA = 248;
+const PLAYER_FLASHLIGHT_RANGE = 58;
+const PLAYER_FLASHLIGHT_HALF_ANGLE = Math.PI / 5;
 const GOAL_REACH = 18;
 const GRID = 8; // 진행도(남은 거리) 계산 칸
 
 // 걸을 수 있는 바닥(배경 그림의 벽 안쪽)
 export const FLOOR = { x: 24, y: 108, w: 588, h: 228 };
-export const START = { x: 44, y: 316 };
+export const START = { x: 44, y: 316 }; // 하단 입구에서 시작
 export const GOAL = { x: 572, y: 118 }; // 배경 오른쪽 위 사장실 문 앞
 const GOAL_MARK_Y = 98; // 느낌표 아래끝(문 그림 위)
+const USE_CODE_MAZE_ART = false; // 현서의 사무실 애셋 사용
 
 // 가구 종류별 크기(현서 그림 960 기준 크기 × 2/3)
 export const FURNITURE_SIZE = {
-  sofa: { w: 58, h: 31 },
-  bookshelf: { w: 46, h: 80 },
-  plant: { w: 20, h: 38 },
-  printer: { w: 27, h: 37 },
-  'desk-front': { w: 64, h: 47 },
-  'desk-back': { w: 67, h: 51 },
-  'desk-quad': { w: 133, h: 98 },
+  sofa: { w: 87 * 2 / 3, h: 46 * 2 / 3 },
+  bookshelf: { w: 69 * 2 / 3, h: 120 * 2 / 3 },
+  plant: { w: 30 * 2 / 3, h: 57 * 2 / 3 },
+  printer: { w: 41 * 2 / 3, h: 55 * 2 / 3 },
+  'desk-front': { w: 64, h: 70 * 2 / 3 },
+  'desk-back': { w: 100 * 2 / 3, h: 77 * 2 / 3 },
+  'desk-quad': { w: 199 * 2 / 3, h: 147 * 2 / 3 },
 };
 
 // 가구 배치(왼쪽 위 모서리 x, y)
 export const OFFICE_LAYOUT = [
   { type: 'sofa', x: 30, y: 102 },
-  { type: 'plant', x: 94, y: 100 },
+  { type: 'sofa', x: 385, y: 130 },
+  { type: 'sofa', x: 435, y: 130 },
   { type: 'printer', x: 150, y: 100 },
-  { type: 'bookshelf', x: 24, y: 180 },
-  { type: 'desk-quad', x: 128, y: 186 },
-  { type: 'desk-front', x: 300, y: 102 },
-  { type: 'plant', x: 372, y: 100 },
-  { type: 'desk-back', x: 318, y: 214 },
-  { type: 'desk-front', x: 440, y: 150 },
-  { type: 'desk-back', x: 440, y: 252 },
-  { type: 'bookshelf', x: 566, y: 190 },
-  { type: 'plant', x: 598, y: 112 },
-  { type: 'plant', x: 286, y: 298 },
+  { type: 'printer', x: 340, y: 305 },
+  { type: 'bookshelf', x: 24, y: 175 },
+  { type: 'bookshelf', x: 490, y: 220 },
+  { type: 'bookshelf', x: 530, y: 220 },
+  { type: 'bookshelf', x: 570, y: 220 },
+  { type: 'plant', x: 94, y: 100 },
+  { type: 'plant', x: 65, y: 175 },
+  { type: 'plant', x: 65, y: 195 },
+  { type: 'plant', x: 65, y: 215 },
+  { type: 'plant', x: 135, y: 260 },
+  { type: 'plant', x: 155, y: 260 },
+  { type: 'plant', x: 305, y: 120 },
+  { type: 'plant', x: 325, y: 120 },
+  { type: 'plant', x: 595, y: 112 },
+  { type: 'desk-quad', x: 128, y: 155 },
+  { type: 'desk-quad', x: 300, y: 165 },
+  { type: 'desk-front', x: 190, y: 102 },
+  { type: 'desk-front', x: 260, y: 102 },
+  { type: 'desk-back', x: 370, y: 290 },
 ];
 
-// 경비원 순찰 지점(순서대로 오가며, 마지막 다음은 처음으로)
+// 경비원 순찰 지점(여러 통로를 이어 순찰)
 export const GUARD_PATROLS = [
-  { speed: 42, route: [{ x: 110, y: 306 }, { x: 250, y: 306 }] }, // 아래 복도(처음엔 기니 반대쪽을 보고 출발)
-  { speed: 48, route: [{ x: 412, y: 300 }, { x: 412, y: 200 }] }, // 가운데 세로 통로
+  { speed: 35, route: [{ x: 64, y: 160 }, { x: 64, y: 250 }, { x: 100, y: 250 }] }, // 하단 왼편 세로 통로 순찰
+  { speed: 35, route: [{ x: 520, y: 128 }, { x: 580, y: 128 }, { x: 580, y: 148 }] }, // 사장실 문 옆 고정 순찰
 ];
 
 // 배경 벽(손전등이 벽 너머로 새지 않게)
@@ -71,8 +84,19 @@ const overlaps = (ax, ay, aw, ah, b) => ax < b.x + b.w && ax + aw > b.x && ay < 
 export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, onFinish, report = () => {} }) {
   const furniture = OFFICE_LAYOUT.map((item) => ({ ...item, ...FURNITURE_SIZE[item.type] }));
   const blockers = [...WALLS, ...furniture];
-  const guards = GUARD_PATROLS.map(({ speed, route }) => ({ speed, route, targetIndex: 1, x: 0, y: 0, angle: 0 }));
-  let x = START.x, y = START.y, elapsed = 0, direction = 'right', finished = false, disposed = false;
+  const guards = GUARD_PATROLS.map(({ speed, route }) => ({
+    speed,
+    route,
+    targetIndex: 1,
+    direction: 1,
+    waitSeconds: 0,
+    decisionSeconds: 1.8,
+    seed: route[0].x + route[0].y,
+    x: 0,
+    y: 0,
+    angle: 0,
+  }));
+  let x = START.x, y = START.y, elapsed = 0, direction = 'right', finished = false, disposed = false, previewLayout = false;
 
   const canOccupy = (cx, cy) => {
     const left = cx - PLAYER_HALF_WIDTH, top = cy - PLAYER_HALF_HEIGHT, w = PLAYER_HALF_WIDTH * 2, h = PLAYER_HALF_HEIGHT * 2;
@@ -128,7 +152,7 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
     const directionX = Math.cos(angle);
     const directionY = Math.sin(angle);
     let distance = FLASHLIGHT_RANGE;
-    for (const blocker of blockers) {
+    for (const blocker of WALLS) {
       const hit = rayRectDistance(guard.x, guard.y, directionX, directionY, distance, blocker);
       if (hit !== null) distance = hit;
     }
@@ -146,11 +170,44 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
     const angle = Math.atan2(dy, dx);
     const difference = Math.atan2(Math.sin(angle - guard.angle), Math.cos(angle - guard.angle));
     if (Math.abs(difference) > FLASHLIGHT_HALF_ANGLE) return false;
-    return !blockers.some((blocker) =>
+    return !WALLS.some((blocker) =>
       rayRectDistance(guard.x, guard.y, dx / distance, dy / distance, distance - 0.5, blocker) !== null);
   };
 
-  const spotted = () => guards.some(isInGuardSight);
+  const pointInLightCone = (origin, angle, halfAngle, range, target) => {
+    const dx = target.x - origin.x;
+    const dy = target.y - origin.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > range || distance < 1) return false;
+    const targetAngle = Math.atan2(dy, dx);
+    const difference = Math.atan2(
+      Math.sin(targetAngle - angle),
+      Math.cos(targetAngle - angle),
+    );
+    return Math.abs(difference) <= halfAngle;
+  };
+
+  const isInLightOverlap = (guard) => {
+    const angles = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+    const playerAngle = angles[direction] ?? 0;
+    const dx = guard.x - x;
+    const dy = guard.y - y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > PLAYER_FLASHLIGHT_RANGE + 8 && distance > FLASHLIGHT_RANGE) return false;
+    const playerSeesGuard = pointInLightCone(
+      { x, y }, playerAngle, PLAYER_FLASHLIGHT_HALF_ANGLE, PLAYER_FLASHLIGHT_RANGE, guard,
+    );
+    const guardSeesPlayer = pointInLightCone(
+      guard, guard.angle, FLASHLIGHT_HALF_ANGLE, FLASHLIGHT_RANGE, { x, y },
+    );
+    if (!playerSeesGuard || !guardSeesPlayer) return false;
+    const rayX = dx / (distance || 1);
+    const rayY = dy / (distance || 1);
+    return !WALLS.some((wall) =>
+      rayRectDistance(x, y, rayX, rayY, distance - 0.5, wall) !== null);
+  };
+
+  const spotted = () => guards.some((guard) => isInGuardSight(guard) || isInLightOverlap(guard));
   const atGoal = () => Math.hypot(GOAL.x - x, GOAL.y - y) < GOAL_REACH;
 
   const publish = () => {
@@ -171,31 +228,64 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
 
   const resetGuard = (guard) => {
     const [first, next] = guard.route;
-    guard.targetIndex = 1;
+    guard.targetIndex = guard.route.length > 1 ? 1 : 0;
+    guard.direction = 1;
+    guard.waitSeconds = 0;
+    guard.decisionSeconds = 1.8 + (guard.seed % 19) / 10;
     guard.x = first.x;
     guard.y = first.y;
-    guard.angle = Math.atan2(next.y - first.y, next.x - first.x);
+    guard.angle = next ? Math.atan2(next.y - first.y, next.x - first.x) : guard.angle;
+  };
+
+  const nextGuardRandom = (guard) => {
+    guard.seed = (guard.seed * 1664525 + 1013904223) >>> 0;
+    return guard.seed / 4294967296;
   };
 
   const updateGuard = (guard, dt) => {
+    if (guard.route.length <= 1 || guard.route.every((point) =>
+      point.x === guard.route[0].x && point.y === guard.route[0].y)) {
+      guard.waitSeconds = 0;
+      guard.targetIndex = 0;
+      return;
+    }
+    if (guard.waitSeconds > 0) {
+      guard.waitSeconds = Math.max(0, guard.waitSeconds - dt);
+      return;
+    }
+
+    guard.decisionSeconds -= dt;
+    if (guard.decisionSeconds <= 0) {
+      guard.decisionSeconds = 1.8 + nextGuardRandom(guard) * 3.2;
+      if (nextGuardRandom(guard) < 0.18) {
+        guard.waitSeconds = 0.35 + nextGuardRandom(guard) * 0.65;
+      } else if (nextGuardRandom(guard) < 0.58) {
+        guard.direction *= -1;
+        guard.targetIndex = (guard.targetIndex - guard.direction + guard.route.length) % guard.route.length;
+      }
+    }
+
     let distanceToMove = guard.speed * dt;
     while (distanceToMove > 0) {
       const target = guard.route[guard.targetIndex];
       const dx = target.x - guard.x;
       const dy = target.y - guard.y;
       const distance = Math.hypot(dx, dy);
-      if (distance < 1e-6) { guard.targetIndex = (guard.targetIndex + 1) % guard.route.length; continue; }
+      if (distance < 1e-6) {
+        guard.targetIndex = (guard.targetIndex + guard.direction + guard.route.length) % guard.route.length;
+        continue;
+      }
       guard.angle = Math.atan2(dy, dx);
       const step = Math.min(distanceToMove, distance);
       guard.x += (dx / distance) * step;
       guard.y += (dy / distance) * step;
       distanceToMove -= step;
-      if (step >= distance) guard.targetIndex = (guard.targetIndex + 1) % guard.route.length;
+      if (step >= distance) guard.targetIndex = (guard.targetIndex + guard.direction + guard.route.length) % guard.route.length;
     }
   };
 
   const drawMap = () => {
-    if (art.maze.bgEmpty) { p.image(art.maze.bgEmpty, 0, 0, width, height); return; } // 현서 빈 사무실 배경(960×540)
+    if (!USE_CODE_MAZE_ART && art.maze.bgEmpty) { p.image(art.maze.bgEmpty, 0, 0, width, height); return; } // 현서 빈 사무실 배경(960×540)
     p.background('#080a0d');
     p.noStroke();
     p.fill('#3a4658');
@@ -210,11 +300,17 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
     p.rect(GOAL.x - 14, FLOOR.y - 36, 28, 36);
   };
 
-  const FALLBACK_COLORS = { sofa: '#7a4a3a', bookshelf: '#6b4a33', plant: '#4f7a45', printer: '#9aa3ad' };
+  const FALLBACK_COLORS = {
+    sofa: '#7a4a3a',
+    bookshelf: '#6b4a33',
+    plant: '#4f7a45',
+    printer: '#9aa3ad',
+    partition: '#b29a73',
+  };
   const drawOfficeFurniture = () => {
     p.noStroke();
     for (const item of furniture) {
-      const image = art.maze[item.type]; // 그림 크기 = 충돌 상자
+      const image = USE_CODE_MAZE_ART ? null : art.maze[item.type]; // 그림 크기 = 충돌 상자
       if (image) { p.image(image, item.x, item.y, item.w, item.h); continue; }
       p.fill('#17161b');
       p.rect(item.x - 1, item.y - 1, item.w + 2, item.h + 2);
@@ -224,6 +320,7 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
   };
 
   const drawDarkness = () => {
+    if (previewLayout) return;
     p.noStroke();
     p.fill(8, 10, 13, DARKNESS_ALPHA);
     p.rect(0, 0, width, height);
@@ -246,10 +343,55 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
     }
   };
 
+  const castPlayerLightRay = (angle) => {
+    const directionX = Math.cos(angle);
+    const directionY = Math.sin(angle);
+    let distance = PLAYER_FLASHLIGHT_RANGE;
+    for (const blocker of WALLS) {
+      const hit = rayRectDistance(x, y, directionX, directionY, distance, blocker);
+      if (hit !== null) distance = hit;
+    }
+    return { x: x + directionX * distance, y: y + directionY * distance };
+  };
+
+  const drawPlayerLight = () => {
+    const angles = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+    const angle = angles[direction] ?? 0;
+    p.noStroke();
+    for (let ray = 0; ray < 12; ray++) {
+      const angle1 = angle - PLAYER_FLASHLIGHT_HALF_ANGLE + (ray / 12) * PLAYER_FLASHLIGHT_HALF_ANGLE * 2;
+      const angle2 = angle - PLAYER_FLASHLIGHT_HALF_ANGLE + ((ray + 1) / 12) * PLAYER_FLASHLIGHT_HALF_ANGLE * 2;
+      const point1 = castPlayerLightRay(angle1);
+      const point2 = castPlayerLightRay(angle2);
+      p.fill(255, 223, 142, 118);
+      p.triangle(x, y, point1.x, point1.y, point2.x, point2.y);
+    }
+  };
+
+  const drawOnlyInPlayerLight = (draw) => {
+    const ctx = p.drawingContext;
+    if (!ctx) { draw(); return; }
+    const angles = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+    const angle = angles[direction] ?? 0;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let ray = 0; ray <= 12; ray++) {
+      const rayAngle = angle - PLAYER_FLASHLIGHT_HALF_ANGLE + (ray / 12) * PLAYER_FLASHLIGHT_HALF_ANGLE * 2;
+      const point = castPlayerLightRay(rayAngle);
+      ctx.lineTo(point.x, point.y);
+    }
+    ctx.closePath();
+    ctx.clip();
+    draw();
+    ctx.restore();
+  };
+
   const drawGuards = () => {
     p.noStroke();
     for (const guard of guards) {
-      const sprite = art.maze[`guard-${facing(guard.angle)}`]; // 현서 그림 48×48 → 코드 32
+      const sprite = USE_CODE_MAZE_ART ? null : art.maze[`guard-${facing(guard.angle)}`]; // 현서 그림 48×48 → 코드 32
       if (sprite) { p.image(sprite, Math.round(guard.x - 16), Math.round(guard.y - 16), 32, 32); continue; }
       p.fill('#17161b');
       p.rect(Math.round(guard.x - 7), Math.round(guard.y - 7), 14, 14);
@@ -265,6 +407,14 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
     drawMap();
     drawOfficeFurniture();
     drawDarkness();
+    drawOnlyInPlayerLight(() => {
+      p.noStroke();
+      p.fill(8, 10, 13, 0);
+      p.rect(0, 0, width, height);
+      drawMap();
+      drawOfficeFurniture();
+    });
+    drawPlayerLight();
     drawGuardLights();
     drawGuards();
     drawGuinea(p, x, y, direction);
@@ -278,6 +428,7 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
       direction = 'right';
       finished = false;
       disposed = false;
+      previewLayout = false;
       publish();
     },
 
@@ -285,6 +436,7 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
       if (disposed || finished) return;
       const step = Number.isFinite(dt) ? Math.max(0, dt) : 0;
       elapsed += step;
+      if ((input.commands ?? []).includes('preview')) previewLayout = !previewLayout;
       guards.forEach((guard) => updateGuard(guard, step));
       if (spotted()) {
         publish();

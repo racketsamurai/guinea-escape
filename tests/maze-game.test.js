@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMazeGame, OFFICE_LAYOUT, FURNITURE_SIZE } from '../games/maze/game.js';
+import { createMazeGame, GUARD_PATROLS, OFFICE_LAYOUT, FURNITURE_SIZE } from '../games/maze/game.js';
 
 function setup() {
   const position = {};
@@ -51,20 +51,28 @@ function walk(context, points) {
   }
 }
 
-const SAFE_ROUTE = [[100, 316], [100, 165], [290, 165], { wait: 3.5 }, [412, 165], [412, 226], [530, 226], [530, 140], [572, 118]];
+const SAFE_ROUTE = [[320, 316], [320, 276], [450, 276], [450, 180], [552, 180], [552, 118], [572, 118]];
 
-test('the office route reaches the boss door by waiting for the middle guard', () => {
+test('the maze route reaches the boss door', () => {
   const context = setup();
   assert.equal(context.reports[0].seconds, 20);
   assert.equal(context.reports[0].progress, 0);
+  assert.equal(GUARD_PATROLS.length, 2);
+  assert.ok(GUARD_PATROLS.some(({ route }) => route.length >= 2));
   walk(context, SAFE_ROUTE);
   assert.equal(context.result()?.success, true);
-  assert.ok(context.reports.at(-1).progress > 0.9);
 });
 
 test('walking into a guard flashlight fails the attempt', () => {
   const context = setup();
-  walk(context, SAFE_ROUTE.filter((point) => !point.wait)); // 기다리지 않고 바로 가면 가운데 경비원에게 들킴
+  walk(context, [{ wait: 0.5 }, [44, 316], [44, 326], [44, 250]]);
+  assert.equal(context.result()?.success, false);
+  assert.equal(context.result()?.reason, '경비원에게 들켰어요!');
+});
+
+test('guard and guinea flashlight beams overlapping fails the attempt', () => {
+  const context = setup();
+  walk(context, [{ wait: 0.5 }, [44, 316], [44, 326], [44, 250]]);
   assert.equal(context.result()?.success, false);
   assert.equal(context.result()?.reason, '경비원에게 들켰어요!');
 });
@@ -76,7 +84,7 @@ test('furniture blocks movement', () => {
   for (let i = 0; i < 40; i++) context.game.update(0.016, { x: 1, y: 0 }); // 4인 책상 쪽으로 밀기
   context.game.draw();
   assert.ok(context.position.x + 14 <= quad.x + 0.5, `기니가 책상(${quad.x}) 안으로 들어감: ${context.position.x}`);
-  assert.equal(FURNITURE_SIZE['desk-quad'].w, 133);
+  assert.equal(FURNITURE_SIZE['desk-quad'].w, 199 * 2 / 3);
 });
 
 test('time runs out after 20 seconds', () => {

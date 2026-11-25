@@ -1,5 +1,5 @@
 // act = 말하기·살펴보기(Space, Enter, E). 이동에는 영향을 주지 않고 단발 명령으로만 들어갑니다.
-const directions={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'act',Enter:'act',KeyE:'act'};
+const directions={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'act',Enter:'act',KeyE:'act',KeyP:'preview'};
 export function createGameInput(){
   const held=new Map(),pointers=new Map(),commands=[];
   return {
