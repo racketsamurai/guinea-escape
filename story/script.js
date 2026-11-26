@@ -53,18 +53,18 @@ export const storySteps = [
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
     satietyRush: true, // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출
     opening: [me('배가 든든하니까 힘이 난다!'), { speaker: '안내', text: '방향키나 W·A·S·D로 움직이고, 복도 끝 문 앞에서 Space를 눌러 여세요.' }],
-    door: [me('이 문 너머가 회사 복도야.'), me('조심조심 열어 보자.')],
+    door: [me('이 문 너머가 회사 사무실이야.'), me('조심해서 들어가 보자.')],
   },
   {
-    id: 'bridge', kind: 'story', chapter: '03', title: '조용한 복도',
+    id: 'bridge', kind: 'story', chapter: '03', title: '조용한 사무실',
     lines: [
-      { speaker: '기니', text: '후… 이제 좀 살겠다. 사장실로 가보자.', aside: '늦은 밤, 복도는 조용하다.', look: 'corridor' },
-      { speaker: '기니', text: '복도 끝이 사장실이야. 들키지 않게 가자.', aside: '복도 끝, 불이 켜진 사장실이 보인다.', look: 'corridorSneak' },
+      { speaker: '기니', text: '…아직 직원들이 남아 있네.', aside: '늦은 밤, 사무실 안은 조용하다.', look: 'corridor' },
+      { speaker: '기니', text: '사장실은 저 안쪽 구석인가 봐. 들키지 않게 가자.', aside: '사무실 안쪽 구석에 불이 켜진 사장실이 보인다.', look: 'corridorSneak' },
     ],
   },
   {
     id: 'maze', kind: 'game', chapter: '04', title: '사장실로 가는 길',
-    subtitle: '복도를 지나 오른쪽 위 사장실로 향해요.',
+    subtitle: '사무실 안쪽 구석의 사장실로 향해요.',
     instruction: '방향키(또는 W·A·S·D)로 움직이며 경비원을 피해요.',
     detail: '20초 안에 두 경비원을 피해 사장실 문에 도착하세요.',
     brief: {
