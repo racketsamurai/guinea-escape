@@ -30,7 +30,7 @@ export const storySteps = [
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 8,400원', look: 'bank' }, me('잠깐… 3만 2천 원?'), me('어제 그렇게 잘나가 보였는데… 이게 전부라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('식사는 각자 해결… 그럼 밥은 어디 있지?')],
       bowl: [me('…비어 있네.'), me('잠깐, 먹을 건 진짜 하나도 없는 거야?')],
       doorLocked: [me('뭘 더 확인해야 하지?')],
-      door: { closeup: true, lines: [me('정산도 이상하고, 먹을 것도 없고…', 'realize'), me('사장이라면 이 상황을 알고 있지 않을까?', 'doubt'), me('사장실에 가서 직접 확인해보자.', 'night'), me('…근데 배고프다. 뭐라도 먹고 가야겠어.', 'hungry')] },
+      door: { closeup: true, lines: [me('정산도 이상하고, 먹을 것도 없고…', 'realize'), me('사장이라면 뭔가 알고 있겠지.', 'doubt'), me('사장실에 가서 직접 확인해보자.', 'night'), me('…근데 배고프다. 뭐라도 먹고 가야겠어.', 'hungry')] },
     },
   },
   {
@@ -78,7 +78,7 @@ export const storySteps = [
     id: 'outro', kind: 'story', chapter: '05', title: '문 너머의 비밀',
     lines: [
       { speaker: '기니', text: '드디어 왔네.', aside: '사장실 앞', look: 'bossDoor' },
-      { speaker: '기니', text: '안에 뭐가 있는지 확인해보자.', look: 'bossDoor' },
+      { speaker: '기니', text: '안에 뭐가 있는지 봐야겠어.', look: 'bossDoor' },
     ],
   },
 ];
