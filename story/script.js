@@ -9,12 +9,12 @@ export const storySteps = [
     // 프롤로그(scenes.md 0-3·0-4). 이름 입력이 생기기 전까지 화자는 '나'
     id: 'prologue', kind: 'story', chapter: '00', title: '슈퍼스타 기니',
     lines: [
-      { speaker: 'SNS', text: '기니, ○○ 브랜드의 새로운 얼굴이 되다!', aside: '늦은 밤, 침대에 누워 휴대폰을 넘긴다.', look: 'snsAd' },
+      { speaker: 'SNS', text: '기니, ○○ 브랜드의 새로운 얼굴이 되다!', aside: '늦은 밤 — 침실', look: 'snsAd' },
       { speaker: 'SNS', text: '기니 첫 단독 팬미팅, 전석 매진!', look: 'snsFan' },
       { speaker: 'SNS', text: '기니, 새 예능 프로그램 고정 출연 확정!', look: 'snsVariety' },
       { speaker: 'SNS', text: '올해의 스타상 수상 — 기니', look: 'snsAward' },
       { speaker: '나', text: '와… 기니 진짜 잘나가네. 저 정도면 돈도 엄청 벌겠지?', look: 'scroll' },
-      { speaker: '나', text: '저렇게 살면 어떤 느낌일까?', aside: '휴대폰을 내려놓고, 스르르 잠이 든다.', look: 'asleep' },
+      { speaker: '나', text: '저렇게 살면 어떤 느낌일까?', look: 'asleep' },
     ],
   },
   {
@@ -58,8 +58,8 @@ export const storySteps = [
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 사무실',
     lines: [
-      { speaker: '기니', text: '…아직 사람이 남아 있네.', aside: '늦은 밤, 사무실 안은 조용하다.', look: 'corridor' },
-      { speaker: '기니', text: '저기가 사장실인가 봐. 들키면 안 되겠어.', aside: '사무실 안쪽 구석에 불이 켜진 사장실이 보인다.', look: 'corridorSneak' },
+      { speaker: '기니', text: '…아직 사람이 남아 있네.', aside: '늦은 밤 — 사무실', look: 'corridor' },
+      { speaker: '기니', text: '저기가 사장실인가 봐. 들키면 안 되겠어.', aside: '사무실 안쪽', look: 'corridorSneak' },
     ],
   },
   {
@@ -77,7 +77,7 @@ export const storySteps = [
   {
     id: 'outro', kind: 'story', chapter: '05', title: '문 너머의 비밀',
     lines: [
-      { speaker: '기니', text: '드디어 왔네.', aside: '이야기는 다음 장면으로 이어집니다.', look: 'bossDoor' },
+      { speaker: '기니', text: '드디어 왔네.', aside: '사장실 앞', look: 'bossDoor' },
       { speaker: '기니', text: '안에 뭐가 있는지 확인해보자.', look: 'bossDoor' },
     ],
   },
