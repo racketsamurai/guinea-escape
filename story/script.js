@@ -52,14 +52,14 @@ export const storySteps = [
     // 먹이 게임 직후의 탑뷰 복도(games/hall). 들어오면 먹이 게임 게이지가 포만도로 옮겨 가는 연출 → 끝의 문을 Space로 엽니다.
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
     satietyRush: true, // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출
-    opening: [me('배가 든든하니까 힘이 난다!'), { speaker: '안내', text: '방향키나 W·A·S·D로 움직이고, 복도 끝 문 앞에서 Space를 눌러 여세요.' }],
-    door: [me('이 문 너머가 회사 사무실이야.'), me('조심해서 들어가 보자.')],
+    opening: [me('후… 이제 좀 낫다.'), { speaker: '안내', text: '방향키나 W·A·S·D로 움직이고, 복도 끝 문 앞에서 Space를 눌러 여세요.' }],
+    door: [me('사장실을 찾으려면 이쪽으로 가야겠지.'), me('들어가 보자.')],
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 사무실',
     lines: [
-      { speaker: '기니', text: '…아직 직원들이 남아 있네.', aside: '늦은 밤, 사무실 안은 조용하다.', look: 'corridor' },
-      { speaker: '기니', text: '사장실은 저 안쪽 구석인가 봐. 들키지 않게 가자.', aside: '사무실 안쪽 구석에 불이 켜진 사장실이 보인다.', look: 'corridorSneak' },
+      { speaker: '기니', text: '…아직 사람이 남아 있네.', aside: '늦은 밤, 사무실 안은 조용하다.', look: 'corridor' },
+      { speaker: '기니', text: '저기가 사장실인가 봐. 들키면 안 되겠어.', aside: '사무실 안쪽 구석에 불이 켜진 사장실이 보인다.', look: 'corridorSneak' },
     ],
   },
   {
@@ -77,7 +77,8 @@ export const storySteps = [
   {
     id: 'outro', kind: 'story', chapter: '05', title: '문 너머의 비밀',
     lines: [
-      { speaker: '기니', text: '드디어 도착했어. 이제 내 계약서를 확인할 차례야.', aside: '이야기는 다음 장면으로 이어집니다.', look: 'bossDoor' },
+      { speaker: '기니', text: '드디어 왔네.', aside: '이야기는 다음 장면으로 이어집니다.', look: 'bossDoor' },
+      { speaker: '기니', text: '안에 뭐가 있는지 확인해보자.', look: 'bossDoor' },
     ],
   },
 ];
