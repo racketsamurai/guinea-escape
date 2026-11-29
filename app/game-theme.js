@@ -31,7 +31,7 @@ export const COLORS = {
 // 공통 UI 자리와 모양. 모든 화면이 같은 자리를 씁니다.
 export const UI = {
   topBand: 72,                                          // 위쪽 72px = 상단 표시 자리
-  hud: { x:24, y:12, w:816, h:48 },                     // 할 일·ENERGY·남은 시간
+  hud: { x:24, y:9, w:300, h:60, row:27, gap:6 },      // 왼쪽 위 게이지 줄: 진행도·포만도(+시간 제한 장면은 남은 시간 한 줄 더). app/gauge.js
   system: { x:852, y:12, w:84, h:48 },                  // 처음으로
   talk: { x:24, y:396, w:912, h:120, pad:20, name:{ x:42, y:378, h:30 } }, // 대화창(이동·대사 화면 공통)
   popup: { w:480, pad:24 },                             // 안내·결과 팝업(가운데)
@@ -43,7 +43,7 @@ export const UI = {
 export const ART = {
   background: { w:960, h:540 },                         // 홈·이동·미니게임 배경(픽셀, 1배)
   sprite: 48,                                           // 이동 화면 캐릭터(기니·직원)
-  portrait: { x:36, y:60, w:360, h:360 },               // 대사 화면 일러스트 캐릭터 자리
+  portrait: { x:48, y:120, w:300, h:300 },               // 대사 화면 일러스트 캐릭터 자리
   illustScale: 2,                                       // 일러스트는 2배(1920×1080 기준)로 그림
   homeTitle: { x:576, y:252, w:336, h:240 },            // 홈 제목·시작 버튼 자리
 };

@@ -19,16 +19,16 @@ npm run dev
 
 - 대사: 대화창을 누르거나 Enter·Space. 기니 방에서는 물건 가까이 `!`가 뜨면 Space(또는 Enter·E, 터치는 말하기).
 - 먹이 커맨드: 방향키/WASD, 또는 화면 아래 방향 버튼. 음식당 약 1.8초, 전체 60초. [전체 규칙](../games/seed/README.md).
-- 길찾기: 방향키/W·A·S·D, 또는 이동 버튼. 오른쪽으로 간 뒤 오른쪽 위 사장실로 이동.
+- 길찾기: 방향키/W·A·S·D, 또는 이동 버튼. 가구 사이 통로로 경비원 손전등을 피해 오른쪽 위 사장실 문 앞(금색 테두리)까지 이동.
 - 실패: 재도전하면 시간·점수·위치가 초기화된다.
-- 바로 보기: 기니 방 **http://127.0.0.1:4180/?game=room**, 먹이 **http://127.0.0.1:4180/?game=seed**, 길찾기 **http://127.0.0.1:4180/?game=maze**. 별도 장면 이동 버튼은 제거했다.
+- 바로 보기: 기니 방 **http://127.0.0.1:4180/?game=room**, 먹이 **http://127.0.0.1:4180/?game=seed**, 숙소 복도 **http://127.0.0.1:4180/?game=hall**, 길찾기 **http://127.0.0.1:4180/?game=maze**. 별도 장면 이동 버튼은 제거했다.
 - 처음으로: 현재 게임을 정리하고 첫 화면으로 돌아간다.
 
 ## 수정할 위치
 
 | 담당 | 파일 |
 |---|---|
-| 윤정 | `story/script.js` — 대사·화자·순서, 기니 방 대사(`{ closeup: true, lines }`이면 확대 일러스트로 표시). 장면 id `room`, `seed`, `maze` 유지 |
+| 윤정 | `story/script.js` — 대사·화자·순서, 기니 방 대사(`{ closeup: true, lines }`이면 확대 일러스트로 표시). 장면 id `room`, `seed`, `hall`, `maze` 유지 |
 | 현서 | `assets/`의 이미지와 `assets/manifest.js`의 경로. 규격은 [화면 디자인 규칙](../docs/design/화면_디자인_규칙.md) |
 | 대환 | `games/seed/game.js`, 기니 방 `games/room/game.js`, 공통 화면·연결은 `app/`(UI 모양은 `app/ui.css`, 값은 `app/game-theme.js`) |
 | 다희 | `games/maze/game.js` |

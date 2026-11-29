@@ -1,92 +1,155 @@
-import { drawGuinea } from '../../app/draw.js';
+import { drawGuinea, drawBang } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
+import { lookAt } from '../../story/looks.js';
+import { sound } from '../../app/sound.js';
 
-// 기니 방: 조감도로 돌아다니다 물건 앞에서 Space(말하기)를 누르면 대사가 나옵니다.
-// 대사 문구는 story/script.js의 room 단계에서 고칩니다. 그림은 코드로 그린 임시 그림입니다.
-// 코드 좌표 640×360(화면 960×540), 위쪽 48(화면 72)px는 공통 상단 표시 자리. 기니는 코드 32 = 화면 48. 규칙: docs/design/화면_디자인_규칙.md
+const SPOT_SOUND = { phone: 'phone-open', bowl: 'bowl-empty', door: 'door-open' }; // 살펴보기 소리 뒤에 이어서
+
+// 기니 방: 현재 목표를 하나씩 따라 거울 → 휴대폰 → 밥그릇 → 문 순서로 확인합니다.
+// 코드 좌표 640×360(화면 960×540), 위쪽 48(화면 72)px는 공통 HUD 자리입니다.
+// 배경 그림 assets/room/bg-room-pixel.png는 tools/build-room-bg.mjs로 만듭니다(가구 위치 = 화면 좌표 ÷ 1.5).
+// 방: x 64~576, 벽 67~168, 바닥 170~338. 왼쪽 위 창문, 선반·침대·협탁, 벽에 붙은 거울·포스터, 오른쪽 벽의 문.
 export const ROOM = {
-  wall: { x: 16, y: 48, w: 608, h: 56 },
-  floor: { x: 16, y: 104, w: 608, h: 240 },
-  walk: { x: 32, y: 116, w: 576, h: 220 },   // 기니 발 상자가 움직일 수 있는 범위
-  start: { x: 320, y: 214 },
-  reach: 40,                                  // 이 거리 안이면 상호작용
+  walk: { x: 74, y: 174, w: 492, h: 164 },
+  start: { x: 240, y: 214 },
+  reach: 42,
   solids: [
-    { x: 40, y: 220, w: 96, h: 110 },   // 침대
-    { x: 448, y: 294, w: 32, h: 18 },   // 밥그릇
+    { x: 146, y: 146, w: 70, h: 122 }, // 침대
+    { x: 226, y: 150, w: 36, h: 36 },  // 협탁
   ],
+  // mark = 느낌표 아래끝(물건 바로 위)
   spots: {
-    mirror: { x: 136, y: 128, mark: { x: 136, y: 50 } },
-    phone: { x: 166, y: 262, mark: { x: 102, y: 224 } },
-    bowl: { x: 464, y: 280, mark: { x: 464, y: 276 } },
-    door: { x: 544, y: 128, mark: { x: 544, y: 50 } },
+    mirror: { x: 356, y: 194, mark: { x: 356, y: 78 } },
+    phone:  { x: 114, y: 268, mark: { x: 114, y: 252 } },
+    bowl:   { x: 416, y: 290, mark: { x: 416, y: 274 } },
+    door:   { x: 511, y: 194, mark: { x: 511, y: 76 } },
   },
+  // 거울 유리(아치): 기니가 거울 앞 range 안에 오면 유리 안에 기니가 비칩니다.
+  mirror: { left: 341.33, right: 370, bottom: 159.33, arch: { x: 355.67, y: 101.67, r: 14.33 }, base: 172, range: { dx: 30, dy: 62 } },
 };
 
-export function createRoomScene({ p, onFinish, report, step }) {
+// 픽셀 느낌표(1칸 = 코드 2px = 화면 3px). K 외곽선, Y 노랑, W 밝은 곳, O 그늘
+const MIRRORED = { up: 'down', down: 'up', left: 'left', right: 'right' };
+
+export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
   const R = ROOM, data = step ?? {};
-  const spotLines = data.spots ?? {}, required = data.required ?? ['phone', 'bowl'];
-  let x, y, direction, seen, talk, near, clock, done, disposed;
-  // 대사 묶음: 배열이면 이동 화면 대화창, { closeup: true, lines }이면 확대 일러스트 대사(대사 화면과 같은 연출)
+  const spotLines = data.spots ?? {};
+  const sequence = data.sequence ?? data.required ?? ['mirror', 'phone', 'bowl'];
+  const objectives = data.objectives ?? {};
+  let x, y, direction, seen, talk, near, done, disposed, clock = 0, announced = null;
+
   const say = (group, then) => {
     const lines = Array.isArray(group) ? group : group?.lines;
-    talk = lines?.length ? { lines, i: 0, then, mode: group?.closeup ? 'closeup' : 'talk' } : null; if (!talk) then?.();
+    talk = lines?.length
+      ? { lines, i: 0, then, mode: group?.closeup ? 'closeup' : 'talk', look: group?.look }
+      : null;
+    if (!talk) then?.();
   };
+
+  const currentTarget = () => sequence.find((id) => !seen.has(id)) ?? 'door';
+
   const blocked = (nx, ny) => {
-    const box = { x: nx - 13, y: ny - 2, w: 26, h: 12 }, w = R.walk; // 그림 몸통 아래쪽(발) 기준(기니 32 = 화면 48)
+    const box = { x: nx - 13, y: ny - 2, w: 26, h: 12 }, w = R.walk;
     if (box.x < w.x || box.y < w.y || box.x + box.w > w.x + w.w || box.y + box.h > w.y + w.h) return true;
     return R.solids.some((s) => box.x < s.x + s.w && box.x + box.w > s.x && box.y < s.y + s.h && box.y + box.h > s.y);
   };
+
   const nearest = () => {
-    let best = null, bestD = R.reach;
-    for (const [id, s] of Object.entries(R.spots)) { const d = Math.hypot(s.x - x, s.y - y); if (d < bestD) { best = id; bestD = d; } }
-    return best;
+    const id = currentTarget();
+    const spot = R.spots[id];
+    return Math.hypot(spot.x - x, spot.y - y) < R.reach ? id : null;
   };
+
   function interact(id) {
+    if (id !== currentTarget()) return;
+    sound.play('interact');
+    if (SPOT_SOUND[id]) sound.play(SPOT_SOUND[id], { delay: .12 });
     if (id === 'door') {
-      if (!required.every((r) => seen.has(r))) return say(spotLines.doorLocked);
-      return say(spotLines.door, () => { done = true; onFinish({ success: true, score: 0, reason: '' }); });
+      return say(spotLines.door, () => {
+        done = true;
+        onFinish({ success: true, score: sequence.length, reason: '' });
+      });
     }
     say(spotLines[id], () => seen.add(id));
   }
+
   function publish() {
-    const left = required.filter((r) => !seen.has(r)).length;
+    const target = currentTarget();
     const line = talk?.lines[talk.i];
-    report({ label: '할 일', value: left ? `방 둘러보기 ${required.length - left} / ${required.length}` : '문으로 나가기',
-      seconds: 0, progress: (required.length - left) / required.length,
-      talk: line ? { speaker: line.speaker, text: line.text, aside: line.aside, index: talk.i, total: talk.lines.length, mode: talk.mode } : null });
+    const complete = sequence.filter((id) => seen.has(id)).length;
+    const fallback = {
+      mirror: '거울을 확인해보자',
+      phone: '휴대폰을 확인해보자',
+      bowl: '방을 조금 더 살펴보자',
+      door: '문으로 나가자',
+    };
+    report({
+      label: '할 일',
+      value: objectives[target] ?? fallback[target] ?? '방을 둘러보자',
+      seconds: 0,
+      progress: complete / sequence.length,
+      talk: line ? {
+        speaker: line.speaker,
+        text: line.text,
+        aside: line.aside,
+        index: talk.i,
+        total: talk.lines.length,
+        mode: talk.mode,
+        look: lookAt(talk.lines, talk.i, talk.look),
+      } : null,
+    });
   }
-  function drawRoom() {
-    const r = (a, b, w, h, c) => { p.fill(c); p.rect(a, b, w, h); };
+
+  function rect(a, b, w, h, c) { p.fill(c); p.rect(a, b, w, h); }
+
+  // 배경 그림을 못 불러왔을 때의 임시 그림(같은 배치를 네모로)
+  function drawFallbackBackground() {
     p.background(COLORS.void); p.noStroke();
-    const { wall, floor } = R;
-    r(wall.x, wall.y, wall.w, wall.h, '#4a3f5c');
-    for (let xx = wall.x; xx < wall.x + wall.w; xx += 24) r(xx, wall.y, 2, wall.h, '#55496a');
-    r(wall.x, wall.y + wall.h - 4, wall.w, 4, '#2b2236');
-    r(floor.x, floor.y, floor.w, floor.h, '#8a6a4f');
-    for (let yy = floor.y + 16; yy < floor.y + floor.h; yy += 16) r(floor.x, yy, floor.w, 1, '#7a5c44');
-    r(240, 180, 160, 96, '#c96a7b'); r(244, 184, 152, 88, '#a2465a');
-    // 거울과 슈퍼스타 포스터(벽)
-    r(116, 56, 40, 44, '#c9a96e'); r(120, 60, 32, 36, '#9fc3d6'); r(124, 64, 6, 12, '#d8edf5');
-    r(168, 58, 44, 38, '#e8bc6c'); r(171, 61, 38, 32, '#5a3f6e');
-    drawGuinea(p, 190, 79, 'down', 26);
-    // 문(벽)
-    r(520, 52, 48, 52, '#6b4a33'); r(524, 56, 40, 48, '#86603f'); r(556, 78, 4, 4, '#e8bc6c');
-    // 침대와 휴대폰
-    r(40, 220, 96, 110, '#3e4a73'); r(46, 226, 84, 26, '#e9e2d0'); r(40, 262, 96, 68, '#7f93c7'); r(40, 262, 96, 4, '#a3b3dc');
-    r(96, 244, 12, 18, '#1c2230'); r(98, 246, 8, 12, '#7fd0e6');
-    // 빈 밥그릇
-    r(448, 296, 32, 14, '#c0c7cf'); r(452, 296, 24, 4, '#6b7480'); r(450, 308, 28, 2, '#8d959e');
+    rect(64, 52, 512, 302, '#7c5438');                                     // 방 틀
+    rect(73, 67, 494, 64, '#e8bc6c'); rect(73, 130, 494, 38, '#738878');   // 벽·징두리
+    rect(73, 170, 494, 168, '#ac794c');                                    // 바닥
+    for (let yy = 182; yy < 338; yy += 12) rect(73, yy, 494, 1, '#94643f');
+    rect(84, 76, 56, 54, '#9fc3d6');                                       // 창문
+    rect(176, 80, 70, 40, '#94643f');                                      // 선반
+    rect(146, 146, 70, 122, '#c48043'); rect(150, 150, 62, 24, '#fff0cc'); rect(150, 176, 62, 88, '#738878'); // 침대
+    rect(226, 126, 36, 60, '#94643f');                                     // 협탁
+    rect(336, 80, 38, 92, '#c48043'); rect(341, 88, 29, 71, '#91adab');   // 거울
+    rect(390, 84, 42, 60, '#2e482d');                                      // 포스터
+    rect(484, 80, 54, 90, '#c48043'); rect(530, 126, 3, 3, '#e8bc6c');    // 문
+    rect(109, 256, 11, 21, '#17161b'); rect(111, 258, 7, 16, '#7fd0e6');  // 휴대폰
+    rect(398, 277, 36, 20, '#738878'); rect(401, 278, 30, 8, '#fff0cc');  // 밥그릇
   }
-  function drawMark(id) {
-    const m = R.spots[id].mark, bx = m.x - 7, by = m.y - 2;
-    p.noStroke(); p.fill(COLORS.outline); p.rect(bx - 1, by - 1, 16, 16);
-    p.fill(COLORS.paper); p.rect(bx, by, 14, 14);
-    p.fill(COLORS.ink); p.textAlign(p.CENTER, p.CENTER); p.textSize(TEXT.body); p.text('!', m.x, by + 7);
+
+  // 거울 앞(range 안)에 서면 유리 아치 안쪽에만 기니를 그립니다. 거울 쪽을 보면 얼굴이 비칩니다.
+  function drawReflection() {
+    const M = R.mirror, cx = M.arch.x, d = y - M.base;
+    if (Math.abs(x - cx) > M.range.dx || d > M.range.dy) return;
+    const ctx = p.drawingContext;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, M.arch.y, M.arch.r, Math.PI, 0);
+    ctx.lineTo(M.right, M.bottom); ctx.lineTo(M.left, M.bottom); ctx.closePath();
+    ctx.clip();
+    p.push();
+    p.tint(255, 215);
+    drawGuinea(p, cx + (x - cx) * 0.9, M.bottom - 16 - d * 0.45, MIRRORED[direction]);
+    p.pop();
+    p.noStroke(); p.fill(145, 173, 171, 55); p.rect(M.left, M.arch.y - M.arch.r, M.right - M.left, M.bottom - M.arch.y + M.arch.r);
+    ctx.restore();
   }
+
+  // 지금 확인할 물건 위에 통통 튀는 픽셀 느낌표
+  function drawMarker(id) {
+    const m = R.spots[id].mark;
+    drawBang(p, m.x, m.y, clock);
+  }
+
   return {
     start() {
-      ({ x, y } = R.start); direction = 'down'; seen = new Set(); near = null; clock = 0; done = false; disposed = false;
-      say(data.opening, () => say(data.guide)); publish(); // 확대 대사로 깨어남 → 조작 안내 → 자유 이동
+      ({ x, y } = R.start);
+      direction = 'up'; seen = new Set(); near = null; done = false; disposed = false;
+      say(data.opening, () => say(data.guide));
+      publish();
     },
     update(dt, input) {
       if (disposed || done) return;
@@ -95,7 +158,10 @@ export function createRoomScene({ p, onFinish, report, step }) {
         if (command !== 'act') continue;
         if (talk) {
           talk.i++;
-          if (talk.i >= talk.lines.length) { const then = talk.then; talk = null; then?.(); if (done) return; }
+          if (talk.i >= talk.lines.length) {
+            const then = talk.then; talk = null; then?.();
+            if (done) return;
+          }
         } else if (near) interact(near);
       }
       if (!talk) {
@@ -107,12 +173,16 @@ export function createRoomScene({ p, onFinish, report, step }) {
         if (input.y) direction = input.y < 0 ? 'up' : 'down';
       }
       near = talk ? null : nearest();
+      if (near && near !== announced) sound.play('target-near'); // 느낌표 물건 앞에 도착
+      if (!talk) announced = near;
       publish();
     },
     draw() {
-      drawRoom();
+      if (assets.room) p.image(assets.room, 0, 0, 640, 360);
+      else drawFallbackBackground();
+      drawReflection();
       drawGuinea(p, x, y, direction);
-      if (near) drawMark(near);
+      if (!talk && !done) drawMarker(currentTarget());
     },
     dispose() { disposed = true; talk = null; },
   };

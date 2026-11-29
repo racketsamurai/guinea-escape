@@ -1,8 +1,13 @@
+import { SATIETY, clampSatiety, satietyBefore } from './satiety.js';
+
 /** Shared lifecycle. Games report a result; only this controller changes scenes.
- *  kind: story(대사) | game(안내 → 게임 → 결과) | explore(조감도 이동 장면: 안내·결과 없이 바로 시작하고 끝나면 다음 장면) */
+ *  kind: story(대사) | game(안내 → 게임 → 결과) | explore(조감도 이동 장면: 안내·결과 없이 바로 시작하고 끝나면 다음 장면)
+ *  step.successPopup: false → 게임 성공 시 결과 팝업 없이 바로 다음 장면(실패 팝업은 그대로)
+ *  step.satietyOnSuccess: 숫자 → 성공하면 포만도(state.satiety, app/satiety.js)가 그 값이 됨 */
 export function createFlow({ steps, createGame, clearInput = () => {}, onChange = () => {} }) {
   if (!steps?.length) throw new Error('At least one story/game step is required.');
-  let state = { screen: 'home', index: 0, lineIndex: 0, result: null, results: {} };
+  const fresh = () => ({ screen: 'home', index: 0, lineIndex: 0, result: null, results: {}, satiety: SATIETY.start, satietyFrom: SATIETY.start });
+  let state = fresh();
   let active = null;
   let generation = 0;
 
@@ -37,13 +42,15 @@ export function createFlow({ steps, createGame, clearInput = () => {}, onChange 
       if (token !== generation || state.screen !== 'game') return;
       if (typeof result?.success !== 'boolean') throw new Error('Game result needs success: true or false.');
       state.result = { success: result.success, score: Number(result.score) || 0, reason: result.reason ?? '' };
+      const step = steps[state.index];
       if (result.success) state.results[stepId] = { ...state.result };
-      if (result.success && steps[state.index].kind === 'explore') { enter(state.index + 1); return; } // 결과 팝업 없이 다음 장면
+      if (result.success && step.satietyOnSuccess != null) { state.satietyFrom = state.satiety; state.satiety = clampSatiety(step.satietyOnSuccess); }
+      if (result.success && (step.kind === 'explore' || step.successPopup === false)) { enter(state.index + 1); return; } // 결과 팝업 없이 다음 장면
       dispose();
       state.screen = 'result';
       notify();
     };
-    active = createGame(stepId, finish);
+    active = createGame(stepId, finish, { satiety: state.satiety, satietyFrom: state.satietyFrom });
     for (const name of ['start', 'update', 'draw', 'dispose']) {
       if (typeof active?.[name] !== 'function') throw new Error(`${stepId} needs ${name}().`);
     }
@@ -52,8 +59,8 @@ export function createFlow({ steps, createGame, clearInput = () => {}, onChange 
   }
   return {
     getState: snapshot,
-    start() { state.results = {}; enter(0); },
-    home() { dispose(); state = { screen: 'home', index: 0, lineIndex: 0, result: null, results: {} }; notify(); },
+    start() { state.results = {}; state.satiety = state.satietyFrom = SATIETY.start; enter(0); },
+    home() { dispose(); state = fresh(); notify(); },
     next() {
       if (state.screen === 'story') {
         const lines = steps[state.index].lines ?? [];
@@ -63,10 +70,11 @@ export function createFlow({ steps, createGame, clearInput = () => {}, onChange 
     },
     play,
     retry() { if (state.screen === 'result') { state.screen = 'brief'; play(); } },
-    jump(id) {
-      const index = steps.findIndex((step) => step.id === id);
+    jump(id) { // 'ending' = 베타 끝 화면(테스트용 장면 이동)
+      const index = id === 'ending' ? steps.length : steps.findIndex((step) => step.id === id);
       if (index < 0) return;
       state.results = {};
+      Object.assign(state, satietyBefore(steps, index)); // 중간 장면부터 볼 때도 그 앞까지의 포만도로 맞춤
       enter(index);
     },
     update(dt, input) { if (state.screen === 'game') active?.update(dt, input); },

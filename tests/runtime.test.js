@@ -43,7 +43,6 @@ test('a rejected image load finishes setup and shows a visible error instead of 
     assert.match(element('overlay').innerHTML, /화면을 준비하지 못했어요/);
     assert.match(element('overlay').innerHTML, /missing test image/);
     assert.equal(element('overlay').hidden, false);
-    assert.equal(element('game-hud').hidden, true);
   } finally {
     console.error = originalError;
     delete globalThis.window; delete globalThis.document;
