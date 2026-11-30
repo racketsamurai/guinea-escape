@@ -49,10 +49,10 @@ export const LOOKS = {
   corridorSneak: look(BG.officeEntry, FACE.suspicious),
   bossDoor: look(BG.bossDoor, FACE.neutral),
   // 00 프롤로그(픽셀)
-  snsAd: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.ad }),
-  snsFan: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.fan }),
-  snsVariety: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.variety }),
-  snsAward: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.award }),
+  snsAd: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.ad, likes: '9,842' }),
+  snsFan: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.fan, likes: '2.3만' }),
+  snsVariety: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.variety, likes: '5.1만' }),
+  snsAward: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.award, likes: '12.8만' }),
   scroll: look(BG.bedroom, null, [PROP.humanPhone]),
   asleep: look(BG.bedroom, null, [PROP.humanAsleep]),
 };

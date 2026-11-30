@@ -27,7 +27,8 @@ let preview = null, previewKey = null; // 안내 팝업 뒤에 그릴 UI 없는 
 const factories = { room: createRoomScene, seed: createSeedGame, hall: createHallScene, maze: createMazeGame };
 const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 공통 버튼(app/ui.css .btn). 주 버튼은 Enter·Space로도 눌립니다.
-const button = (action, label, sub = false) => `<button type="button" class="btn${sub ? ' sub' : ''}" data-action="${action}"${sub ? '' : ' data-primary'}>${label}<span aria-hidden="true">${sub ? '' : '▶'}</span></button>`;
+// alt = 주 버튼과 같은 모양·다른 색(보조 동작), mark: false = ▶ 없이 글자만 가운데
+const button = (action, label, sub = false, { alt = false, mark = !sub } = {}) => `<button type="button" class="btn${sub ? ' sub' : ''}${alt ? ' alt' : ''}${mark ? '' : ' plain'}" data-action="${action}"${sub || alt ? '' : ' data-primary'}>${label}${mark ? '<span aria-hidden="true">▶</span>' : ''}</button>`;
 // 공통 대화창 내용(이동 장면의 대화와 대사 화면이 같은 모양)
 const displaySpeaker = (speaker) => (speaker === '기니' || speaker === '나' ? playerName : speaker);
 const talkInner = ({ speaker, text, aside, index, total }) => `<span class="name-tag">${safe(displaySpeaker(speaker))}</span>${aside ? `<span class="aside">${safe(aside)}</span>` : ''}<p class="line">${safe(text)}</p><span class="next">${index+1} / ${total} · Space ▼</span>`;
@@ -46,23 +47,74 @@ const unit = (x, y, w, h) => `--x:${x};--y:${y};--w:${w};--h:${h}`;
 function phoneScreen(phone) {
   if (phone.kind === 'bank') return `<p class="app-name">기니 뱅크</p><p class="label">잔액</p><p class="money">${safe(phone.balance)}</p><p class="label">최근 정산</p><p class="money small">+${safe(phone.recent)}</p>`;
   if (phone.kind === 'message') return `<p class="app-name">메시지</p><p class="from">${safe(phone.from)}</p><p class="bubble">${safe(phone.text)}</p>`;
-  return `<p class="app-name">기니 ★ 공식</p><img class="post" alt="" src="${phone.image}"><p class="likes">♥ 1.2만</p>`;
+  return `<p class="app-name">기니 ★ 공식</p><img class="post" alt="" src="${phone.image}"><p class="likes">♥ ${safe(phone.likes ?? '1.2만')}</p>`;
 }
-let shownScene = null;
+// 일러스트 층(#closeup)은 그림을 다 풀어 놓은(decode) 뒤에 한 번에 바꿉니다. 바로 바꾸면 큰 그림이 풀리는 동안
+// 2~3프레임 뒤의 방 화면이 비쳐 화면이 떨려 보였습니다. 켜고 끌 때는 .shown(ui: style.css)으로 0.2초 겹쳐 바뀝니다.
+let shownScene = null, sceneTicket = 0;
+const storyPictures = []; // 미리 받아 둔 대사 그림(setup에서 채움)
 function showScene(look, closeup) {
   const scene = closeup ? look ?? LOOKS.plain : null, phone = look?.phone ?? null;
   if (shownScene && shownScene.scene === scene && shownScene.phone === phone) return;
   shownScene = { scene, phone };
-  const box = $('closeup');
-  box.hidden = !scene && !phone;
-  box.classList.toggle('pixel', !!scene?.pixel);
-  $('stage').toggleAttribute('data-phone', !!phone);
-  box.innerHTML = [
+  const box = $('closeup'), ticket = ++sceneTicket, on = !!(scene || phone);
+  const html = on ? [
     scene?.bg && `<img class="cu-bg" alt="" src="${scene.bg}">`,
     ...(scene?.props ?? []).map(([src, x, y, w, h, kind]) => `<img class="cu-prop${kind === 'pixel' ? ' pixel' : ''}" alt="" src="${src}" style="${unit(x, y, w, h)}">`),
     scene?.portrait && `<img class="cu-portrait" alt="" src="${scene.portrait}">`,
     phone && `<div class="phone"><div class="phone-screen ${phone.kind}">${phoneScreen(phone)}</div><img class="phone-frame" alt="" src="${PHONE_FRAME}"></div>`,
-  ].filter(Boolean).join('');
+  ].filter(Boolean).join('') : '';
+  const reveal = () => {
+    box.hidden = false;
+    box.classList?.toggle('pixel', !!scene?.pixel);
+    $('stage').toggleAttribute?.('data-phone', !!phone);
+    box.classList?.toggle('shown', on);
+  };
+  if (!on) { reveal(); return; } // 끌 때는 그림을 남겨 둔 채 흐려지게
+  const holder = document.createElement?.('div');
+  if (!holder) { box.innerHTML = html; reveal(); return; }
+  holder.innerHTML = html;
+  const decoding = [...holder.querySelectorAll('img')].map((img) => img.decode?.().catch(() => {}));
+  Promise.all(decoding).then(() => {
+    if (ticket !== sceneTicket) return; // 그 사이 다른 장면으로 바뀌었으면 버림
+    box.replaceChildren(...holder.childNodes);
+    reveal();
+  });
+}
+// 장소(장면)가 바뀔 때의 검은 화면(#fade, style.css). 대사만 넘길 때는 안 함. 단위 초.
+// 대사나 결과 화면에서 다음 장면으로 넘어갈 때는 먼저 어두워지고(out) 잠깐 머문 뒤(hold) 새 장면이 밝아집니다(in).
+// 게임이 끝나 저절로 넘어갈 때는 바로 검은 화면에서 밝아지기만 합니다. 키 = 들어갈 장면 id(story/script.js).
+const FADE = {
+  normal: { out: .25, hold: 0, in: .35 },
+  room: { out: .8, hold: .4, in: .9 },   // 침대에서 잠든 뒤 → 기니의 방에서 깨어남
+};
+let fadeKey = null, fadeIn = FADE.normal.in, leaving = false;
+function fadeOnSceneChange(key) {
+  if (key === fadeKey) return;
+  const first = fadeKey === null; fadeKey = key;
+  const veil = $('fade');
+  if (first || !veil?.classList) return;
+  veil.style.setProperty('--fade-in', `${fadeIn}s`); fadeIn = FADE.normal.in;
+  if (!veil.classList.contains('cover')) { veil.style.setProperty('--fade-out', '0s'); veil.classList.remove('play'); veil.classList.add('cover'); } // 게임이 끝나 넘어올 때는 바로 검게
+  // 새 장면의 첫 화면이 다 그려진 뒤에 밝아지기 시작(첫 화면 준비에 0.1~0.2초 걸리는 장면이 있어 그동안은 검은 화면으로 가림)
+  const reveal = () => { veil.classList.remove('cover', 'play'); void veil.offsetWidth; veil.classList.add('play'); };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(reveal)); else reveal();
+}
+// 다음 줄이 없는 대사 화면 또는 성공 결과 화면에서 '다음'을 누르면 장면을 떠납니다.
+const leavesStep = () => (state?.screen === 'story' && state.lineIndex + 1 >= (state.step?.lines?.length ?? 0)) || (state?.screen === 'result' && state.result?.success);
+function leaveWithFade() {
+  const veil = $('fade'), nextId = storySteps[state.index + 1]?.id, fade = FADE[nextId] ?? FADE.normal;
+  if (!veil?.classList || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { flow.next(); return; }
+  if (leaving) return;
+  leaving = true;
+  const from = `${state.screen}:${state.index}`;
+  veil.style.setProperty('--fade-out', `${fade.out}s`);
+  veil.classList.remove('play'); veil.classList.add('cover');
+  setTimeout(() => {
+    leaving = false;
+    if (`${state?.screen}:${state?.index}` !== from) { veil.classList.remove('cover'); return; } // 그 사이 처음으로 등을 눌렀으면 취소
+    fadeIn = fade.in; flow.next();
+  }, (fade.out + fade.hold) * 1000);
 }
 // 이동 장면의 대화창. mode가 'closeup'이면 확대 일러스트를 깔고 같은 대화창을 띄웁니다.
 function showTalk(talk) {
@@ -92,6 +144,7 @@ function render(next) {
   const step = state.step;
   $('stage').dataset.screen = state.screen;
   $('stage').dataset.step = step?.id ?? 'ending';
+  fadeOnSceneChange(state.screen === 'home' ? 'home' : step?.id ?? 'ending');
   $('home-button').hidden = state.screen === 'home';
   if ($('dev-jump')) $('dev-jump').value = state.screen === 'home' ? 'home' : step?.id ?? 'ending';
   $('food-status').hidden = state.screen !== 'game' || step?.id !== 'seed';
@@ -139,6 +192,12 @@ function briefCard(step) {
       <div class="brief-start">${button('play','시작하기')}<span class="press">Space · Enter</span></div>
     </div></section>`;
 }
+// 결과 표시 ✓ ×. 갈무리 글꼴에 ✓가 없고 글자는 칸 가운데에 딱 맞지 않아서 픽셀 그림으로 그립니다(X = 칠한 칸).
+const pixelMark = (rows) => `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" style="width:calc(var(--u)*${rows[0].length * 2});height:calc(var(--u)*${rows.length * 2})">${rows.flatMap((row, y) => [...row].map((c, x) => (c === 'X' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : ''))).join('')}</svg>`;
+const MARK = {
+  win: pixelMark(['......XX', '.....XXX', 'XX..XXX.', 'XXXXXX..', '.XXXX...', '..XX....']),
+  lose: pixelMark(['XX....XX', '.XX..XX.', '..XXXX..', '...XX...', '..XXXX..', '.XX..XX.', 'XX....XX']),
+};
 // 결과 팝업도 안내 카드와 같은 모양: 리본(성공 초록·실패 빨강) → 결과 한 줄 → 기록·팁 칩 → 버튼
 function resultCard(step, result) {
   const success = result.success, r = step.brief?.result ?? {};
@@ -149,9 +208,9 @@ function resultCard(step, result) {
   return `<div class="dim-back light"></div><section class="brief-card result-card ${success ? 'win' : 'lose'}" aria-labelledby="result-title">
     <header class="brief-ribbon"><span class="chapter">CHAPTER ${safe(step.chapter)} · ${safe(step.title)}</span><h1 id="result-title">${success ? '잘했어요, 기니!' : '한 번 더 해볼까요?'}</h1></header>
     <div class="brief-body">
-      <p class="brief-goal"><span class="bang" aria-hidden="true">${success ? '✓' : '×'}</span>${safe(result.reason)}</p>
+      <p class="brief-goal"><span class="bang" aria-hidden="true">${success ? MARK.win : MARK.lose}</span>${safe(result.reason)}</p>
       ${rules ? `<ul class="brief-rules">${rules}</ul>` : ''}
-      <div class="brief-start">${success ? button('next','이야기 이어가기') : button('retry','다시 도전하기')}${success ? button('retry','다시 해보기', true) : button('home','처음으로', true)}</div>
+      <div class="brief-start">${success ? button('next','이야기 이어가기', false, { mark: false }) + button('retry','다시 해보기', false, { alt: true, mark: false }) : button('retry','다시 도전하기', false, { mark: false })}</div>
     </div></section>`;
 }
 // 안내 화면이면 그 게임을 하나 만들어 UI 없는 장면만 그립니다(update 없이 시작 상태 그대로).
@@ -193,7 +252,7 @@ async function boot() {
         applyTheme($('stage'));                       // game-theme.js 값 → CSS 변수
         try { await document.fonts?.load?.(`12px ${FONT.family}`); p.textFont(FONT.family); } catch {} // 캔버스 글자도 같은 픽셀 글꼴
         // 현서 그림 불러오기(없는 그림은 각 게임의 임시 그림으로 대신). 대사 일러스트는 미리 받아 둡니다.
-        if (typeof Image === 'function') for (const src of STORY_IMAGES) { const image = new Image(); image.src = src; }
+        if (typeof Image === 'function') for (const src of STORY_IMAGES) { const image = new Image(); image.src = src; storyPictures.push(image); } // 붙잡아 두면 캐시에 남음
         const [backs, food, maze] = await Promise.all([loadArt(p, assetManifest, { required: true }), loadArt(p, foodArt), loadArt(p, mazeArt)]);
         pictures = backs; Object.assign(art.food, food); Object.assign(art.maze, maze);
         flow = createFlow({ steps: storySteps, clearInput, onChange: render,
@@ -254,6 +313,8 @@ function act(action) {
     flow.home();
     return;
   }
+  if (leaving) return; // 화면이 어두워지는 중에는 다른 입력을 받지 않음
+  if (action === 'next' && leavesStep()) { leaveWithFade(); return; }
   if (typeof flow[action] === 'function') flow[action]();
 }
 $('overlay').addEventListener('click', (event) => {
