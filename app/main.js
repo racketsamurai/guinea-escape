@@ -27,7 +27,11 @@ let preview = null, previewKey = null; // 안내 팝업 뒤에 그릴 UI 없는 
 const factories = { room: createRoomScene, seed: createSeedGame, hall: createHallScene, maze: createMazeGame };
 const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 공통 버튼(app/ui.css .btn). 주 버튼은 Enter·Space로도 눌립니다.
-const button = (action, label, sub = false) => `<button type="button" class="btn${sub ? ' sub' : ''}" data-action="${action}"${sub ? '' : ' data-primary'}>${label}<span aria-hidden="true">${sub ? '' : '▶'}</span></button>`;
+// alt = 주 버튼과 같은 모양·다른 색(보조 동작), icon = ▶ 대신 넣을 아이콘
+const button = (action, label, sub = false, { alt = false, icon = null } = {}) => `<button type="button" class="btn${sub ? ' sub' : ''}${alt ? ' alt' : ''}" data-action="${action}"${sub || alt ? '' : ' data-primary'}>${label}<span aria-hidden="true">${icon ?? (sub ? '' : '▶')}</span></button>`;
+// 다시 하기 ↻ 아이콘. 갈무리 글꼴에 ↻ 글자가 없어서 10×8 픽셀 그림으로 그립니다.
+const RETRY_PIXELS = ['......X...', '...XXXXX..', '..X...X...', '.X........', '.X......X.', '.X......X.', '..X....X..', '...XXXX...'];
+const RETRY_ICON = `<svg class="px-icon" viewBox="0 0 10 8" shape-rendering="crispEdges">${RETRY_PIXELS.flatMap((row, y) => [...row].map((c, x) => (c === 'X' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : ''))).join('')}</svg>`;
 // 공통 대화창 내용(이동 장면의 대화와 대사 화면이 같은 모양)
 const displaySpeaker = (speaker) => (speaker === '기니' || speaker === '나' ? playerName : speaker);
 const talkInner = ({ speaker, text, aside, index, total }) => `<span class="name-tag">${safe(displaySpeaker(speaker))}</span>${aside ? `<span class="aside">${safe(aside)}</span>` : ''}<p class="line">${safe(text)}</p><span class="next">${index+1} / ${total} · Space ▼</span>`;
@@ -46,7 +50,7 @@ const unit = (x, y, w, h) => `--x:${x};--y:${y};--w:${w};--h:${h}`;
 function phoneScreen(phone) {
   if (phone.kind === 'bank') return `<p class="app-name">기니 뱅크</p><p class="label">잔액</p><p class="money">${safe(phone.balance)}</p><p class="label">최근 정산</p><p class="money small">+${safe(phone.recent)}</p>`;
   if (phone.kind === 'message') return `<p class="app-name">메시지</p><p class="from">${safe(phone.from)}</p><p class="bubble">${safe(phone.text)}</p>`;
-  return `<p class="app-name">기니 ★ 공식</p><img class="post" alt="" src="${phone.image}"><p class="likes">♥ 1.2만</p>`;
+  return `<p class="app-name">기니 ★ 공식</p><img class="post" alt="" src="${phone.image}"><p class="likes">♥ ${safe(phone.likes ?? '1.2만')}</p>`;
 }
 let shownScene = null;
 function showScene(look, closeup) {
@@ -151,7 +155,7 @@ function resultCard(step, result) {
     <div class="brief-body">
       <p class="brief-goal"><span class="bang" aria-hidden="true">${success ? '✓' : '×'}</span>${safe(result.reason)}</p>
       ${rules ? `<ul class="brief-rules">${rules}</ul>` : ''}
-      <div class="brief-start">${success ? button('next','이야기 이어가기') : button('retry','다시 도전하기')}${success ? button('retry','다시 해보기', true) : button('home','처음으로', true)}</div>
+      <div class="brief-start">${success ? button('next','이야기 이어가기') : button('retry','다시 도전하기', false, { icon: RETRY_ICON })}${success ? button('retry','다시 해보기', false, { alt: true, icon: RETRY_ICON }) : button('home','처음으로', true)}</div>
     </div></section>`;
 }
 // 안내 화면이면 그 게임을 하나 만들어 UI 없는 장면만 그립니다(update 없이 시작 상태 그대로).
