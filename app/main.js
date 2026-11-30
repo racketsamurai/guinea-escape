@@ -155,7 +155,7 @@ function resultCard(step, result) {
     <div class="brief-body">
       <p class="brief-goal"><span class="bang" aria-hidden="true">${success ? '✓' : '×'}</span>${safe(result.reason)}</p>
       ${rules ? `<ul class="brief-rules">${rules}</ul>` : ''}
-      <div class="brief-start">${success ? button('next','이야기 이어가기') : button('retry','다시 도전하기', false, { icon: RETRY_ICON })}${success ? button('retry','다시 해보기', false, { alt: true, icon: RETRY_ICON }) : button('home','처음으로', true)}</div>
+      <div class="brief-start">${success ? button('next','이야기 이어가기') : button('retry','다시 도전하기', false, { icon: RETRY_ICON })}${success ? button('retry','다시 해보기', false, { alt: true, icon: RETRY_ICON }) : ''}</div>
     </div></section>`;
 }
 // 안내 화면이면 그 게임을 하나 만들어 UI 없는 장면만 그립니다(update 없이 시작 상태 그대로).
