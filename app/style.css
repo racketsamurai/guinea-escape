@@ -162,4 +162,5 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .result-card.lose .brief-ribbon h1{text-shadow:calc(var(--u)*3) calc(var(--u)*3) 0 #5e2523}
 .result-card.win .brief-goal .bang{background:#9acb73;box-shadow:inset calc(var(--u)*-3) calc(var(--u)*-3) 0 #5f9446,inset calc(var(--u)*3) calc(var(--u)*3) 0 #d6f0bd}
 .result-card.lose .brief-goal .bang{background:#e0736d;color:#fff3e8;box-shadow:inset calc(var(--u)*-3) calc(var(--u)*-3) 0 #a8423d,inset calc(var(--u)*3) calc(var(--u)*3) 0 #f6b3ad}
+.result-card .brief-goal .bang svg{display:block;fill:currentColor} /* ✓ × 픽셀 그림(main.js MARK) */
 .result-card .brief-goal{font-size:calc(var(--u)*var(--t-body))}

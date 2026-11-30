@@ -140,6 +140,12 @@ function briefCard(step) {
       <div class="brief-start">${button('play','시작하기')}<span class="press">Space · Enter</span></div>
     </div></section>`;
 }
+// 결과 표시 ✓ ×. 갈무리 글꼴에 ✓가 없고 글자는 칸 가운데에 딱 맞지 않아서 픽셀 그림으로 그립니다(X = 칠한 칸).
+const pixelMark = (rows) => `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" style="width:calc(var(--u)*${rows[0].length * 2});height:calc(var(--u)*${rows.length * 2})">${rows.flatMap((row, y) => [...row].map((c, x) => (c === 'X' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : ''))).join('')}</svg>`;
+const MARK = {
+  win: pixelMark(['......XX', '.....XXX', 'XX..XXX.', 'XXXXXX..', '.XXXX...', '..XX....']),
+  lose: pixelMark(['XX....XX', '.XX..XX.', '..XXXX..', '...XX...', '..XXXX..', '.XX..XX.', 'XX....XX']),
+};
 // 결과 팝업도 안내 카드와 같은 모양: 리본(성공 초록·실패 빨강) → 결과 한 줄 → 기록·팁 칩 → 버튼
 function resultCard(step, result) {
   const success = result.success, r = step.brief?.result ?? {};
@@ -150,7 +156,7 @@ function resultCard(step, result) {
   return `<div class="dim-back light"></div><section class="brief-card result-card ${success ? 'win' : 'lose'}" aria-labelledby="result-title">
     <header class="brief-ribbon"><span class="chapter">CHAPTER ${safe(step.chapter)} · ${safe(step.title)}</span><h1 id="result-title">${success ? '잘했어요, 기니!' : '한 번 더 해볼까요?'}</h1></header>
     <div class="brief-body">
-      <p class="brief-goal"><span class="bang" aria-hidden="true">${success ? '✓' : '×'}</span>${safe(result.reason)}</p>
+      <p class="brief-goal"><span class="bang" aria-hidden="true">${success ? MARK.win : MARK.lose}</span>${safe(result.reason)}</p>
       ${rules ? `<ul class="brief-rules">${rules}</ul>` : ''}
       <div class="brief-start">${success ? button('next','이야기 이어가기', false, { mark: false }) + button('retry','다시 해보기', false, { alt: true, mark: false }) : button('retry','다시 도전하기', false, { mark: false })}</div>
     </div></section>`;
