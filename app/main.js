@@ -49,21 +49,46 @@ function phoneScreen(phone) {
   if (phone.kind === 'message') return `<p class="app-name">메시지</p><p class="from">${safe(phone.from)}</p><p class="bubble">${safe(phone.text)}</p>`;
   return `<p class="app-name">기니 ★ 공식</p><img class="post" alt="" src="${phone.image}"><p class="likes">♥ ${safe(phone.likes ?? '1.2만')}</p>`;
 }
-let shownScene = null;
+// 일러스트 층(#closeup)은 그림을 다 풀어 놓은(decode) 뒤에 한 번에 바꿉니다. 바로 바꾸면 큰 그림이 풀리는 동안
+// 2~3프레임 뒤의 방 화면이 비쳐 화면이 떨려 보였습니다. 켜고 끌 때는 .shown(ui: style.css)으로 0.2초 겹쳐 바뀝니다.
+let shownScene = null, sceneTicket = 0;
+const storyPictures = []; // 미리 받아 둔 대사 그림(setup에서 채움)
 function showScene(look, closeup) {
   const scene = closeup ? look ?? LOOKS.plain : null, phone = look?.phone ?? null;
   if (shownScene && shownScene.scene === scene && shownScene.phone === phone) return;
   shownScene = { scene, phone };
-  const box = $('closeup');
-  box.hidden = !scene && !phone;
-  box.classList.toggle('pixel', !!scene?.pixel);
-  $('stage').toggleAttribute('data-phone', !!phone);
-  box.innerHTML = [
+  const box = $('closeup'), ticket = ++sceneTicket, on = !!(scene || phone);
+  const html = on ? [
     scene?.bg && `<img class="cu-bg" alt="" src="${scene.bg}">`,
     ...(scene?.props ?? []).map(([src, x, y, w, h, kind]) => `<img class="cu-prop${kind === 'pixel' ? ' pixel' : ''}" alt="" src="${src}" style="${unit(x, y, w, h)}">`),
     scene?.portrait && `<img class="cu-portrait" alt="" src="${scene.portrait}">`,
     phone && `<div class="phone"><div class="phone-screen ${phone.kind}">${phoneScreen(phone)}</div><img class="phone-frame" alt="" src="${PHONE_FRAME}"></div>`,
-  ].filter(Boolean).join('');
+  ].filter(Boolean).join('') : '';
+  const reveal = () => {
+    box.hidden = false;
+    box.classList?.toggle('pixel', !!scene?.pixel);
+    $('stage').toggleAttribute?.('data-phone', !!phone);
+    box.classList?.toggle('shown', on);
+  };
+  if (!on) { reveal(); return; } // 끌 때는 그림을 남겨 둔 채 흐려지게
+  const holder = document.createElement?.('div');
+  if (!holder) { box.innerHTML = html; reveal(); return; }
+  holder.innerHTML = html;
+  const decoding = [...holder.querySelectorAll('img')].map((img) => img.decode?.().catch(() => {}));
+  Promise.all(decoding).then(() => {
+    if (ticket !== sceneTicket) return; // 그 사이 다른 장면으로 바뀌었으면 버림
+    box.replaceChildren(...holder.childNodes);
+    reveal();
+  });
+}
+// 장소(장면)가 바뀔 때 검은 화면에서 0.35초 동안 밝아집니다(#fade, style.css). 대사만 넘길 때는 안 함.
+let fadeKey = null;
+function fadeOnSceneChange(key) {
+  if (key === fadeKey) return;
+  const first = fadeKey === null; fadeKey = key;
+  const veil = $('fade');
+  if (first || !veil?.classList) return;
+  veil.classList.remove('play'); void veil.offsetWidth; veil.classList.add('play'); // 애니메이션을 처음부터 다시
 }
 // 이동 장면의 대화창. mode가 'closeup'이면 확대 일러스트를 깔고 같은 대화창을 띄웁니다.
 function showTalk(talk) {
@@ -93,6 +118,7 @@ function render(next) {
   const step = state.step;
   $('stage').dataset.screen = state.screen;
   $('stage').dataset.step = step?.id ?? 'ending';
+  fadeOnSceneChange(state.screen === 'home' ? 'home' : step?.id ?? 'ending');
   $('home-button').hidden = state.screen === 'home';
   if ($('dev-jump')) $('dev-jump').value = state.screen === 'home' ? 'home' : step?.id ?? 'ending';
   $('food-status').hidden = state.screen !== 'game' || step?.id !== 'seed';
@@ -200,7 +226,7 @@ async function boot() {
         applyTheme($('stage'));                       // game-theme.js 값 → CSS 변수
         try { await document.fonts?.load?.(`12px ${FONT.family}`); p.textFont(FONT.family); } catch {} // 캔버스 글자도 같은 픽셀 글꼴
         // 현서 그림 불러오기(없는 그림은 각 게임의 임시 그림으로 대신). 대사 일러스트는 미리 받아 둡니다.
-        if (typeof Image === 'function') for (const src of STORY_IMAGES) { const image = new Image(); image.src = src; }
+        if (typeof Image === 'function') for (const src of STORY_IMAGES) { const image = new Image(); image.src = src; storyPictures.push(image); } // 붙잡아 두면 캐시에 남음
         const [backs, food, maze] = await Promise.all([loadArt(p, assetManifest, { required: true }), loadArt(p, foodArt), loadArt(p, mazeArt)]);
         pictures = backs; Object.assign(art.food, food); Object.assign(art.maze, maze);
         flow = createFlow({ steps: storySteps, clearInput, onChange: render,
