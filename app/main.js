@@ -27,11 +27,8 @@ let preview = null, previewKey = null; // 안내 팝업 뒤에 그릴 UI 없는 
 const factories = { room: createRoomScene, seed: createSeedGame, hall: createHallScene, maze: createMazeGame };
 const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 공통 버튼(app/ui.css .btn). 주 버튼은 Enter·Space로도 눌립니다.
-// alt = 주 버튼과 같은 모양·다른 색(보조 동작), icon = ▶ 대신 넣을 아이콘
-const button = (action, label, sub = false, { alt = false, icon = null } = {}) => `<button type="button" class="btn${sub ? ' sub' : ''}${alt ? ' alt' : ''}" data-action="${action}"${sub || alt ? '' : ' data-primary'}>${label}<span aria-hidden="true">${icon ?? (sub ? '' : '▶')}</span></button>`;
-// 다시 하기 ↻ 아이콘. 갈무리 글꼴에 ↻ 글자가 없어서 10×8 픽셀 그림으로 그립니다.
-const RETRY_PIXELS = ['......X...', '...XXXXX..', '..X...X...', '.X........', '.X......X.', '.X......X.', '..X....X..', '...XXXX...'];
-const RETRY_ICON = `<svg class="px-icon" viewBox="0 0 10 8" shape-rendering="crispEdges">${RETRY_PIXELS.flatMap((row, y) => [...row].map((c, x) => (c === 'X' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : ''))).join('')}</svg>`;
+// alt = 주 버튼과 같은 모양·다른 색(보조 동작), mark: false = ▶ 없이 글자만 가운데
+const button = (action, label, sub = false, { alt = false, mark = !sub } = {}) => `<button type="button" class="btn${sub ? ' sub' : ''}${alt ? ' alt' : ''}${mark ? '' : ' plain'}" data-action="${action}"${sub || alt ? '' : ' data-primary'}>${label}${mark ? '<span aria-hidden="true">▶</span>' : ''}</button>`;
 // 공통 대화창 내용(이동 장면의 대화와 대사 화면이 같은 모양)
 const displaySpeaker = (speaker) => (speaker === '기니' || speaker === '나' ? playerName : speaker);
 const talkInner = ({ speaker, text, aside, index, total }) => `<span class="name-tag">${safe(displaySpeaker(speaker))}</span>${aside ? `<span class="aside">${safe(aside)}</span>` : ''}<p class="line">${safe(text)}</p><span class="next">${index+1} / ${total} · Space ▼</span>`;
@@ -155,7 +152,7 @@ function resultCard(step, result) {
     <div class="brief-body">
       <p class="brief-goal"><span class="bang" aria-hidden="true">${success ? '✓' : '×'}</span>${safe(result.reason)}</p>
       ${rules ? `<ul class="brief-rules">${rules}</ul>` : ''}
-      <div class="brief-start">${success ? button('next','이야기 이어가기') : button('retry','다시 도전하기', false, { icon: RETRY_ICON })}${success ? button('retry','다시 해보기', false, { alt: true, icon: RETRY_ICON }) : ''}</div>
+      <div class="brief-start">${success ? button('next','이야기 이어가기', false, { mark: false }) + button('retry','다시 해보기', false, { alt: true, mark: false }) : button('retry','다시 도전하기', false, { mark: false })}</div>
     </div></section>`;
 }
 // 안내 화면이면 그 게임을 하나 만들어 UI 없는 장면만 그립니다(update 없이 시작 상태 그대로).

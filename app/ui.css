@@ -15,7 +15,7 @@
   border:0;border-radius:0;background:var(--wood);color:var(--paper);font-size:calc(var(--u)*var(--t-body));font-weight:700;box-shadow:0 calc(var(--u)*var(--btn-s)) 0 var(--woodDark);cursor:pointer}
 .btn:hover{filter:brightness(1.15)}.btn:active{transform:translateY(calc(var(--u)*var(--btn-s)));box-shadow:none}
 .btn.alt{background:var(--alt);box-shadow:0 calc(var(--u)*var(--btn-s)) 0 var(--altDark)}
-.btn .px-icon{display:block;width:calc(var(--u)*20);height:calc(var(--u)*16);fill:currentColor}
+.btn.plain{justify-content:center}
 .btn.sub{background:none;color:var(--ink);box-shadow:none;border:calc(var(--u)*var(--bd)) solid var(--frame);justify-content:center}
 .btn:focus-visible,.talk-box:focus-visible,.sys:focus-visible{outline:calc(var(--u)*3) solid var(--gold);outline-offset:calc(var(--u)*3)}
 

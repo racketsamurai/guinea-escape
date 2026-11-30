@@ -152,7 +152,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .brief-rules .chip{flex:none;min-width:calc(var(--u)*64);padding:calc(var(--u)*4) calc(var(--u)*6);box-sizing:border-box;text-align:center;background:var(--night);color:var(--light);font-weight:700;box-shadow:0 calc(var(--u)*2) 0 var(--outline)}
 .brief-rules .chip.good{background:#4d7a3a;color:#eaf6d8}.brief-rules .chip.bad{background:#9b3b38;color:#ffe3dc}.brief-rules .chip.warn{background:#e0a526;color:var(--outline)}
 .brief-start{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*16)}
-.result-card .brief-start .btn{min-width:calc(var(--u)*210)} /* 결과 카드 두 버튼 너비를 맞춤 */
+.result-card .brief-start .btn{min-width:calc(var(--u)*176)} /* 결과 카드 버튼: 같은 너비, 글자 가운데 */
 .brief-start .press{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);animation:brief-blink 1s steps(1) infinite}
 @keyframes brief-blink{50%{opacity:0}}
 @keyframes brief-bob{50%{transform:translateY(calc(var(--u)*-3))}}
