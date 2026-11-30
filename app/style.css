@@ -8,7 +8,13 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 #canvas-root{position:absolute;inset:0}#canvas-root canvas{display:block!important;width:100%!important;height:100%!important;image-rendering:pixelated}
 #stage[data-screen="story"] #canvas-root canvas{image-rendering:auto}
 /* 대사 장면 그림(story/looks.js): 배경 1920×1080 → 960, 캐릭터 720×720 → (36,60) 360×360, 소품은 --x·--y·--w·--h(960 기준) */
-.closeup{position:absolute;inset:0;z-index:1;pointer-events:none;image-rendering:auto}
+.closeup{position:absolute;inset:0;z-index:1;pointer-events:none;image-rendering:auto;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s .2s}
+.closeup.shown{opacity:1;visibility:visible;transition:opacity .2s ease} /* 방 화면 ↔ 일러스트 대화: 0.2초 겹쳐 바뀜(main.js showScene) */
+.fade{position:absolute;inset:0;z-index:3;pointer-events:none;background:#000;opacity:0}
+.fade.cover{opacity:1;transition:opacity var(--fade-out,.25s) ease-in} /* 장면을 떠날 때 어두워짐(main.js leaveWithFade) */
+.fade.play{animation:fade-from-black var(--fade-in,.35s) ease-out} /* 새 장면이 검은 화면에서 밝아짐(main.js fadeOnSceneChange) */
+@keyframes fade-from-black{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion: reduce){.fade.play{animation:none}.fade.cover{transition:none}.closeup,.closeup.shown{transition:none}}
 .closeup img{position:absolute;display:block}
 .closeup .cu-bg{inset:0;width:100%;height:100%;object-fit:cover}
 .closeup .cu-prop{left:calc(var(--u)*var(--x));top:calc(var(--u)*var(--y));width:calc(var(--u)*var(--w));height:calc(var(--u)*var(--h))}
@@ -152,6 +158,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .brief-rules .chip{flex:none;min-width:calc(var(--u)*64);padding:calc(var(--u)*4) calc(var(--u)*6);box-sizing:border-box;text-align:center;background:var(--night);color:var(--light);font-weight:700;box-shadow:0 calc(var(--u)*2) 0 var(--outline)}
 .brief-rules .chip.good{background:#4d7a3a;color:#eaf6d8}.brief-rules .chip.bad{background:#9b3b38;color:#ffe3dc}.brief-rules .chip.warn{background:#e0a526;color:var(--outline)}
 .brief-start{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*16)}
+.result-card .brief-start .btn{min-width:calc(var(--u)*176)} /* 결과 카드 버튼: 같은 너비, 글자 가운데 */
 .brief-start .press{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);animation:brief-blink 1s steps(1) infinite}
 @keyframes brief-blink{50%{opacity:0}}
 @keyframes brief-bob{50%{transform:translateY(calc(var(--u)*-3))}}
@@ -161,4 +168,5 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .result-card.lose .brief-ribbon h1{text-shadow:calc(var(--u)*3) calc(var(--u)*3) 0 #5e2523}
 .result-card.win .brief-goal .bang{background:#9acb73;box-shadow:inset calc(var(--u)*-3) calc(var(--u)*-3) 0 #5f9446,inset calc(var(--u)*3) calc(var(--u)*3) 0 #d6f0bd}
 .result-card.lose .brief-goal .bang{background:#e0736d;color:#fff3e8;box-shadow:inset calc(var(--u)*-3) calc(var(--u)*-3) 0 #a8423d,inset calc(var(--u)*3) calc(var(--u)*3) 0 #f6b3ad}
+.result-card .brief-goal .bang svg{display:block;fill:currentColor} /* ✓ × 픽셀 그림(main.js MARK) */
 .result-card .brief-goal{font-size:calc(var(--u)*var(--t-body))}

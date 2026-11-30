@@ -23,6 +23,7 @@ export const COLORS = {
   ink:'#46302a', inkSoft:'#8b6a4e', light:'#f5e6c8',
   // 버튼·강조
   wood:'#6c3e35', woodDark:'#492a26', gold:'#e8bc6c',
+  alt:'#3d5a78', altDark:'#263a50',  // 보조 버튼(예: 다시 해보기) — 나무 버튼과 같은 모양, 다른 색
   // 상태(게이지 높음·중간·낮음)
   ok:'#9acb73', warn:'#eda454', danger:'#d9534f',
   text:'#bac1c9',
