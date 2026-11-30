@@ -81,14 +81,40 @@ function showScene(look, closeup) {
     reveal();
   });
 }
-// 장소(장면)가 바뀔 때 검은 화면에서 0.35초 동안 밝아집니다(#fade, style.css). 대사만 넘길 때는 안 함.
-let fadeKey = null;
+// 장소(장면)가 바뀔 때의 검은 화면(#fade, style.css). 대사만 넘길 때는 안 함. 단위 초.
+// 대사나 결과 화면에서 다음 장면으로 넘어갈 때는 먼저 어두워지고(out) 잠깐 머문 뒤(hold) 새 장면이 밝아집니다(in).
+// 게임이 끝나 저절로 넘어갈 때는 바로 검은 화면에서 밝아지기만 합니다. 키 = 들어갈 장면 id(story/script.js).
+const FADE = {
+  normal: { out: .25, hold: 0, in: .35 },
+  room: { out: .8, hold: .4, in: .9 },   // 침대에서 잠든 뒤 → 기니의 방에서 깨어남
+};
+let fadeKey = null, fadeIn = FADE.normal.in, leaving = false;
 function fadeOnSceneChange(key) {
   if (key === fadeKey) return;
   const first = fadeKey === null; fadeKey = key;
   const veil = $('fade');
   if (first || !veil?.classList) return;
-  veil.classList.remove('play'); void veil.offsetWidth; veil.classList.add('play'); // 애니메이션을 처음부터 다시
+  veil.style.setProperty('--fade-in', `${fadeIn}s`); fadeIn = FADE.normal.in;
+  if (!veil.classList.contains('cover')) { veil.style.setProperty('--fade-out', '0s'); veil.classList.remove('play'); veil.classList.add('cover'); } // 게임이 끝나 넘어올 때는 바로 검게
+  // 새 장면의 첫 화면이 다 그려진 뒤에 밝아지기 시작(첫 화면 준비에 0.1~0.2초 걸리는 장면이 있어 그동안은 검은 화면으로 가림)
+  const reveal = () => { veil.classList.remove('cover', 'play'); void veil.offsetWidth; veil.classList.add('play'); };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(reveal)); else reveal();
+}
+// 다음 줄이 없는 대사 화면 또는 성공 결과 화면에서 '다음'을 누르면 장면을 떠납니다.
+const leavesStep = () => (state?.screen === 'story' && state.lineIndex + 1 >= (state.step?.lines?.length ?? 0)) || (state?.screen === 'result' && state.result?.success);
+function leaveWithFade() {
+  const veil = $('fade'), nextId = storySteps[state.index + 1]?.id, fade = FADE[nextId] ?? FADE.normal;
+  if (!veil?.classList || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { flow.next(); return; }
+  if (leaving) return;
+  leaving = true;
+  const from = `${state.screen}:${state.index}`;
+  veil.style.setProperty('--fade-out', `${fade.out}s`);
+  veil.classList.remove('play'); veil.classList.add('cover');
+  setTimeout(() => {
+    leaving = false;
+    if (`${state?.screen}:${state?.index}` !== from) { veil.classList.remove('cover'); return; } // 그 사이 처음으로 등을 눌렀으면 취소
+    fadeIn = fade.in; flow.next();
+  }, (fade.out + fade.hold) * 1000);
 }
 // 이동 장면의 대화창. mode가 'closeup'이면 확대 일러스트를 깔고 같은 대화창을 띄웁니다.
 function showTalk(talk) {
@@ -287,6 +313,8 @@ function act(action) {
     flow.home();
     return;
   }
+  if (leaving) return; // 화면이 어두워지는 중에는 다른 입력을 받지 않음
+  if (action === 'next' && leavesStep()) { leaveWithFade(); return; }
   if (typeof flow[action] === 'function') flow[action]();
 }
 $('overlay').addEventListener('click', (event) => {

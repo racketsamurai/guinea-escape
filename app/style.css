@@ -11,9 +11,10 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .closeup{position:absolute;inset:0;z-index:1;pointer-events:none;image-rendering:auto;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s .2s}
 .closeup.shown{opacity:1;visibility:visible;transition:opacity .2s ease} /* 방 화면 ↔ 일러스트 대화: 0.2초 겹쳐 바뀜(main.js showScene) */
 .fade{position:absolute;inset:0;z-index:3;pointer-events:none;background:#000;opacity:0}
-.fade.play{animation:fade-from-black .35s ease-out} /* 장소가 바뀔 때 검은 화면에서 밝아짐(main.js fadeOnSceneChange) */
+.fade.cover{opacity:1;transition:opacity var(--fade-out,.25s) ease-in} /* 장면을 떠날 때 어두워짐(main.js leaveWithFade) */
+.fade.play{animation:fade-from-black var(--fade-in,.35s) ease-out} /* 새 장면이 검은 화면에서 밝아짐(main.js fadeOnSceneChange) */
 @keyframes fade-from-black{from{opacity:1}to{opacity:0}}
-@media (prefers-reduced-motion: reduce){.fade.play{animation:none}.closeup,.closeup.shown{transition:none}}
+@media (prefers-reduced-motion: reduce){.fade.play{animation:none}.fade.cover{transition:none}.closeup,.closeup.shown{transition:none}}
 .closeup img{position:absolute;display:block}
 .closeup .cu-bg{inset:0;width:100%;height:100%;object-fit:cover}
 .closeup .cu-prop{left:calc(var(--u)*var(--x));top:calc(var(--u)*var(--y));width:calc(var(--u)*var(--w));height:calc(var(--u)*var(--h))}
