@@ -9,12 +9,12 @@ export const storySteps = [
     // 프롤로그(scenes.md 0-3·0-4). 이름 입력이 생기기 전까지 화자는 '나'
     id: 'prologue', kind: 'story', chapter: '00', title: '슈퍼스타 기니',
     lines: [
-      { speaker: 'SNS', text: '기니, ○○ 브랜드의 새로운 얼굴이 되다!', aside: '늦은 밤, 침대에 누워 휴대폰을 넘긴다.', look: 'snsAd' },
+      { speaker: 'SNS', text: '기니, ○○ 브랜드의 새로운 얼굴이 되다!', aside: '늦은 밤 — 침실', look: 'snsAd' },
       { speaker: 'SNS', text: '기니 첫 단독 팬미팅, 전석 매진!', look: 'snsFan' },
       { speaker: 'SNS', text: '기니, 새 예능 프로그램 고정 출연 확정!', look: 'snsVariety' },
       { speaker: 'SNS', text: '올해의 스타상 수상 — 기니', look: 'snsAward' },
       { speaker: '나', text: '와… 기니 진짜 잘나가네. 저 정도면 돈도 엄청 벌겠지?', look: 'scroll' },
-      { speaker: '나', text: '저렇게 살면 어떤 느낌일까?', aside: '휴대폰을 내려놓고, 스르르 잠이 든다.', look: 'asleep' },
+      { speaker: '나', text: '저렇게 살면 어떤 느낌일까?', look: 'asleep' },
     ],
   },
   {
@@ -30,7 +30,7 @@ export const storySteps = [
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 8,400원', look: 'bank' }, me('잠깐… 3만 2천 원?'), me('어제 그렇게 잘나가 보였는데… 이게 전부라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('식사는 각자 해결… 그럼 밥은 어디 있지?')],
       bowl: [me('…비어 있네.'), me('잠깐, 먹을 건 진짜 하나도 없는 거야?')],
       doorLocked: [me('뭘 더 확인해야 하지?')],
-      door: { closeup: true, lines: [me('정산도 이상하고, 먹을 것도 없고…', 'realize'), me('사장이라면 이 상황을 알고 있지 않을까?', 'doubt'), me('사장실에 가서 직접 확인해보자.', 'night'), me('…근데 배고프다. 뭐라도 먹고 가야겠어.', 'hungry')] },
+      door: { closeup: true, lines: [me('정산도 이상하고, 먹을 것도 없고…', 'realize'), me('사장이라면 뭔가 알고 있겠지.', 'doubt'), me('사장실에 가서 직접 확인해보자.', 'night'), me('…근데 배고프다. 뭐라도 먹고 가야겠어.', 'hungry')] },
     },
   },
   {
@@ -52,19 +52,19 @@ export const storySteps = [
     // 먹이 게임 직후의 탑뷰 복도(games/hall). 들어오면 먹이 게임 게이지가 포만도로 옮겨 가는 연출 → 끝의 문을 Space로 엽니다.
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
     satietyRush: true, // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출
-    opening: [me('배가 든든하니까 힘이 난다!'), { speaker: '안내', text: '방향키나 W·A·S·D로 움직이고, 복도 끝 문 앞에서 Space를 눌러 여세요.' }],
-    door: [me('이 문 너머가 회사 복도야.'), me('조심조심 열어 보자.')],
+    opening: [me('후… 이제 좀 낫다.'), { speaker: '안내', text: '방향키나 W·A·S·D로 움직이고, 복도 끝 문 앞에서 Space를 눌러 여세요.' }],
+    door: [me('사장실을 찾으려면 이쪽으로 가야겠지.'), me('들어가 보자.')],
   },
   {
-    id: 'bridge', kind: 'story', chapter: '03', title: '조용한 복도',
+    id: 'bridge', kind: 'story', chapter: '03', title: '조용한 사무실',
     lines: [
-      { speaker: '기니', text: '후… 이제 좀 살겠다. 사장실로 가보자.', aside: '늦은 밤, 복도는 조용하다.', look: 'corridor' },
-      { speaker: '기니', text: '복도 끝이 사장실이야. 들키지 않게 가자.', aside: '복도 끝, 불이 켜진 사장실이 보인다.', look: 'corridorSneak' },
+      { speaker: '기니', text: '…아직 사람이 남아 있네.', aside: '늦은 밤 — 사무실', look: 'corridor' },
+      { speaker: '기니', text: '저기가 사장실인가 봐. 들키면 안 되겠어.', aside: '사무실 안쪽', look: 'corridorSneak' },
     ],
   },
   {
     id: 'maze', kind: 'game', chapter: '04', title: '사장실로 가는 길',
-    subtitle: '복도를 지나 오른쪽 위 사장실로 향해요.',
+    subtitle: '사무실 안쪽 구석의 사장실로 향해요.',
     instruction: '방향키(또는 W·A·S·D)로 움직이며 경비원을 피해요.',
     detail: '20초 안에 두 경비원을 피해 사장실 문에 도착하세요.',
     brief: {
@@ -77,7 +77,8 @@ export const storySteps = [
   {
     id: 'outro', kind: 'story', chapter: '05', title: '문 너머의 비밀',
     lines: [
-      { speaker: '기니', text: '드디어 도착했어. 이제 내 계약서를 확인할 차례야.', aside: '이야기는 다음 장면으로 이어집니다.', look: 'bossDoor' },
+      { speaker: '기니', text: '드디어 왔네.', aside: '사장실 앞', look: 'bossDoor' },
+      { speaker: '기니', text: '안에 뭐가 있는지 봐야겠어.', look: 'bossDoor' },
     ],
   },
 ];
