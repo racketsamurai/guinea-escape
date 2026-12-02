@@ -30,4 +30,5 @@ export const mazeArt = {
   bgEmpty: png('maze/bg-office-topview-empty'),
   sofa: png('maze/sofa-topview'), bookshelf: png('maze/bookshelf-topview'), plant: png('maze/plant-topview'), printer: png('maze/printer-topview'),
   'desk-front': png('maze/desk-chair-front'), 'desk-back': png('maze/desk-chair-back'), 'desk-quad': png('maze/desk-chair-quad'),
+  partition: png('maze/partition-h'),
 };
