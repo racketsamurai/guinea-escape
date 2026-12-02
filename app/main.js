@@ -14,6 +14,7 @@ import { applyTheme } from './apply-theme.js';
 import { sound } from './sound.js';
 import { screenSounds, withSound } from './sound-hooks.js';
 import { drawHud } from './gauge.js';
+import { BANG, BANG_COLORS } from './draw.js';
 
 const $ = (id) => document.getElementById(id);
 const controls = createGameInput();
@@ -31,7 +32,10 @@ const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&am
 const button = (action, label, sub = false, { alt = false, mark = !sub } = {}) => `<button type="button" class="btn${sub ? ' sub' : ''}${alt ? ' alt' : ''}${mark ? '' : ' plain'}" data-action="${action}"${sub || alt ? '' : ' data-primary'}>${label}${mark ? '<span aria-hidden="true">▶</span>' : ''}</button>`;
 // 공통 대화창 내용(이동 장면의 대화와 대사 화면이 같은 모양)
 const displaySpeaker = (speaker) => (speaker === '기니' || speaker === '나' ? playerName : speaker);
-const talkInner = ({ speaker, text, aside, index, total }) => `<span class="name-tag">${safe(displaySpeaker(speaker))}</span>${aside ? `<span class="aside">${safe(aside)}</span>` : ''}<p class="line">${safe(text)}</p><span class="next">${index+1} / ${total} · Space ▼</span>`;
+// 대사 속 기호: [!] = 방에서 쓰는 픽셀 느낌표, [Space] = 키보드 키 모양(크기는 ui.css .ico-bang·.key)
+const BANG_ICON = `<svg class="ico-bang" role="img" aria-label="느낌표" viewBox="0 0 ${BANG[0].length} ${BANG.length}" shape-rendering="crispEdges">${BANG.flatMap((row, y) => [...row].map((c, x) => (BANG_COLORS[c] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${BANG_COLORS[c]}"/>` : ''))).join('')}</svg>`;
+const lineText = (text) => safe(text).replaceAll('[!]', BANG_ICON).replace(/\[(Space|Enter|E)\]/g, '<kbd class="key">$1</kbd>');
+const talkInner = ({ speaker, text, aside, index, total }) => `<span class="name-tag">${safe(displaySpeaker(speaker))}</span>${aside ? `<span class="aside">${safe(aside)}</span>` : ''}<p class="line">${lineText(text)}</p><span class="next">${index+1} / ${total} · Space ▼</span>`;
 
 function clearInput() { controls.clear(); }
 function showError(error) {
