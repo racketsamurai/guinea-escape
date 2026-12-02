@@ -27,8 +27,8 @@ export function drawGuinea(p, x, y, direction = 'down', size = 32) {
 
 // 지금 가야 할 곳 위에 통통 튀는 노란 픽셀 느낌표(기니의 방·길찾기 공통).
 // (x, bottom) = 느낌표 아래끝 가운데, clock = 초. 코드 2px = 화면 3px 한 칸.
-const BANG = ['.KKKK.', 'KWYYYK', 'KWYYOK', 'KYYYOK', 'KYYYOK', '.KYOK.', '.KYOK.', '..KK..', '......', '.KKKK.', 'KWYYOK', 'KYYOOK', '.KKKK.'];
-const BANG_COLORS = { K: '#17161b', Y: '#ffd23f', W: '#fff3a8', O: '#e0a526' };
+export const BANG = ['.KKKK.', 'KWYYYK', 'KWYYOK', 'KYYYOK', 'KYYYOK', '.KYOK.', '.KYOK.', '..KK..', '......', '.KKKK.', 'KWYYOK', 'KYYOOK', '.KKKK.'];
+export const BANG_COLORS = { K: '#17161b', Y: '#ffd23f', W: '#fff3a8', O: '#e0a526' };
 export function drawBang(p, x, bottom, clock = 0, cell = 2) {
   const bounce = Math.round(Math.abs(Math.sin(clock * 5)) * 5 * 1.5) / 1.5; // 화면 1px 단위
   const left = Math.round((x - BANG[0].length * cell / 2) * 1.5) / 1.5, top = bottom - BANG.length * cell - bounce;
