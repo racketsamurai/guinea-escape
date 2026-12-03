@@ -18,6 +18,8 @@ const DARKNESS_ALPHA = 248;
 const PLAYER_FLASHLIGHT_RANGE = 58;
 const PLAYER_FLASHLIGHT_HALF_ANGLE = Math.PI / 5;
 const GOAL_REACH = 18;
+const CAUGHT_TURN_DELAY = 0.5;
+const CAUGHT_DELAY = 0.35;
 const GRID = 8; // 진행도(남은 거리) 계산 칸
 
 // 걸을 수 있는 바닥(배경 그림의 벽 안쪽)
@@ -68,7 +70,7 @@ export const OFFICE_LAYOUT = [
 // 경비원 순찰 지점(여러 통로를 이어 순찰)
 export const GUARD_PATROLS = [
   { speed: 35, route: [{ x: 64, y: 160 }, { x: 64, y: 250 }, { x: 100, y: 250 }] }, // 하단 왼편 세로 통로 순찰
-  { speed: 35, route: [{ x: 520, y: 128 }, { x: 580, y: 128 }, { x: 580, y: 148 }] }, // 사장실 문 옆 고정 순찰
+  { speed: 20, route: [{ x: 580, y: 128 }, { x: 580, y: 168 }, { x: 480, y: 128 }] }, // 사장실 문 옆 고정 순찰
 ];
 
 // 배경 벽(손전등이 벽 너머로 새지 않게)
@@ -81,10 +83,38 @@ const WALLS = [
 
 const overlaps = (ax, ay, aw, ah, b) => ax < b.x + b.w && ax + aw > b.x && ay < b.y + b.h && ay + ah > b.y;
 
-export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, onFinish, report = () => {} }) {
+const polygonsOverlap = (first, second) => {
+  const axes = [];
+  for (const triangle of [first, second]) {
+    for (let i = 0; i < triangle.length; i++) {
+      const start = triangle[i], end = triangle[(i + 1) % triangle.length];
+      const axis = { x: -(end.y - start.y), y: end.x - start.x };
+      if (Math.hypot(axis.x, axis.y) > 1e-8) axes.push(axis);
+    }
+  }
+  return axes.every((axis) => {
+    const project = (triangle) => triangle.map((point) => point.x * axis.x + point.y * axis.y);
+    const a = project(first), b = project(second);
+    return Math.max(...a) >= Math.min(...b) - 1e-6 && Math.max(...b) >= Math.min(...a) - 1e-6;
+  });
+};
+
+export function lightFanIntersectsRect(lightFan, rect) {
+  const bounds = [
+    { x: rect.x, y: rect.y },
+    { x: rect.x + rect.w, y: rect.y },
+    { x: rect.x + rect.w, y: rect.y + rect.h },
+    { x: rect.x, y: rect.y + rect.h },
+  ];
+  return lightFan.some((triangle) => polygonsOverlap(triangle, bounds));
+}
+
+export function createMazeGame({
+  p, width = GAME_WIDTH, height = GAME_HEIGHT, onFinish, report = () => {}, guardPatrols = GUARD_PATROLS,
+}) {
   const furniture = OFFICE_LAYOUT.map((item) => ({ ...item, ...FURNITURE_SIZE[item.type] }));
   const blockers = [...WALLS, ...furniture];
-  const guards = GUARD_PATROLS.map(({ speed, route }) => ({
+  const guards = guardPatrols.map(({ speed, route }) => ({
     speed,
     route,
     targetIndex: 1,
@@ -97,6 +127,7 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
     angle: 0,
   }));
   let x = START.x, y = START.y, elapsed = 0, direction = 'right', finished = false, disposed = false, previewLayout = false;
+  let caughtPhase = null, caughtGuard = null, caughtAngle = 0, caughtRendered = false, caughtSeconds = 0;
 
   const canOccupy = (cx, cy) => {
     const left = cx - PLAYER_HALF_WIDTH, top = cy - PLAYER_HALF_HEIGHT, w = PLAYER_HALF_WIDTH * 2, h = PLAYER_HALF_HEIGHT * 2;
@@ -159,19 +190,34 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
     return { x: guard.x + directionX * distance, y: guard.y + directionY * distance };
   };
 
+  const lightFan = (origin, angle, halfAngle, rays, castRay) => {
+    const triangles = [];
+    for (let ray = 0; ray < rays; ray++) {
+      const angle1 = angle - halfAngle + (ray / rays) * halfAngle * 2;
+      const angle2 = angle - halfAngle + ((ray + 1) / rays) * halfAngle * 2;
+      triangles.push([
+        { x: origin.x, y: origin.y },
+        castRay(angle1),
+        castRay(angle2),
+      ]);
+    }
+    return triangles;
+  };
+
   const isInGuardSight = (guard) => {
-    const targetX = Math.max(x - PLAYER_HALF_WIDTH, Math.min(guard.x, x + PLAYER_HALF_WIDTH));
-    const targetY = Math.max(y - PLAYER_HALF_HEIGHT, Math.min(guard.y, y + PLAYER_HALF_HEIGHT));
-    const dx = targetX - guard.x;
-    const dy = targetY - guard.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance > FLASHLIGHT_RANGE) return false;
-    if (distance < 1) return true;
-    const angle = Math.atan2(dy, dx);
-    const difference = Math.atan2(Math.sin(angle - guard.angle), Math.cos(angle - guard.angle));
-    if (Math.abs(difference) > FLASHLIGHT_HALF_ANGLE) return false;
-    return !WALLS.some((blocker) =>
-      rayRectDistance(guard.x, guard.y, dx / distance, dy / distance, distance - 0.5, blocker) !== null);
+    const fan = lightFan(
+      guard,
+      guard.angle,
+      FLASHLIGHT_HALF_ANGLE,
+      FLASHLIGHT_RAYS,
+      (angle) => castLightRay(guard, angle),
+    );
+    return lightFanIntersectsRect(fan, {
+      x: x - PLAYER_HALF_WIDTH,
+      y: y - PLAYER_HALF_HEIGHT,
+      w: PLAYER_HALF_WIDTH * 2,
+      h: PLAYER_HALF_HEIGHT * 2,
+    });
   };
 
   const pointInLightCone = (origin, angle, halfAngle, range, target) => {
@@ -207,7 +253,36 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
       rayRectDistance(x, y, rayX, rayY, distance - 0.5, wall) !== null);
   };
 
-  const spotted = () => guards.some((guard) => isInGuardSight(guard) || isInLightOverlap(guard));
+  const guardFacesPlayer = (guard) =>
+    facing(guard.angle) === facing(Math.atan2(y - guard.y, x - guard.x));
+  const playerSpotsGuard = (guard) => {
+    const angles = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+    const angle = angles[direction] ?? 0;
+    if (!pointInLightCone(
+      { x, y }, angle, PLAYER_FLASHLIGHT_HALF_ANGLE, PLAYER_FLASHLIGHT_RANGE, guard,
+    )) return false;
+    const dx = guard.x - x;
+    const dy = guard.y - y;
+    const distance = Math.hypot(dx, dy);
+    return !WALLS.some((wall) =>
+      rayRectDistance(x, y, dx / distance, dy / distance, distance - 0.5, wall) !== null);
+  };
+  const spotted = () => {
+    for (const guard of guards) {
+      if (playerSpotsGuard(guard)) return { guard, turnTowardPlayer: true };
+      if (guardFacesPlayer(guard) && (isInGuardSight(guard) || isInLightOverlap(guard))) {
+        return { guard, turnTowardPlayer: false };
+      }
+    }
+    return null;
+  };
+  const beginCaught = ({ guard, turnTowardPlayer }) => {
+    caughtGuard = guard;
+    caughtAngle = Math.atan2(y - guard.y, x - guard.x);
+    caughtPhase = turnTowardPlayer ? 'turning' : 'turned';
+    caughtRendered = false;
+    caughtSeconds = 0;
+  };
   const atGoal = () => Math.hypot(GOAL.x - x, GOAL.y - y) < GOAL_REACH;
 
   const publish = () => {
@@ -429,18 +504,42 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
       finished = false;
       disposed = false;
       previewLayout = false;
+      caughtPhase = null;
+      caughtGuard = null;
+      caughtAngle = 0;
+      caughtRendered = false;
+      caughtSeconds = 0;
       publish();
     },
 
     update(dt, input = {}) {
       if (disposed || finished) return;
       const step = Number.isFinite(dt) ? Math.max(0, dt) : 0;
+      if (caughtPhase) {
+        if (caughtPhase === 'turning') {
+          caughtSeconds += step;
+          if (caughtSeconds >= CAUGHT_TURN_DELAY) {
+            caughtGuard.angle = caughtAngle;
+            caughtPhase = 'turned';
+            caughtSeconds = 0;
+            caughtRendered = false;
+          }
+        } else if (caughtRendered) {
+          caughtSeconds += step;
+          if (caughtSeconds >= CAUGHT_DELAY) {
+            publish();
+            finish(false, '경비원에게 들켰어요!');
+          }
+        }
+        return;
+      }
       elapsed += step;
       if ((input.commands ?? []).includes('preview')) previewLayout = !previewLayout;
       guards.forEach((guard) => updateGuard(guard, step));
-      if (spotted()) {
+      const sighting = spotted();
+      if (sighting) {
         publish();
-        finish(false, '경비원에게 들켰어요!');
+        beginCaught(sighting);
         return;
       }
 
@@ -448,6 +547,8 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
       const inputY = Math.max(-1, Math.min(1, Number(input.y) || 0));
       const magnitude = Math.hypot(inputX, inputY);
       if (magnitude > 0) {
+        if (inputX) direction = inputX < 0 ? 'left' : 'right';
+        if (inputY) direction = inputY < 0 ? 'up' : 'down';
         const dx = (inputX / magnitude) * MOVE_SPEED * step;
         const dy = (inputY / magnitude) * MOVE_SPEED * step;
         const segments = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 2));
@@ -457,14 +558,13 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
           if (atGoal()) break;
           const nextY = y + dy / segments;
           if (canOccupy(x, nextY)) y = nextY;
-          if (spotted()) {
+          const sighting = spotted();
+          if (sighting) {
             publish();
-            finish(false, '경비원에게 들켰어요!');
+            beginCaught(sighting);
             return;
           }
         }
-        if (inputX) direction = inputX < 0 ? 'left' : 'right';
-        if (inputY) direction = inputY < 0 ? 'up' : 'down';
       }
 
       publish();
@@ -477,6 +577,7 @@ export function createMazeGame({ p, width = GAME_WIDTH, height = GAME_HEIGHT, on
     draw() {
       drawScene();
       drawGoalMarker();
+      if (caughtPhase === 'turned') caughtRendered = true;
     },
 
     dispose() {

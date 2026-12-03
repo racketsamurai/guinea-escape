@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMazeGame, GUARD_PATROLS, OFFICE_LAYOUT, FURNITURE_SIZE } from '../games/maze/game.js';
+import { createMazeGame, GUARD_PATROLS, OFFICE_LAYOUT, FURNITURE_SIZE, lightFanIntersectsRect } from '../games/maze/game.js';
 
-function setup() {
+function setup(guardPatrols) {
   const position = {};
+  let triangles = [];
+  let lastFrame;
+  let finishFrame;
   const p = {
     background() {},
     fill() {},
@@ -13,7 +16,7 @@ function setup() {
     push() {},
     pop() {},
     scale() {},
-    triangle() {},
+    triangle(...points) { triangles.push(points); },
     translate(x, y) {
       position.x = x + 16;
       position.y = y + 16;
@@ -23,12 +26,33 @@ function setup() {
   const reports = [];
   const game = createMazeGame({
     p,
-    onFinish: (value) => { result = value; },
+    guardPatrols,
+    onFinish: (value) => { result = value; finishFrame = lastFrame; },
     report: (value) => reports.push(value),
   });
+  const draw = game.draw.bind(game);
+  game.draw = () => {
+    triangles = [];
+    draw();
+    lastFrame = { position: { ...position }, triangles };
+  };
   game.start();
   game.draw();
-  return { game, position, reports, result: () => result };
+  return {
+    game, position, reports, result: () => result,
+    finishFrame: () => finishFrame, frame: () => lastFrame,
+  };
+}
+
+function playerWasInGuardLight(frame) {
+  if (!frame) return false;
+  const { x, y } = frame.position;
+  const player = { x: x - 14, y: y - 10, w: 28, h: 20 };
+  return frame.triangles.slice(12).some((points) => {
+    const triangle = [[points[0], points[1]], [points[2], points[3]], [points[4], points[5]]]
+      .map(([px, py]) => ({ x: px, y: py }));
+    return lightFanIntersectsRect([triangle], player);
+  });
 }
 
 // 각 지점까지 한 축씩 걸어가고, { wait: 초 }면 그 자리에서 기다립니다.
@@ -51,7 +75,7 @@ function walk(context, points) {
   }
 }
 
-const SAFE_ROUTE = [[320, 316], [320, 276], [450, 276], [450, 180], [552, 180], [552, 118], [572, 118]];
+const SAFE_ROUTE = [[320, 316], [320, 276], [450, 276], [450, 180], [572, 180], [572, 108], [572, 118]];
 
 test('the maze route reaches the boss door', () => {
   const context = setup();
@@ -68,13 +92,41 @@ test('walking into a guard flashlight fails the attempt', () => {
   walk(context, [{ wait: 0.5 }, [44, 316], [44, 326], [44, 250]]);
   assert.equal(context.result()?.success, false);
   assert.equal(context.result()?.reason, '경비원에게 들켰어요!');
+  assert.ok(playerWasInGuardLight(context.finishFrame()), '실패 화면 전에 경비원 손전등이 기니를 비춰야 함');
 });
 
-test('guard and guinea flashlight beams overlapping fails the attempt', () => {
-  const context = setup();
-  walk(context, [{ wait: 0.5 }, [44, 316], [44, 326], [44, 250]]);
-  assert.equal(context.result()?.success, false);
+test('a guard flashlight grazing the edge of Guinea is detected', () => {
+  const employeeLight = [[
+    { x: 0, y: 0 }, { x: 72, y: -35 }, { x: 72, y: 35 },
+  ]];
+  assert.equal(lightFanIntersectsRect(employeeLight, { x: 54, y: 27, w: 28, h: 20 }), true);
+  assert.equal(lightFanIntersectsRect(employeeLight, { x: 54, y: 41, w: 28, h: 20 }), false);
+});
+
+test("a guard spotted by Guinea turns toward her after 0.5 seconds, then shows the light before failing", () => {
+  const context = setup([{ speed: 0, route: [{ x: 44, y: 280 }, { x: 44, y: 279 }] }]);
+  context.game.update(0.016, { y: -1 });
+  context.game.draw();
+
+  assert.equal(context.result(), undefined);
+  const firstGuardRay = context.frame().triangles[12];
+  assert.ok(firstGuardRay[3] < firstGuardRay[1], 'the guard should keep facing its original direction at first');
+  for (let i = 0; i < 31; i++) {
+    context.game.update(0.016, {});
+    context.game.draw();
+  }
+  assert.ok(context.frame().triangles[12][3] < context.frame().triangles[12][1], 'the guard should not turn before 0.5 seconds');
+  context.game.update(0.016, {});
+  context.game.draw();
+  assert.ok(context.frame().triangles[12][3] > context.frame().triangles[12][1], 'the guard should turn toward Guinea after 0.5 seconds');
+  for (let i = 0; i < 20; i++) {
+    context.game.update(0.016, {});
+    context.game.draw();
+  }
+  assert.equal(context.result(), undefined, 'show the guard light before the failure screen');
+  context.game.update(0.04, {});
   assert.equal(context.result()?.reason, '경비원에게 들켰어요!');
+  assert.ok(playerWasInGuardLight(context.finishFrame()));
 });
 
 test('furniture blocks movement', () => {
