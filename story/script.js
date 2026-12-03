@@ -1,4 +1,4 @@
-// 윤정: 문구·화자·장면 순서는 여기서 수정합니다. 게임 id(room, seed, maze)는 유지합니다.
+// 윤정: 문구·화자·장면 순서는 여기서 수정합니다. 게임 id(room, seed, hall, maze, press)는 유지합니다.
 // kind: story = 대사 화면, game = 안내 → 게임 → 결과, explore = 조감도로 돌아다니며 물건 앞에서 대화(games/room·games/hall)
 // successPopup: false = 성공 결과 팝업 없이 바로 다음 장면, satietyOnSuccess = 성공하면 포만도(app/satiety.js)가 이 값이 됨
 // look: 그 대사에서 보일 그림 구성(배경·표정·소품·휴대폰 화면). 이름 목록과 배치는 story/looks.js.
@@ -126,5 +126,19 @@ export const storySteps = [
       me('기니가 제대로 알 수 없게 해놓고, 돈은 사장 마음대로 쓴 거야.'),
       me('내가 직접 본 사실을 알려야겠어.'),
     ],
+  },
+  {
+    // 기자회견(games/press). 사장실 조사에서 증거를 챙긴 뒤(office-evidence) 마지막 장면입니다.
+    // 질문·답·점수는 games/press/round.js. 실패해도 처음으로 안 돌아가고 여론만 바뀝니다(결과 점수 = 최종 여론).
+    id: 'press', kind: 'game', chapter: '08', title: '긴급 기자회견',
+    subtitle: '기자들의 질문에 답해 여론을 기니 편으로 돌려요.',
+    instruction: '파랑은 타이핑, 노랑은 골라서 Space, 빨강은 날아오는 글자 피하기!',
+    detail: '3라운드 · 기자 3명 · 여론 40에서 시작',
+    brief: {
+      goal: '질문에 잘 답해서 여론을 기니 편으로!',
+      keys: ['left', 'up', 'down', 'right', 'Space'], keysNote: '고르기·이동·점프',
+      rules: [['파랑', '말풍선 글자를 그대로 타이핑 · 15초', 'info'], ['노랑', '방향키로 답을 골라 Space', 'warn'], ['빨강', '날아오는 글자 피하기 · ↑ 점프', 'bad'], ['여론', '실패해도 계속 · 여론만 오르내려요']],
+      result: { score: ['최종 여론', '{n}점'] },
+    },
   },
 ];

@@ -35,6 +35,16 @@ export const SOUND_FILES = {
   'guard-step': null,       // 경비원 발소리(작게, 0.6초마다)
   'spotted': null,          // 경비원에게 들킴
   'door-reach': null,       // 사장실 문 도착
+  // 기자회견
+  'camera-flash': null,     // 기자가 질문할 때 카메라 찰칵
+  'choice-move': null,      // 중립 질문 선택지 옮김
+  'opinion-up': null,       // 하트가 여론 게이지에 톡(점점 높게)
+  'opinion-down': null,     // 여론이 깎임
+  'press-siren': null,      // 불리 질문: 비상 사태
+  'letter-launch': null,    // 질문 글자가 하나 떨어져 나옴
+  'letter-hit': null,       // 글자에 맞음
+  'guinea-jump': null,      // 기니 점프
+  'press-shout': null,      // "진짜 아닙니다!!!"
   // 결과·연출
   'game-clear': null,       // 게임 성공(먹이 '성공!' 순간, 길찾기 성공 팝업)
   'game-fail': null,        // 실패 팝업

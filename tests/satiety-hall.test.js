@@ -91,3 +91,14 @@ test('the hall is one straight walk from the start to the door', () => {
   for (let x = start.x; x <= door.stand.x; x += 4) assert.ok(canStand(x, start.y), `blocked at x=${x}`);
   for (let y = start.y; y >= door.stand.y; y -= 4) assert.ok(canStand(door.stand.x, y), `blocked at y=${y}`);
 });
+
+test('the hall fits one screen (half of the old 1280) and wall props do not overlap each other or the door', () => {
+  assert.equal(HALL.width, 640);
+  const spans = [
+    ...HALL.offices.map((x) => [x - 26, x + 26]), ...HALL.posters.map((x) => [x - 22, x + 22]),
+    ...HALL.plants.map((x) => [x - 14, x + 14]), [HALL.cooler - 12, HALL.cooler + 12], [HALL.door.x - 6, HALL.door.x + HALL.door.w + 6],
+  ].sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < spans.length; i++) assert.ok(spans[i][0] > spans[i - 1][1], `overlap at x=${spans[i][0]}`);
+  assert.ok(spans.at(-1)[1] <= HALL.width && spans[0][0] >= 0);
+  assert.ok(HALL.door.stand.x - HALL.start.x > 400, 'still a short walk to the door');
+});
