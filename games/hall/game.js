@@ -5,11 +5,14 @@ import { SATIETY } from '../../app/satiety.js';
 import { LAYOUT as SEED } from '../seed/layout.js';
 import { createSatietyRush } from './rush.js';
 import { sound } from '../../app/sound.js';
+import { art } from '../../app/art.js';
 
 // 숙소 복도(탑뷰, 건물 안 곧은 복도). 먹이 게임 바로 다음 장면입니다.
 // 1) 들어오면 먹이 게임의 꽉 찬 진행도 게이지가 같은 자리에 보이고, 음식이 "슉슉" 날아 왼쪽 위 포만도로 쌓입니다(rush.js).
 // 2) 그다음 기니가 복도를 걸어 끝의 문 앞에서 Space로 열면 다음 장면(03)으로 갑니다.
 // 코드 좌표 640×360(화면 960×540), 맵 가로 640(화면 1장 — 예전 1280의 절반, 카메라는 고정). 위쪽 48은 공통 게이지 자리.
+// 그림: assets/hall/(tools/build-hall-art.mjs, 기니 그림과 같은 "1칸 = 화면 2px" 픽셀). 못 불러오면 아래 paintHall 코드 그림을 씁니다.
+// HALL 자리를 바꾸면 build-hall-art.mjs의 숫자도 맞춰 그림을 다시 만들어 주세요.
 export const HALL = {
   width: 640, height: 360,
   walk: { x: 24, y: 156, w: 592, h: 140 }, // 기니 발밑이 다닐 수 있는 바닥
@@ -17,7 +20,7 @@ export const HALL = {
   speed: 120,
   reach: 30,
   wallTop: 40, floorY: 150, frontY: 300,
-  door: { x: 556, y: 92, w: 48, h: 58, stand: { x: 580, y: 172 } }, // 복도 끝 문(뒤쪽 벽, 오른쪽 끝에서 84 안쪽)
+  door: { x: 556, y: 92, w: 48, h: 176 / 3, stand: { x: 580, y: 172 } }, // 복도 끝 문(뒤쪽 벽, 오른쪽 끝에서 84 안쪽)
   offices: [190, 450],      // 닫힌 방문(가로 52)
   posters: [70, 300, 510],  // 기니 포스터(가로 44)
   lamps: [130, 240, 392],   // 벽등
@@ -123,13 +126,16 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
     p.fill(k > 0 ? '#ffe7a8' : '#140f12'); p.rect(dx, D.y, D.w, D.h);
     if (k > 0) { p.fill('#fff6da'); p.rect(dx + 8, D.y + 6, D.w - 16, D.h - 6); }
     const leaf = Math.round((D.w / 2) * (1 - k)); // 양쪽 문짝이 옆으로 열림
-    for (const lx of [dx, dx + D.w - leaf]) {
+    const L = art.hall['leaf-l'], R = art.hall['leaf-r'];
+    if (L && R) { // 그림 문짝(36×88): 왼쪽은 오른쪽 끝부분, 오른쪽은 왼쪽 끝부분만 보이며 벽 속으로 밀려 들어감
+      if (leaf > 0) { const sw = leaf * 1.5; p.image(L, dx, D.y, leaf, D.h, L.width - sw, 0, sw, L.height); p.image(R, dx + D.w - leaf, D.y, leaf, D.h, 0, 0, sw, R.height); }
+    } else for (const lx of [dx, dx + D.w - leaf]) {
       if (leaf <= 0) continue;
       p.fill('#7a4f30'); p.rect(lx, D.y, leaf, D.h);
       p.fill('#94633c'); p.rect(lx, D.y, leaf, 2);
       p.fill('#5a3822'); p.rect(lx + 4, D.y + 8, Math.max(0, leaf - 8), 18); p.rect(lx + 4, D.y + 32, Math.max(0, leaf - 8), 18);
     }
-    if (!k) { p.fill('#e8bc6c'); p.rect(dx + D.w / 2 - 6, D.y + 30, 4, 4); p.rect(dx + D.w / 2 + 2, D.y + 30, 4, 4); }
+    if (!k && !(L && R)) { p.fill('#e8bc6c'); p.rect(dx + D.w / 2 - 6, D.y + 30, 4, 4); p.rect(dx + D.w / 2 + 2, D.y + 30, 4, 4); }
     const glow = k ? 1 : .5 + .5 * Math.sin(clock * 3);
     p.fill(255, 207, 122, (.35 + glow * .4) * 255); p.rect(dx + 2, D.y + D.h - 2, D.w - 4, 2); // 문 밑 빛줄기
   }
@@ -149,7 +155,7 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
   return {
     start() {
       ({ x, y } = H.start); direction = 'right'; talk = null; near = false; opening = null; clock = 0; disposed = false;
-      room = paintHall(p);
+      room = art.hall.back ?? paintHall(p);
       const m = SEED.gauge; // 먹이 게임의 세로 게이지 자리 그대로
       rush = data.satietyRush && satietyFrom < satiety
         ? createSatietyRush({ from: satietyFrom, to: satiety, carry: { x: m.x, y: m.y, w: m.w, h: m.h }, target: { x: HUD.x, y: hudRowY(1), w: HUD.w } })
@@ -203,6 +209,6 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
       const fadeIn = Math.max(0, 1 - clock / .35), fadeOut = opening ? Math.max(0, Math.min(1, (opening.t - 1.1) / .5)) : 0, f = Math.max(fadeIn, fadeOut);
       if (f > 0) { const ctx = p.drawingContext; ctx.save(); ctx.globalAlpha = f; ctx.fillStyle = COLORS.void; ctx.fillRect(0, 0, 640, 360); ctx.restore(); }
     },
-    dispose() { disposed = true; talk = null; room?.remove?.(); room = null; },
+    dispose() { disposed = true; talk = null; if (room !== art.hall.back) room?.remove?.(); room = null; },
   };
 }

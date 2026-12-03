@@ -33,6 +33,9 @@ export const mazeArt = {
   partition: png('maze/partition-h'),
 };
 
+// 숙소 복도(tools/build-hall-art.mjs로 만든 960×540 픽셀 그림 + 끝 문 문짝). 없으면 games/hall/game.js의 코드 그림을 씁니다.
+export const hallArt = { back: png('hall/bg-hall'), 'leaf-l': png('hall/door-leaf-l'), 'leaf-r': png('hall/door-leaf-r') };
+
 // 기자회견장(tools/build-press-art.mjs로 만든 960×540 픽셀 그림, 코드에서 640×360으로 그림). 없으면 코드 픽셀 그림을 씁니다.
 export const pressArt = {
   back: png('press/bg-press-hall'), front: png('press/press-front'),

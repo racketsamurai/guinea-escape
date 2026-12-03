@@ -3,7 +3,7 @@ import { art } from '../../app/art.js';
 
 // 기자회견장 픽셀 그림(코드 좌표 640×360, 2px 단위). 색은 기니의 방(assets/room/bg-room-pixel.png)과 맞춤:
 // 크림 벽 · 세이지 징두리 · 황토/나무 틀 · 나무 바닥.
-// 보통은 assets/press/의 PNG(tools/build-press-art.mjs, 방 그림을 그대로 이어 붙여 1px 음영)를 쓰고,
+// 보통은 assets/press/의 PNG(tools/build-press-art.mjs, 기니 그림과 같은 "1칸 = 화면 2px" 픽셀)를 쓰고,
 // 그림을 못 불러왔을 때(테스트 등)만 아래 코드 픽셀 그림을 씁니다. PNG를 다시 그리면 자리는 이 PRESS에 맞춰 주세요.
 export const PRESS = {
   wallBottom: 178,                         // 벽 아래끝 = 무대 바닥 시작
@@ -144,8 +144,8 @@ export function drawNameplate(p, name = '기니') {
 export function drawReporter(p, i, { raise = 0, talk = false, clock = 0 } = {}) {
   const R = PRESS.reporters[i], x = R.x, top = PRESS.headTop + (talk ? Math.round(Math.sin(clock * 14)) : 0);
   const sprite = art.press[raise > .5 ? `reporter-${i}-raise` : `reporter-${i}`];
-  if (sprite) { // 150×170 그림 = 코드 100×113.3, 무대 앞 끝(248)에 맞춤. 말할 때 1px씩 끄덕
-    p.image(sprite, x - 50, 248 + (talk ? Math.round(Math.sin(clock * 14)) * 2 / 3 : 0) + (raise > 0 && raise <= .5 ? 2 / 3 : 0), 100, 170 / 1.5);
+  if (sprite) { // 150×170 그림 = 코드 100×113.3, 무대 앞 끝(248)에 맞춤
+    p.image(sprite, x - 50, 248 + (talk ? Math.round(Math.sin(clock * 14)) * 4 / 3 : 0), 100, 170 / 1.5); // 끄덕임 = 그림 1칸(화면 2px)
     return;
   }
   const r = (a, b, w, h, c) => r2(p, a, b, w, h, c);
