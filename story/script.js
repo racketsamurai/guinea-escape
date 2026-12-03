@@ -87,7 +87,7 @@ export const storySteps = [
     id: 'press', kind: 'game', chapter: '06', title: '긴급 기자회견',
     subtitle: '기자들의 질문에 답해 여론을 기니 편으로 돌려요.',
     instruction: '파랑은 타이핑, 노랑은 골라서 Space, 빨강은 날아오는 글자 피하기!',
-    detail: '3라운드 · 기자 3명 · 여론 30에서 시작',
+    detail: '3라운드 · 기자 3명 · 여론 40에서 시작',
     brief: {
       goal: '질문에 잘 답해서 여론을 기니 편으로!',
       keys: ['left', 'up', 'down', 'right', 'Space'], keysNote: '고르기·이동·점프',
