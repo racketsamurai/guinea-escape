@@ -1,8 +1,9 @@
 // 기자회견장 픽셀 그림 만들기: node tools/build-press-art.mjs
 // 기니·경비원 그림과 같은 밀도(그림 1칸 = 화면 2px)로 480×270에 그린 뒤 2배로 키워 assets/press/에 저장합니다.
 // 색은 기니의 방에서 뽑은 색(tools/pixel-kit.mjs PAL) 위주, 검은 외곽선 + 3~4단계 덩어리 음영.
-//   bg-press-hall.png  뒤 배경(불투명): 커튼 가림막·크림 벽·세이지 징두리·무대 커튼·회견 판·현수막·조명·화분·무대 마루·객석 바닥
-//   press-front.png    책상·마이크·물병·컵·이름표·객석 두 줄(투명) → 기니보다 앞
+//   bg-press-hall.png  뒤 배경(불투명): 사무실 천장 조명·크림 벽·나무 흡음 패널·생중계 TV·시계·백드롭·간판·조명·회사 깃발·카펫 단
+//   press-front.png    책상·마이크·물병·컵·이름표·객석 두 줄·방송 카메라·낮은 칸막이(투명) → 기니보다 앞
+// 극장처럼 보이지 않게: 커튼·물결 가림막·금테·술 장식은 쓰지 않습니다.
 //   reporter-{0,1,2}.png / -raise.png  기자 뒷모습(tools/press-people.mjs)
 // 자리는 games/press/art.js의 PRESS(코드 좌표 × 1.5 = 화면, ÷ 2 = 그림 칸)에 맞춥니다. 글자(현수막·이름표)는 게임이 그립니다.
 import path from 'node:path';
@@ -23,98 +24,86 @@ for (const ramp of [PAL.wood, PAL.cream, PAL.sage, PAL.leaf]) ramp.forEach((c, i
 
 const bg = new Img(W, H, PAL.dark[2]);
 
-// ---- 벽 ----
+// 3×5 픽셀 글자(로고·표지용)
+const FONT3 = { G: ['111', '100', '101', '101', '111'], U: ['101', '101', '101', '101', '111'], I: ['111', '010', '010', '010', '111'], N: ['101', '111', '111', '111', '101'], E: ['111', '100', '110', '100', '111'], A: ['010', '101', '111', '101', '101'], T: ['111', '010', '010', '010', '010'], V: ['101', '101', '101', '101', '010'], P: ['110', '101', '110', '100', '100'], R: ['110', '101', '110', '101', '101'], S: ['111', '100', '111', '001', '111'], L: ['100', '100', '100', '100', '111'], W: ['101', '101', '111', '111', '101'] };
+const tinyText = (img, text, x, y, color) => [...text].forEach((ch, k) => FONT3[ch]?.forEach((row, j) => [...row].forEach((v, i) => { if (v === '1') img.put(x + k * 4 + i, y + j, color); })));
+const textW = (text) => text.length * 4 - 1;
+
+// ---- 천장(사무실 천장판 + 매립 조명) y 0~14 ----
+bg.rect(0, 0, W, 14, '#d8d2c4');
+for (let x = 0; x < W; x += 30) bg.vline(x, 0, 13, '#b8b0a0');
+bg.hline(0, W, 6, '#b8b0a0'); bg.hline(0, W, 12, '#c8c0b0');
+for (const lx of [45, 165, 285, 405]) { bg.rect(lx, 1, 30, 4, '#fffbe8'); bg.hline(lx, lx + 29, 1, '#ffffff'); bg.hline(lx, lx + 29, 4, '#f1ce91'); bg.vline(lx - 1, 1, 4, '#9a9284'); bg.vline(lx + 30, 1, 4, '#9a9284'); }
+bg.rect(0, 13, W, 2, '#8a8274'); bg.hline(0, W, 14, OUT);
+
+// ---- 벽: 가운데 크림 벽, 양옆 나무 흡음 패널 y 15~100 ----
 const r = rng(41);
-bg.rect(0, 0, W, WALL_BOTTOM, '#f1ce91');
-for (let i = 0; i < 26; i++) { // 얼룩(방 벽처럼 옅은 덩어리)
-  const cx = r() * W, cy = 24 + r() * 60, rx = 8 + r() * 22, ry = 3 + r() * 7, c = r() < .6 ? '#e8be7c' : '#deb478';
-  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (inEllipse(x, y, cx, cy, rx, ry) && ((x * 3 + y * 5) % 7 > 1 || inEllipse(x, y, cx, cy, rx * .7, ry * .7))) if (y < 76) bg.put(x, y, c);
+bg.rect(0, 15, W, WALL_BOTTOM - 15, '#f1ce91');
+for (let i = 0; i < 14; i++) { // 옅은 얼룩
+  const cx = 110 + r() * 260, cy = 24 + r() * 60, rx = 8 + r() * 20, ry = 3 + r() * 6;
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (inEllipse(x, y, cx, cy, rx, ry) && y < 94) bg.put(x, y, '#e8be7c');
 }
-// 세로 벽 기둥(나무)
-for (const px of [56, 152, 328, 424]) { bg.rect(px - 4, 14, 8, 62, WD5); bg.rect(px - 4, 14, 2, 62, WD8); bg.rect(px + 2, 14, 2, 62, WD3); bg.vline(px - 5, 14, 75, OUT); bg.vline(px + 4, 14, 75, OUT); }
-// 징두리(세이지 판자) y 76~100
-bg.rect(0, 76, W, 24, '#6e856c');
-for (let x = 0; x < W; x += 10) { bg.vline(x, 80, 97, '#4d6657'); bg.vline(x + 1, 80, 97, '#8aafa2'); }
-bg.rect(0, 76, W, 4, WD5); bg.hline(0, W, 76, WD8); bg.hline(0, W, 79, WD2); bg.hline(0, W, 75, OUT); bg.hline(0, W, 80, '#4d6657'); // 위 몰딩
-bg.rect(0, 97, W, 3, '#3c6b61'); bg.hline(0, W, 99, OUT); // 걸레받이
-for (let i = 0; i < 12; i++) { const x = r() * W | 0; bg.rect(x, 93 + (r() * 3 | 0), 2 + (r() * 5 | 0), 1, WD8); } // 긁힌 자국
-
-// ---- 무대 마루 y 100~186 (가로 널빤지 8칸 높이) ----
-for (let y = WALL_BOTTOM, row = 0; y < STAGE; y += 8, row++) {
-  for (let x = -(row % 3) * 22, k = 0; x < W; k++) {
-    const len = 46 + ((row * 31 + k * 17) % 5) * 9, base = [WD5, WD4, WD5, WD3][(row + k) % 4];
-    bg.rect(x, y, len, 8, base);
-    bg.hline(x, x + len - 1, y, WD7); bg.hline(x, x + len - 1, y + 7, WD2); bg.vline(x, y, y + 7, WD1);
-    for (let g = 0; g < 3; g++) { const gx = x + 4 + ((k * 13 + g * 19 + row * 7) % Math.max(5, len - 10)), gy = y + 2 + ((g + k + row) % 4); bg.rect(gx, gy, 3 + (g * 5 + k) % 6, 1, g % 2 ? WD3 : WD6); } // 결
-    x += len;
-  }
+function slats(x0, x1) {
+  for (let x = x0; x < x1; x++) { const u = (x - x0) % 6; for (let y = 15; y < 95; y++) bg.put(x, y, u === 0 ? WD1 : u === 1 ? WD7 : u < 4 ? WD5 : WD4); }
+  for (let k = 0; k < 18; k++) { const x = x0 + 2 + (k * 13) % (x1 - x0 - 4), y = 20 + (k * 29) % 66; if ((x - x0) % 6 > 1) bg.vline(x, y, y + 4 + k % 5, WD3); } // 나뭇결
+  bg.rect(x0, 15, x1 - x0, 3, WD3); bg.hline(x0, x1 - 1, 15, WD6); bg.hline(x0, x1 - 1, 18, OUT);
+  bg.vline(x0 - 1, 15, 99, OUT); bg.vline(x1, 15, 99, OUT);
 }
-bg.rect(0, WALL_BOTTOM, W, 2, WD1); // 벽 밑 그늘
-// 무대 가운데 조명 웅덩이(두 단계)
-bg.remap(LIGHTER, (x, y) => y >= WALL_BOTTOM + 2 && y < STAGE && inEllipse(x, y, 240, 160, 120, 22) && (x + y) % 2 === 0);
-bg.remap(LIGHTER, (x, y) => y >= WALL_BOTTOM + 2 && y < STAGE && inEllipse(x, y, 240, 160, 96, 16));
+slats(0, 104); slats(376, 480);
+bg.rect(0, 95, W, 5, '#3c6b61'); bg.hline(0, W, 95, '#69968a'); bg.hline(0, W, 94, OUT); bg.hline(0, W, 99, OUT); // 걸레받이
+// 오른쪽 벽 TV(생중계 화면) — 왼쪽 위는 게이지 자리라 비워 둠
+(function tv(x, y) {
+  const g = new Img(60, 38);
+  g.rect(0, 0, 60, 36, '#2a2e3a'); g.hline(0, 59, 0, '#4a5268'); g.rect(2, 2, 56, 31, '#1f2840');
+  g.rect(3, 3, 54, 29, '#46598a'); g.rect(3, 22, 54, 10, '#35436a'); // 방송 화면(뉴스 스튜디오 느낌)
+  g.blit(guineaFace(15, 'color'), 21, 6);
+  g.rect(3, 25, 54, 6, '#b8424f'); g.hline(3, 56, 25, '#cf5a68'); tinyText(g, 'GUINEA', 14, 26, '#fff0d2'); // 자막 띠
+  g.rect(4, 4, 16, 7, '#c23b3b'); g.put(6, 7, '#ffffff'); g.put(6, 6, '#ffffff'); g.put(7, 7, '#ffffff'); g.put(7, 6, '#ffffff'); tinyText(g, 'LIVE', 9, 5, '#ffffff'); // LIVE
+  g.rect(26, 36, 8, 2, '#2a2e3a');
+  g.outline(); bg.blit(g, x, y);
+})(414, 32);
+// 왼쪽 벽시계(게이지 아래)
+(function clock(cx, cy) {
+  const g = new Img(22, 22), c = 11;
+  g.ellipse(c, c, 10, 10, '#3a3f50'); g.ellipse(c, c, 8.5, 8.5, '#fff0d2'); g.ellipse(c + 1, c + 1, 7, 7, '#fff0d2');
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; g.put(Math.round(c - .5 + Math.cos(a) * 7), Math.round(c - .5 + Math.sin(a) * 7), k % 3 ? '#b8b0a0' : '#3a3f50'); }
+  g.line(c, c, c, c - 6, '#17161b'); g.line(c, c, c + 4, c + 2, '#17161b'); g.put(c, c, '#c23b3b');
+  g.outline(); bg.blit(g, cx - 11, cy - 11);
+})(30, 64);
 
-// ---- 회견 판(남색 천 + 금테 + 반복 로고) (112,22) 256×112 ----
+// ---- 무대(낮은 단, 회색빛 카펫) y 100~186 ----
+const CARP = ['#2f3445', '#3a4055', '#454b63', '#535a75', '#646c8a'];
+for (let y = WALL_BOTTOM; y < STAGE; y++) for (let x = 0; x < W; x++) {
+  const u = (x + (y >> 2) * 2) % 12, v = y % 4;
+  bg.put(x, y, u === 0 && v === 0 ? CARP[1] : CARP[2]);
+}
+bg.rect(0, WALL_BOTTOM, W, 2, CARP[0]);
+const LIT = { [CARP[1]]: CARP[2], [CARP[2]]: CARP[3], [CARP[3]]: CARP[4] };
+bg.remap(LIT, (x, y) => y >= WALL_BOTTOM + 2 && y < STAGE && inEllipse(x, y, 240, 160, 130, 24) && (x + y) % 2 === 0);
+bg.remap(LIT, (x, y) => y >= WALL_BOTTOM + 2 && y < STAGE && inEllipse(x, y, 240, 160, 100, 17));
+
+// ---- 백드롭(남색 판 + 반복 로고) (112,22) 256×112 ----
 const P = { x: 112, y: 22, w: 256, h: 112 };
 const NAVY = ['#46598a', '#35436a', '#2a3550', '#1f2840', '#161d30'];
-for (const lx of [P.x + 16, P.x + P.w - 24]) { bg.rect(lx, P.y + P.h, 8, 4, WD3); bg.rect(lx - 3, P.y + P.h + 3, 14, 2, WD1); bg.hline(lx - 3, lx + 10, P.y + P.h + 5, OUT); } // 받침
-for (let y = P.y; y < P.y + P.h; y++) for (let x = P.x; x < P.x + P.w; x++) {
-  const u = (x - P.x) % 21; // 세로 주름
-  bg.put(x, y, u === 0 || u === 1 ? NAVY[1] : u >= 17 ? (u === 20 ? NAVY[4] : NAVY[3]) : NAVY[2]);
-}
-bg.remap({ [NAVY[2]]: NAVY[1], [NAVY[3]]: NAVY[2], [NAVY[1]]: NAVY[0] }, (x, y) => inEllipse(x, y, 240, 92, 82, 40) && x >= P.x && x < P.x + P.w && y >= P.y && y < P.y + P.h); // 조명 받은 가운데
-const logo = guineaFace(9, 'gold');
-for (let row = 0, y = P.y + 36; y < P.y + P.h - 12; y += 24, row++) for (let x = P.x + 12 + (row % 2) * 28; x < P.x + P.w - 16; x += 56) {
+for (const lx of [P.x + 14, P.x + P.w - 22]) { bg.rect(lx, P.y + P.h, 8, 5, '#5b6475'); bg.rect(lx - 6, P.y + P.h + 4, 20, 2, '#3a3f50'); bg.hline(lx - 6, lx + 13, P.y + P.h + 6, OUT); } // 받침 다리
+for (let y = P.y; y < P.y + P.h; y++) for (let x = P.x; x < P.x + P.w; x++) bg.put(x, y, x < P.x + 3 ? NAVY[1] : x > P.x + P.w - 4 ? NAVY[3] : NAVY[2]);
+bg.remap({ [NAVY[2]]: NAVY[1] }, (x, y) => inEllipse(x, y, 240, 96, 90, 42) && ((x + y) % 2 === 0 || inEllipse(x, y, 240, 98, 70, 32))); // 조명 받은 가운데
+const logo = guineaFace(11, 'gold');
+for (let row = 0, y = P.y + 34; y < P.y + P.h - 12; y += 25, row++) for (let x = P.x + 14 + (row % 2) * 40; x < P.x + P.w - 30; x += 80) {
   bg.blit(logo, x, y);
-  const sx = x + 30, sy = y + 6; // 별
-  if (sx < P.x + P.w - 6) for (const [dx, dy, c] of [[0, -2, '#d79a49'], [0, -1, '#f1c66e'], [-2, 0, '#d79a49'], [-1, 0, '#f1c66e'], [0, 0, '#fff0d2'], [1, 0, '#f1c66e'], [2, 0, '#d79a49'], [0, 1, '#f1c66e'], [0, 2, '#d79a49']]) bg.put(sx + dx, sy + dy, c);
+  tinyText(bg, 'GUINEA', x + 16, y + 2, '#f1c66e'); tinyText(bg, 'TV', x + 22, y + 8, '#d79a49');
 }
-// 금테
-(function frame(x, y, w, h) {
-  bg.rect(x - 4, y - 4, w + 8, 4, '#d79a49'); bg.rect(x - 4, y + h, w + 8, 4, '#a16d34'); bg.rect(x - 4, y, 4, h, '#d79a49'); bg.rect(x + w, y, 4, h, '#a16d34');
-  bg.hline(x - 3, x + w + 2, y - 3, '#f1c66e'); bg.vline(x - 3, y - 3, y + h + 2, '#f1c66e'); bg.hline(x - 1, x + w, y + h + 2, WD3); bg.vline(x + w + 2, y - 1, y + h + 2, WD3);
-  bg.hline(x - 5, x + w + 4, y - 5, OUT); bg.hline(x - 5, x + w + 4, y + h + 4, OUT); bg.vline(x - 5, y - 5, y + h + 4, OUT); bg.vline(x + w + 4, y - 5, y + h + 4, OUT);
-  bg.hline(x - 1, x + w, y - 1, OUT); bg.vline(x - 1, y - 1, y + h, OUT); bg.hline(x - 1, x + w, y + h, WD1); bg.vline(x + w, y - 1, y + h, WD1);
-  for (let k = x + 6; k < x + w - 4; k += 16) { bg.put(k, y - 2, '#fff0d2'); bg.put(k, y + h + 1, '#f1c66e'); } // 장식 점
+(function frame(x, y, w, h) { // 얇은 은색 테
+  bg.rect(x - 2, y - 2, w + 4, 2, '#aab4c4'); bg.rect(x - 2, y + h, w + 4, 2, '#5b6475'); bg.rect(x - 2, y, 2, h, '#8a94a8'); bg.rect(x + w, y, 2, h, '#5b6475');
+  bg.hline(x - 3, x + w + 2, y - 3, OUT); bg.hline(x - 3, x + w + 2, y + h + 2, OUT); bg.vline(x - 3, y - 3, y + h + 2, OUT); bg.vline(x + w + 2, y - 3, y + h + 2, OUT);
 })(P.x, P.y, P.w, P.h);
 
-// ---- 무대 커튼(양옆) + 위 가림막 ----
-const RED = ['#cf5a68', '#b8424f', '#8f2f3a', '#6e2230'];
-function curtain(x0, x1, tieY, side) {
-  for (let y = 10; y < STAGE; y++) {
-    const pinch = y > tieY - 6 && y < tieY + 6 ? 1 - Math.cos((y - tieY) / 6 * Math.PI / 2) : 1; // 묶은 자리에서 좁아짐
-    const width = Math.round((x1 - x0) * (y < tieY ? 1 - (y - 10) / (tieY - 10) * .35 : .65 + (y - tieY) / (STAGE - tieY) * .35) * (.85 + .15 * pinch));
-    const from = side < 0 ? x0 : x1 - width;
-    for (let x = from; x < from + width; x++) {
-      const u = ((x - x0 + (y < tieY ? 0 : Math.round((y - tieY) * .15 * -side))) % 9 + 9) % 9;
-      bg.put(x, y, u === 0 ? RED[0] : u < 3 ? RED[1] : u < 7 ? RED[2] : RED[3]);
-    }
-    bg.put(side < 0 ? from + width : from - 1, y, OUT);
-  }
-  const tx = side < 0 ? x0 + Math.round((x1 - x0) * .4) : x1 - Math.round((x1 - x0) * .4); // 금색 끈
-  bg.rect(tx - 7, tieY - 2, 14, 4, '#d79a49'); bg.hline(tx - 7, tx + 6, tieY - 2, '#f1c66e'); bg.hline(tx - 7, tx + 6, tieY + 1, WD4);
-  bg.rect(tx - 1, tieY + 2, 3, 8, '#d79a49'); bg.put(tx, tieY + 9, '#a16d34'); bg.put(tx - 1, tieY + 10, '#f1c66e'); bg.put(tx + 1, tieY + 10, '#f1c66e');
-  bg.hline(tx - 8, tx + 7, tieY - 3, OUT); bg.hline(tx - 8, tx + 7, tieY + 2, OUT);
-}
-curtain(0, 40, 118, -1); curtain(440, 480, 118, 1);
-for (let x = 0; x < W; x++) { // 위 가림막(물결 + 금술)
-  const sc = Math.round(Math.abs(Math.sin(x / 40 * Math.PI)) * 5), bottom = 16 + sc, u = x % 40;
-  for (let y = 0; y < bottom; y++) bg.put(x, y, y < 3 ? RED[3] : u < 2 ? RED[0] : u > 34 ? RED[3] : RED[2]);
-  bg.put(x, bottom - 3, '#f1c66e'); bg.put(x, bottom - 2, '#a16d34');
-  if (x % 2 === 0) for (let k = 0; k < 3 + (x % 4 ? 0 : 1); k++) bg.put(x, bottom - 1 + k, k === 2 ? '#a16d34' : '#d79a49');
-}
-bg.rect(0, 0, W, 4, PAL.dark[2]); bg.hline(0, W, 4, OUT); // 천장
-
-// ---- 현수막(빨간 천) (166,29) 148×22 ----
+// ---- 간판(빨간 판) (166,29) 148×22 — 글자는 게임이 그림 ----
 const B = { x: 166, y: 29, w: 148, h: 22 };
-for (const hx of [184, 296]) bg.line(hx + (hx < 240 ? -10 : 10), 20, hx, B.y - 3, WD1); // 줄
-for (let y = B.y; y < B.y + B.h; y++) for (let x = B.x; x < B.x + B.w; x++) { const u = (x - B.x) % 24; bg.put(x, y, y < B.y + 2 ? RED[3] : u === 0 ? RED[0] : u > 20 ? RED[3] : RED[1]); }
-bg.hline(B.x, B.x + B.w - 1, B.y + 2, '#f1c66e'); bg.hline(B.x, B.x + B.w - 1, B.y + B.h - 3, '#f1c66e'); bg.hline(B.x, B.x + B.w - 1, B.y + B.h - 2, '#a16d34');
-for (let x = B.x; x < B.x + B.w; x += 2) { bg.put(x, B.y + B.h, '#d79a49'); bg.put(x, B.y + B.h + 1, '#d79a49'); bg.put(x, B.y + B.h + 2, '#a16d34'); } // 술
-bg.vline(B.x - 1, B.y, B.y + B.h, OUT); bg.vline(B.x + B.w, B.y, B.y + B.h, OUT);
-bg.rect(B.x - 6, B.y - 4, B.w + 12, 3, WD6); bg.hline(B.x - 6, B.x + B.w + 5, B.y - 4, WD8); bg.hline(B.x - 6, B.x + B.w + 5, B.y - 2, WD2); // 막대
-for (const ex of [B.x - 8, B.x + B.w + 6]) { bg.rect(ex, B.y - 5, 3, 5, WD3); bg.put(ex + 1, B.y - 4, WD8); }
-bg.hline(B.x - 8, B.x + B.w + 8, B.y - 5, OUT); bg.hline(B.x - 6, B.x + B.w + 5, B.y - 1, OUT);
+bg.rect(B.x, B.y, B.w, B.h, '#b8424f'); bg.hline(B.x, B.x + B.w - 1, B.y, '#cf5a68'); bg.rect(B.x, B.y + B.h - 2, B.w, 2, '#8f2f3a');
+bg.rect(B.x + 2, B.y + 2, B.w - 4, 1, '#e8a0a8'); bg.rect(B.x + 2, B.y + B.h - 4, B.w - 4, 1, '#e8a0a8'); // 안쪽 줄
+bg.hline(B.x - 1, B.x + B.w, B.y - 1, OUT); bg.hline(B.x - 1, B.x + B.w, B.y + B.h, OUT); bg.vline(B.x - 1, B.y - 1, B.y + B.h, OUT); bg.vline(B.x + B.w, B.y - 1, B.y + B.h, OUT);
+bg.rect(B.x + 1, B.y + B.h + 1, B.w, 1, NAVY[4]); // 그림자
 
 // ---- 조명 스탠드(양옆) ----
 function standLight(x, dir) {
@@ -126,44 +115,34 @@ function standLight(x, dir) {
   const lx = dir > 0 ? 28 : 4; g.rect(lx, 4, 8, 18, '#2a2e3a'); g.rect(lx + 2, 7, 4, 12, '#fff0d2'); g.rect(lx + 2, 8, 2, 4, '#ffffff'); // 렌즈
   g.rect(dir > 0 ? lx + 6 : lx - 2, 1, 4, 3, '#2a2e3a'); g.rect(dir > 0 ? lx + 6 : lx - 2, 22, 4, 3, '#2a2e3a'); // 날개
   g.outline();
-  for (let y = STAGE - 100; y < STAGE; y++) { // 빛 기둥: 한 단계 밝게(줄무늬 계단)
-    const t = (y - (STAGE - 100)) / 100, x0 = x + dir * (18 + t * 120), half = 3 + t * 26;
-    for (let px = Math.round(x0 - half); px < x0 + half; px++) { const c = bg.get(px, y); if (c && LIGHTER[c] && (px + y) % 2 === 0 && px > 44 && px < 436) bg.put(px, y, LIGHTER[c]); }
-  }
   bg.blit(g, x - 20, STAGE - 112);
   bg.rect(x - 16, STAGE - 2, 32, 1, OUT, .35);
 }
 standLight(60, 1); standLight(420, -1);
 
-// ---- 화분(무대 위, 회견 판 양옆) ----
-function plant(cx, base, seed) {
-  const g = new Img(44, 64), rr = rng(seed), L = PAL.leaf;
-  for (let i = 0; i < 9; i++) {
-    const a = -Math.PI / 2 + (i - 4) * .32 + (rr() - .5) * .2, len = 16 + rr() * 14;
-    const lx = 22 + Math.cos(a) * len * .9, ly = 44 + Math.sin(a) * len;
-    g.line(22, 44, Math.round(lx), Math.round(ly), L[1]);
-    const rx = 4 + rr() * 2, ry = 7 + rr() * 2, tilt = Math.cos(a) * .6;
-    for (let y = -ry; y <= ry; y++) for (let x = -rx - 3; x <= rx + 3; x++) {
-      const xx = x - y * tilt; if (!inEllipse(xx, y, 0, 0, rx, ry)) continue;
-      g.put(Math.round(lx + x), Math.round(ly + y), Math.abs(xx) < .6 ? L[1] : xx < -rx * .25 ? L[3] : xx > rx * .4 ? L[1] : L[2]);
-    }
-    g.put(Math.round(lx - rx * .4), Math.round(ly - ry * .4), L[4]);
+// ---- 회사 깃발(백드롭 양옆) ----
+function flag(cx, base, F, mark) {
+  const g = new Img(34, 104), px = 6;
+  g.rect(px - 1, 6, 3, 92, '#c9a96e'); g.vline(px - 1, 6, 97, '#e8c88a'); g.vline(px + 1, 6, 97, '#9b7a3e'); // 깃대
+  g.ellipse(px, 4, 3, 3, '#f1c66e'); g.put(px - 1, 3, '#fff0d2'); // 금 꼭지
+  for (const [fx, fy] of [[px - 7, 102], [px + 7, 102], [px, 100]]) g.line(px, 94, fx, fy, '#5b6475'); // 받침
+  for (let y = 10; y < 70; y++) { // 늘어진 깃발: 깃대에 붙고 아래로 갈수록 좁아짐, 세로 주름
+    const t = (y - 10) / 60, w = Math.round(24 - t * 14 - Math.max(0, t - .8) * 30);
+    for (let x = px + 2; x < px + 2 + w; x++) { const u = (x - px + Math.round(t * 3)) % 7; g.put(x, y, u === 0 ? F[0] : u < 4 ? F[1] : u < 6 ? F[2] : F[3]); }
   }
+  if (mark) g.blit(mark, px + 6, 18);
   g.outline();
-  const pot = new Img(24, 20);
-  for (let y = 4; y < 20; y++) { const half = 9 - (y - 4) * .2; pot.rect(Math.round(12 - half), y, Math.round(half * 2), 1, '#cb7a3c'); pot.rect(Math.round(12 - half), y, 3, 1, '#d79a49'); pot.rect(Math.round(12 + half) - 4, y, 4, 1, '#a16d34'); }
-  pot.rect(1, 0, 22, 5, '#d79a49'); pot.hline(1, 22, 0, '#f1c66e'); pot.hline(1, 22, 4, '#a16d34'); pot.outline();
-  g.blit(pot, 10, 42);
-  bg.rect(cx - 12, base - 1, 26, 2, OUT, .3);
-  bg.blit(g, cx - 22, base - 62);
+  bg.blit(g, cx - px, base - 102);
+  bg.rect(cx - 8, base - 1, 18, 2, OUT, .3);
 }
-plant(92, 136, 7); plant(388, 136, 19);
+flag(90, 134, ['#fff0d2', '#fbe4bc', '#e6cca1', '#c9b48e'], guineaFace(12, 'color'));
+flag(386, 134, ['#7fa6d8', '#3f6fb0', '#2f5590', '#213e6a'], (() => { const s = new Img(13, 13); for (const [dx, dy] of [[6, 1], [6, 2], [5, 3], [6, 3], [7, 3], [1, 5], [2, 5], [3, 5], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [9, 5], [10, 5], [11, 5], [3, 6], [4, 6], [5, 6], [6, 6], [7, 6], [8, 6], [9, 6], [4, 7], [5, 7], [6, 7], [7, 7], [8, 7], [4, 8], [5, 8], [7, 8], [8, 8], [3, 9], [4, 9], [8, 9], [9, 9]]) s.put(dx, dy, '#f1c66e'); return s; })());
 
-// ---- 무대 앞 판 + 객석 바닥 ----
-bg.rect(0, STAGE, W, 8, WD3); bg.hline(0, W, STAGE, WD8); bg.hline(0, W, STAGE + 1, WD6); bg.hline(0, W, STAGE + 7, WD1);
-for (let x = 0; x < W; x += 16) { bg.vline(x, STAGE + 2, STAGE + 6, WD1); bg.vline(x + 1, STAGE + 2, STAGE + 6, WD4); }
+// ---- 단 앞면(남색 천) + 객석 바닥(회색 카펫) ----
+bg.rect(0, STAGE, W, 8, NAVY[3]); bg.hline(0, W, STAGE, '#aab4c4'); bg.hline(0, W, STAGE + 1, NAVY[1]);
+for (let x = 0; x < W; x += 8) bg.vline(x, STAGE + 2, STAGE + 7, NAVY[4]);
 bg.hline(0, W, STAGE - 1, OUT); bg.hline(0, W, STAGE + 8, OUT);
-for (let y = STAGE + 9; y < H; y++) for (let x = 0; x < W; x++) { const u = (x + (y >> 3) * 4) % 8, v = y % 8; bg.put(x, y, Math.abs(u - 4) + Math.abs(v - 4) === 3 ? '#4a3328' : PAL.dark[3]); }
+for (let y = STAGE + 9; y < H; y++) for (let x = 0; x < W; x++) bg.put(x, y, (x + y * 3) % 10 === 0 ? '#2f3445' : '#38302a');
 bg.rect(0, STAGE + 9, W, 2, PAL.dark[2]);
 
 // ============ 앞(책상·소품·객석) ============
@@ -174,8 +153,7 @@ const desk = new Img(D.w + 4, D.h);
 desk.rect(0, 0, D.w + 4, 7, WD6); desk.hline(0, D.w + 3, 0, WD9); desk.hline(0, D.w + 3, 1, WD8); desk.hline(0, D.w + 3, 5, WD3); desk.hline(0, D.w + 3, 6, WD1); // 윗판
 for (let k = 0; k < 14; k++) { const x = 6 + ((k * 37) % (D.w - 16)); desk.rect(x, 2 + (k % 3), 6 + (k * 7) % 10, 1, k % 2 ? WD5 : WD8); } // 나뭇결
 for (let y = 7; y < D.h; y++) for (let x = 2; x < D.w + 2; x++) { const u = (x - 2) % 14; desk.put(x, y, y < 9 ? '#3c6b61' : u === 0 ? '#aeccc0' : u < 3 ? '#8aafa2' : u > 10 ? '#4d6657' : '#6e856c'); } // 천
-desk.rect(2, D.h - 9, D.w, 2, '#f1c66e'); desk.rect(2, D.h - 7, D.w, 1, '#a16d34'); // 금띠
-for (let x = 2; x < D.w + 2; x += 2) for (let k = 0; k < 5; k++) desk.put(x, D.h - 6 + k, k === 4 ? '#a16d34' : '#d79a49'); // 술
+desk.rect(2, 9, D.w, 1, '#fff0d2'); desk.rect(2, D.h - 3, D.w, 3, '#3c6b61'); // 윗단 흰 줄·밑단
 desk.outline(); front.blit(desk, D.x - 2, D.y - 1);
 const plate = new Img(46, 16); // 이름표(글자는 게임이)
 plate.rect(1, 1, 44, 12, '#fff0d2'); plate.hline(1, 44, 1, '#ffffff'); plate.rect(1, 11, 44, 2, '#f1ce91'); plate.rect(1, 13, 44, 2, '#deb478'); plate.outline();
@@ -208,6 +186,27 @@ for (const [row, top, dim, seed0] of [[0, 196, .28, 100], [1, 209, .1, 300]]) {
   }
 }
 for (const [px, top, dim] of phones) front.blit(phoneHand(dim), px - 5, top - 12);
+function tvCamera(x, dir) { // 삼각대 위 방송 카메라(옆모습, 렌즈가 무대 쪽)
+  const g = new Img(40, 44), m = (v) => (dir > 0 ? v : 39 - v);
+  for (const [fx, fy] of [[6, 43], [34, 43], [20, 42]]) g.line(20, 26, fx, fy, '#3a3f50');
+  g.rect(18, 22, 4, 6, '#2a2e3a');
+  for (let y = 8; y < 22; y++) for (let x = 6; x < 30; x++) g.put(m(x), y, y < 10 ? '#5b6475' : y > 19 ? '#2a2e3a' : '#3a3f50'); // 몸통
+  for (let y = 10; y < 20; y++) for (let x = 30; x < 38; x++) g.put(m(x), y, x === 37 ? '#9fd3e6' : '#2a2e3a'); // 렌즈 통
+  g.put(m(37), 12, '#ffffff');
+  for (let y = 3; y < 8; y++) for (let x = 10; x < 20; x++) g.put(m(x), y, '#3a3f50'); g.rect(Math.min(m(12), m(17)), 5, 6, 1, '#5b6475'); // 손잡이
+  g.put(m(8), 11, '#ff4a4a'); g.put(m(9), 11, '#ff4a4a'); // 촬영 중 불
+  for (let y = 12; y < 18; y++) for (let x = 2; x < 6; x++) g.put(m(x), y, '#2a2e3a'); // 뷰파인더
+  g.outline();
+  front.blit(g, x - 20, 191);
+}
+tvCamera(30, 1); tvCamera(450, -1);
+// 낮은 칸막이(관중은 상반신만): 나무 윗단 + 남색 천 판, 'PRESS' 표지
+const WALL_Y = 234;
+for (let y = WALL_Y; y < H; y++) for (let x = 0; x < W; x++) { const u = x % 60; front.put(x, y, u === 0 ? '#161d30' : u === 1 ? '#35436a' : '#2a3550'); }
+front.rect(0, WALL_Y, W, 4, WD6); front.hline(0, W, WALL_Y, WD9); front.hline(0, W, WALL_Y + 1, WD8); front.hline(0, W, WALL_Y + 3, WD2);
+front.hline(0, W, WALL_Y - 1, OUT); front.hline(0, W, WALL_Y + 4, OUT);
+front.rect(0, WALL_Y + 5, W, 2, '#1f2840');
+for (const px of [30, 150, 330, 450]) { const w = textW('PRESS') + 6; front.rect(px - w / 2, WALL_Y + 10, w, 9, '#fff0d2'); front.hline(px - w / 2, px + w / 2 - 1, WALL_Y + 18, '#deb478'); tinyText(front, 'PRESS', px - w / 2 + 3, WALL_Y + 12, '#2a3550'); }
 
 writePng(out('bg-press-hall.png'), bg);
 writePng(out('press-front.png'), front);
