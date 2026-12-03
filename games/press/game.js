@@ -1,0 +1,391 @@
+import { drawGuinea } from '../../app/draw.js';
+import { COLORS, TEXT } from '../../app/game-theme.js';
+import { HUD, hudRowY } from '../../app/gauge.js';
+import { sound } from '../../app/sound.js';
+import { PRESS, paintPressBack, paintPressFront, drawBannerText, drawNameplate, drawReporter, drawFlash, drawEmergency } from './art.js';
+import { buildSchedule, judgeTyping, favorScore, dodgeScore, createDodge, OPINION, TYPE_SECONDS, KIND_INFO, SHOUT, ROUNDS } from './round.js';
+import { createOpinionFx } from './fx.js';
+
+// 기자회견(마지막 미니게임). 규칙·문구·점수 = round.js, 그림 = art.js, 여론 게이지 연출 = fx.js.
+// 진행: ROUND n 표시 → 질문 9개(라운드마다 유리·중립·불리 하나씩) → 끝. 실패해도 계속 가고 여론만 바뀝니다.
+//  유리(파랑) = 기니 머리 위 말풍선의 회색 글자를 키보드로 그대로 타이핑(15초). 맞게 친 글자는 검정, 틀린 글자는 빨강.
+//  중립(노랑) = 기니 옆 선택지를 ↑↓(←→)로 고르고 Space.
+//  불리(빨강) = 비상 사태! 기니가 책상 위로 올라오고 질문 글자가 한 글자씩 날아옴 → ←→ 이동, ↑·Space 점프로 피하기 → "진짜 아닙니다!!!"
+export const TIMING = { round: 1.4, ask: .9, askAttack: 1.6, react: 1.5, shout: 1.4, settle: .5, end: 2.2 };
+const OPINION_GAUGE = () => ({ x: HUD.x, y: hudRowY(2), w: HUD.w });
+const INK = '#1d1a1c';
+
+export function finalReason(opinion) {
+  if (opinion >= 70) return `여론 ${opinion}점! 여론이 기니 편으로 확 돌아섰어요.`;
+  if (opinion >= 45) return `여론 ${opinion}점. 조금씩 기니 쪽으로 기울고 있어요.`;
+  return `여론 ${opinion}점. 아직 차갑지만, 진실은 전해졌어요.`;
+}
+
+export function createPressGame({ p, onFinish, report, random = Math.random, document: doc = globalThis.document }) {
+  let schedule, qi, phase, phaseT, clock, fx, flashes, flashLeft, back, front, disposed, finished;
+  let typing = null, choice = null, dodge = null, react = null, shake = 0, bursts = [];
+  let guinea = { x: PRESS.seat.x, y: PRESS.seat.y, facing: 'down', front: false };
+
+  const q = () => schedule[qi];
+  const go = (name) => { phase = name; phaseT = 0; enter(name); };
+
+  // ── 타이핑 입력창(한글 IME 조합 처리). 화면에는 안 보이고 말풍선 위에 투명하게 놓입니다. ──
+  function openInput() {
+    const stage = doc?.getElementById?.('stage');
+    if (!stage || typeof doc.createElement !== 'function') return null;
+    const el = doc.createElement('input');
+    el.type = 'text'; el.className = 'press-type'; el.autocomplete = 'off'; el.spellcheck = false;
+    el.setAttribute('lang', 'ko'); el.setAttribute('aria-label', `답변을 입력하세요: ${q().question.answer}`);
+    const sync = (composing) => {
+      if (!typing) return;
+      const before = judgeTyping(typing.answer, typing.typed, typing.composing).wrong;
+      typing.typed = el.value; typing.composing = composing;
+      const after = judgeTyping(typing.answer, typing.typed, composing).wrong;
+      sound.play(after > before ? 'key-wrong' : 'ui-type');
+    };
+    el.addEventListener('compositionstart', () => { if (typing) typing.composing = true; });
+    el.addEventListener('compositionend', () => sync(false));
+    el.addEventListener('input', (event) => sync(!!event.isComposing));
+    el.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === 'Tab') event.preventDefault(); });
+    el.addEventListener('blur', (event) => { if (!event.relatedTarget) setTimeout(() => { if (typing?.el === el) el.focus(); }, 0); }); // 화면을 눌러도 계속 입력
+    stage.appendChild(el);
+    el.focus();
+    return el;
+  }
+  function closeInput() { typing?.el?.remove?.(); if (typing) typing.el = null; }
+
+  function enter(name) {
+    const item = q();
+    if (name === 'ask') {
+      guinea = { x: PRESS.seat.x, y: PRESS.seat.y, facing: 'down', front: false };
+      flashLeft = 0; for (let i = 0; i < 3; i++) flashes.push({ x: 40 + random() * 560, y: 250 + random() * 40, life: 1 - i * .2 });
+      sound.play('camera-flash');
+      if (item.kind === 'attack') sound.play('press-siren');
+    } else if (name === 'type') {
+      typing = { answer: item.question.answer, typed: '', composing: false, left: TYPE_SECONDS, warned: Math.ceil(TYPE_SECONDS) };
+      typing.el = openInput();
+    } else if (name === 'choose') {
+      choice = { cursor: 0, picked: null };
+    } else if (name === 'dodge') {
+      const box = questionBox(item);
+      dodge = createDodge({ text: item.question.ask, origin: { x: box.x + box.w / 2, y: box.y + box.h / 2 }, ground: { y: PRESS.standY, minX: PRESS.desk.x + 22, maxX: PRESS.desk.x + PRESS.desk.w - 22 }, startX: guinea.x, random });
+    } else if (name === 'shout') {
+      sound.play('press-shout');
+    } else if (name === 'end') {
+      sound.play('camera-flash');
+    }
+  }
+
+  function finishQuestion(delta, text, good) {
+    react = { delta, text, good, shown: fx.change(delta, { x: guinea.x, y: guinea.y - 40 }) };
+    go('react');
+  }
+
+  function nextQuestion() {
+    react = null; typing = null; choice = null; dodge = null; bursts = [];
+    qi++;
+    if (qi >= schedule.length) return go('end');
+    go(schedule[qi].round !== schedule[qi - 1].round ? 'round' : 'ask');
+  }
+
+  function progress() {
+    return phase === 'end' ? 1 : Math.min(1, (qi + (phase === 'react' ? 1 : 0)) / schedule.length);
+  }
+  function publish() {
+    const item = q();
+    report({
+      seconds: 0, progress: progress(),
+      opinion: fx.value, opinionGlow: fx.glow, opinionTint: fx.tint,
+      press: { phase, kind: item?.kind ?? '', round: String((item?.round ?? 0) + 1), question: String(qi + 1), answer: phase === 'type' ? typing?.answer ?? '' : '', hits: String(dodge?.hits ?? 0), opinion: String(fx.target) },
+    });
+  }
+
+  // ── 말풍선 배치 ──
+  function wrap(text, maxW, size = TEXT.body) {
+    p.textSize(size);
+    const lines = []; let line = '';
+    for (const word of text.split(' ')) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && p.textWidth(next) > maxW) { lines.push(line); line = word; } else line = next;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+  function questionBox(item) {
+    const lines = wrap(item.question.ask, 186);
+    p.textSize(TEXT.body);
+    const w = Math.ceil(Math.max(...lines.map((l) => p.textWidth(l))) + 22), h = lines.length * 15 + 14;
+    const rx = PRESS.reporters[item.reporter].x;
+    const x = Math.round(Math.max(8, Math.min(632 - w, rx - w / 2)));
+    return { x, y: PRESS.headTop - 10 - h, w, h, lines, tailX: rx };
+  }
+
+  // 글자 앞부분의 폭. p5 textWidth는 끝의 띄어쓰기를 빼고 재서, 끝에 표시 글자를 붙여 잰 뒤 뺍니다.
+  const advance = (s) => (s ? p.textWidth(`${s}|`) - p.textWidth('|') : 0);
+  function rect(x, y, w, h, c) { p.fill(c); p.rect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+  // 픽셀 말풍선: 검은 외곽 + 색 테두리 + 종이. tail = 꼬리 끝 {x, y}
+  function bubble(x, y, w, h, color, tail, fill = COLORS.paper) {
+    p.noStroke();
+    rect(x + 2, y, w - 4, h, COLORS.outline); rect(x, y + 2, w, h - 4, COLORS.outline);
+    rect(x + 2, y + 2, w - 4, h - 4, color);
+    rect(x + 4, y + 4, w - 8, h - 8, fill);
+    if (!tail) return;
+    const down = tail.y > y, base = down ? y + h - 2 : y + 2, n = Math.max(2, Math.round(Math.abs(tail.y - base) / 2));
+    for (let i = 0; i < n; i++) {
+      const k = 1 - i / n, half = Math.max(1, Math.round(5 * k)), yy = down ? base + i * 2 : base - (i + 1) * 2;
+      const cx = tail.x;
+      rect(cx - half - 2, yy, half * 2 + 4, 2, COLORS.outline);
+      rect(cx - half, yy, half * 2, 2, i < 1 ? fill : color);
+    }
+  }
+
+  function drawQuestionBubbles() {
+    const item = q(); if (!item) return;
+    const inRound = schedule.filter((s) => s.round === item.round);
+    const asking = ['ask', 'type', 'choose', 'dodge', 'react', 'shout', 'settle'].includes(phase);
+    // 아직 질문하지 않은 기자: 작은 "…" 말풍선(자리)
+    for (const s of inRound) {
+      const idx = schedule.indexOf(s);
+      if ((asking && idx === qi) || idx < qi) continue;
+      const rx = PRESS.reporters[s.reporter].x;
+      bubble(rx - 15, PRESS.headTop - 30, 30, 18, '#b6b5a9', { x: rx, y: PRESS.headTop - 6 });
+      p.fill(COLORS.inkSoft); p.textAlign(p.CENTER, p.CENTER); p.textSize(TEXT.small); p.text('…', rx, PRESS.headTop - 22);
+    }
+    if (!asking || phase === 'react' && item.kind === 'attack' || phase === 'shout' || phase === 'settle') return;
+    const box = questionBox(item), info = KIND_INFO[item.kind];
+    const pop = Math.min(1, phaseT / .15);
+    if (phase === 'ask' && pop < 1) { // 톡 튀어나옴
+      const ctx = p.drawingContext; ctx.save(); ctx.globalAlpha = pop;
+      bubble(box.x, box.y + (1 - pop) * 8, box.w, box.h, info.color, { x: box.tailX, y: PRESS.headTop - 2 });
+      ctx.restore(); return;
+    }
+    bubble(box.x, box.y, box.w, box.h, info.color, { x: box.tailX, y: PRESS.headTop - 2 });
+    rect(box.x + 4, box.y + 4, 4, box.h - 8, info.color); // 왼쪽 색 띠
+    p.textAlign(p.LEFT, p.TOP); p.textSize(TEXT.body); p.fill(COLORS.ink);
+    if (item.kind !== 'attack' || !dodge) { box.lines.forEach((line, i) => p.text(line, box.x + 12, box.y + 7 + i * 15)); return; }
+    // 불리: 이미 날아간 글자는 말풍선에서 빠짐
+    let used = dodge.launched;
+    box.lines.forEach((line, i) => {
+      [...line].forEach((ch, j) => {
+        if (ch.trim()) { if (used > 0) { used--; return; } }
+        p.text(ch, box.x + 12 + advance(line.slice(0, j)), box.y + 7 + i * 15);
+      });
+    });
+  }
+
+  // 유리: 기니 머리 위 말풍선(회색 음각 → 검정 / 빨강) + 남은 시간 막대
+  function drawTypingBubble() {
+    const t = typing; if (!t) return;
+    p.textSize(TEXT.body);
+    const tw = p.textWidth(t.answer), w = Math.ceil(tw + 28), h = 38, x = Math.round(320 - w / 2), y = 102;
+    bubble(x, y, w, h, KIND_INFO.favor.color, { x: 320, y: 150 });
+    const judge = judgeTyping(t.answer, t.typed, t.composing), chars = [...t.answer];
+    p.textAlign(p.LEFT, p.TOP);
+    chars.forEach((ch, i) => {
+      const cx = x + 14 + advance(chars.slice(0, i).join('')), cy = y + 8, mark = judge.marks[i];
+      if (mark === 'todo') { p.fill('#fffaf0'); p.text(ch, cx + 1, cy + 1); p.fill('#b9ab92'); p.text(ch, cx, cy); return; } // 음각
+      p.fill(mark === 'wrong' ? COLORS.danger : INK); p.text(ch, cx, cy);
+      if (mark === 'wrong' && ch.trim() === '') rect(cx, cy + 10, Math.max(4, advance(' ')), 2, COLORS.danger); // 틀린 띄어쓰기
+      if (mark === 'composing') rect(cx, cy + 13, p.textWidth(ch), 1, '#5b6475');
+    });
+    if (judge.extra) { p.fill(COLORS.danger); p.text('+'.repeat(Math.min(3, judge.extra)), x + 14 + tw + 2, y + 8); }
+    if (Math.floor(clock * 2.5) % 2 === 0 && judge.typed < chars.length) rect(x + 14 + advance(chars.slice(0, judge.typed).join('')), y + 7, 1, 13, INK); // 커서
+    const k = Math.max(0, t.left / TYPE_SECONDS), bw = w - 50;
+    rect(x + 12, y + 26, bw, 4, '#e6d6b8');
+    rect(x + 12, y + 26, Math.round(bw * k), 4, t.left <= 5 ? COLORS.danger : KIND_INFO.favor.color);
+    p.textAlign(p.RIGHT, p.CENTER); p.textSize(TEXT.small); p.fill(t.left <= 5 ? COLORS.danger : COLORS.inkSoft); p.text(`${Math.ceil(t.left)}초`, x + w - 8, y + 28);
+    hint('그대로 타이핑하세요 · 틀리면 지우고 다시', 92);
+  }
+  function hint(text, y) {
+    p.textAlign(p.CENTER, p.CENTER); p.textSize(TEXT.small);
+    p.fill('rgba(23,22,27,.85)'); const w = p.textWidth(text) + 12; p.rect(Math.round(320 - w / 2), y - 7, Math.round(w), 14);
+    p.fill(COLORS.light); p.text(text, 320, y);
+  }
+
+  // 중립: 기니 옆 선택지
+  function drawChoices() {
+    const item = q(), list = item.question.choices;
+    p.textSize(TEXT.body);
+    const w = Math.ceil(Math.max(...list.map(([t]) => p.textWidth(t))) + 34), rowH = 20, h = list.length * rowH + 30, x = 370, y = 92;
+    bubble(x, y, w, h, KIND_INFO.neutral.color, { x: 356, y: y + 40 });
+    list.forEach(([text], i) => {
+      const yy = y + 6 + i * rowH, on = choice.cursor === i;
+      if (on) { rect(x + 6, yy, w - 12, rowH - 2, KIND_INFO.neutral.light); const bob = Math.round(Math.sin(clock * 8)); for (let k = 0; k < 4; k++) rect(x + 10 + bob, yy + 5 + k, 2 + (k < 2 ? k * 2 : (3 - k) * 2), 1, COLORS.ink); }
+      p.textAlign(p.LEFT, p.CENTER); p.textSize(TEXT.body); p.fill(on ? INK : COLORS.inkSoft); p.text(text, x + 20, yy + rowH / 2);
+    });
+    p.textAlign(p.LEFT, p.CENTER); p.textSize(TEXT.small); p.fill(COLORS.inkSoft); p.text('↑↓ 고르기 · Space 답하기', x + 12, y + h - 12);
+  }
+
+  // 기니 말풍선(고른 답 / 외침)
+  function drawGuineaSays(text, { color = KIND_INFO.neutral.color, size = TEXT.body, ink = INK, jitter = 0 } = {}) {
+    p.textSize(size);
+    const w = Math.ceil(p.textWidth(text) + 26), h = size + 18, hx = guinea.x, top = guinea.y - 30;
+    const x = Math.round(Math.max(8, Math.min(632 - w, hx - w / 2))) + (jitter ? Math.round((random() - .5) * jitter) : 0), y = top - h - 10;
+    bubble(x, y, w, h, color, { x: hx, y: top - 2 });
+    p.textAlign(p.CENTER, p.CENTER); p.fill(ink); p.text(text, x + w / 2, y + h / 2);
+  }
+
+  function drawLetters() {
+    if (!dodge) return;
+    p.textAlign(p.CENTER, p.CENTER); p.textSize(TEXT.body);
+    for (const l of dodge.letters) {
+      if (l.phase === 'wait' || l.phase === 'gone') continue;
+      const ctx = p.drawingContext; ctx.save(); ctx.globalAlpha = l.phase === 'rise' ? .75 : 1;
+      p.push(); p.translate(Math.round(l.x), Math.round(l.y)); p.rotate(Math.sin(l.t * 6 + l.at) * .25);
+      p.noStroke(); p.fill(COLORS.outline); p.rect(-9, -9, 18, 18); p.fill(KIND_INFO.attack.color); p.rect(-8, -8, 16, 16); p.fill('#fff0d2'); p.rect(-6, -6, 12, 12);
+      p.fill(KIND_INFO.attack.color); p.text(l.ch, 0, 1);
+      p.pop(); ctx.restore();
+    }
+    for (const b of bursts) { p.fill(`rgba(255,${b.red ? 90 : 230},${b.red ? 80 : 160},${Math.min(1, b.life * 3)})`); p.rect(Math.round(b.x), Math.round(b.y), 3, 3); }
+  }
+
+  function drawBand(title, sub) {
+    const k = Math.min(1, phaseT / .2), ctx = p.drawingContext;
+    ctx.save(); ctx.globalAlpha = k * .8; p.fill(COLORS.void); p.rect(0, 128, 640, 64); ctx.restore();
+    p.fill(COLORS.gold); p.rect(0, 128, 640 * k, 2); p.rect(640 * (1 - k), 190, 640 * k, 2);
+    p.textAlign(p.CENTER, p.CENTER); p.textSize(20); p.fill(255, 240, 210, k * 255); p.text(title, 320, 152);
+    p.textSize(TEXT.small); p.fill(232, 188, 108, k * 255); p.text(sub, 320, 176);
+  }
+
+  function drawCaption() {
+    if (!react || phase !== 'react') return;
+    const a = Math.min(1, (TIMING.react - phaseT) * 3), lift = Math.min(8, phaseT * 20);
+    const text = react.text, y = (q().kind === 'favor' || q().kind === 'neutral' ? 90 : guinea.y - 56) - lift;
+    p.textSize(TEXT.body); const w = p.textWidth(text) + 16;
+    const ctx = p.drawingContext; ctx.save(); ctx.globalAlpha = a;
+    rect(320 - w / 2 - 1, y - 9, w + 2, 18, COLORS.outline); rect(320 - w / 2, y - 8, w, 16, react.good ? '#4d7a3a' : react.good === false ? '#9b3b38' : COLORS.night);
+    p.textAlign(p.CENTER, p.CENTER); p.fill('#fff0d2'); p.text(text, 320, y);
+    ctx.restore();
+  }
+
+  function drawScene() {
+    p.noSmooth();
+    p.image(back, 0, 0, 640, 360);
+    drawBannerText(p, false, clock);
+    if (!guinea.front) drawGuinea(p, guinea.x, guinea.y, guinea.facing, PRESS.guineaSize);
+    p.image(front, 0, 0, 640, 360);
+    drawNameplate(p);
+    if (guinea.front) drawGuinea(p, guinea.x, guinea.y, guinea.facing, PRESS.guineaSize);
+    PRESS.reporters.forEach((_, i) => drawReporter(p, i));
+  }
+
+  // 기니 자리: 앉음(책상에 절반 가려짐) ↔ 책상 위에 섬(불리 단계)
+  function placeGuinea() {
+    const item = q(), attack = item?.kind === 'attack';
+    if (dodge && phase === 'dodge') { const g = dodge.guinea; guinea = { x: g.x, y: g.y, facing: g.facing, front: true, invuln: g.invuln }; return; }
+    if (attack && phase === 'ask') { // 책상 위로 폴짝
+      const k = Math.max(0, Math.min(1, (phaseT - .5) / .5));
+      guinea = { x: PRESS.seat.x, y: PRESS.seat.y + (PRESS.standY - PRESS.seat.y) * k - Math.sin(Math.PI * k) * 26, facing: 'down', front: k > .3 };
+      return;
+    }
+    if (attack && phase === 'settle') { // 다시 자리로
+      const k = Math.min(1, phaseT / TIMING.settle), from = guinea.fromX ?? guinea.x;
+      guinea = { x: from + (PRESS.seat.x - from) * k, fromX: from, y: PRESS.standY + (PRESS.seat.y - PRESS.standY) * k - Math.sin(Math.PI * k) * 16, facing: 'down', front: k < .7 };
+      return;
+    }
+    if (attack && (phase === 'shout')) { guinea = { ...guinea, facing: 'down', front: true, invuln: 0 }; return; }
+    guinea = { x: PRESS.seat.x, y: PRESS.seat.y, facing: 'down', front: false };
+  }
+
+  return {
+    start() {
+      schedule = buildSchedule({ random });
+      qi = 0; clock = 0; disposed = false; finished = false; flashes = []; flashLeft = 0; bursts = []; shake = 0;
+      typing = null; choice = null; dodge = null; react = null;
+      fx = createOpinionFx({ value: OPINION.start, target: OPINION_GAUGE(), random });
+      back = paintPressBack(p); front = paintPressFront(p);
+      phase = 'round'; phaseT = 0;
+      publish();
+    },
+    update(dt, input = {}) {
+      if (disposed || finished) return;
+      clock += dt; phaseT += dt; shake = Math.max(0, shake - dt);
+      fx.update(dt);
+      const commands = input.commands ?? [];
+      // 객석 카메라 플래시
+      flashLeft -= dt;
+      if (flashLeft <= 0) { flashes.push({ x: 20 + random() * 600, y: 248 + random() * 50, life: 1 }); flashLeft = (q()?.kind === 'attack' && phase !== 'round' ? .25 : .7) + random() * .5; }
+      for (const f of flashes) f.life -= dt * 4;
+      flashes = flashes.filter((f) => f.life > 0);
+      for (const b of bursts) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 300 * dt; b.life -= dt; }
+      bursts = bursts.filter((b) => b.life > 0);
+
+      const item = q();
+      if (phase === 'round' && phaseT >= TIMING.round) go('ask');
+      else if (phase === 'ask' && phaseT >= (item.kind === 'attack' ? TIMING.askAttack : TIMING.ask)) go({ favor: 'type', neutral: 'choose', attack: 'dodge' }[item.kind]);
+      else if (phase === 'type') {
+        typing.left -= dt;
+        const second = Math.ceil(typing.left);
+        if (second < typing.warned && second <= 5 && second > 0) sound.play('timer-warning');
+        typing.warned = Math.min(typing.warned, second);
+        if (judgeTyping(typing.answer, typing.typed, typing.composing).complete) { closeInput(); sound.play('progress-up'); finishQuestion(favorScore(true), '또박또박 잘 답했어요!', true); }
+        else if (typing.left <= 0) { closeInput(); sound.play('food-miss'); finishQuestion(favorScore(false), '시간이 모자랐어요…', false); }
+      } else if (phase === 'choose') {
+        for (const c of commands) {
+          if (c === 'up' || c === 'left') { choice.cursor = (choice.cursor + 2) % 3; sound.play('choice-move'); }
+          else if (c === 'down' || c === 'right') { choice.cursor = (choice.cursor + 1) % 3; sound.play('choice-move'); }
+          else if (c === 'act') {
+            const [text, delta] = item.question.choices[choice.cursor];
+            choice.picked = text; sound.play('ui-button');
+            finishQuestion(delta, delta >= 8 ? '좋은 대답이에요!' : delta > 0 ? '무난한 대답이에요.' : '분위기가 싸늘해졌어요…', delta >= 8 ? true : delta > 0 ? null : false);
+            break;
+          }
+        }
+      } else if (phase === 'dodge') {
+        const launched = dodge.launched, hits = dodge.hits, air = dodge.guinea.air;
+        dodge.tick(dt, { x: input.x ?? 0, jump: commands.includes('up') || commands.includes('act') });
+        if (dodge.launched > launched) sound.play('letter-launch');
+        if (!air && dodge.guinea.air) sound.play('guinea-jump');
+        if (dodge.hits > hits) { sound.play('letter-hit'); shake = .25; }
+        for (const l of dodge.letters) if (l.hit && !l.burst) { l.burst = true; for (let i = 0; i < 10; i++) bursts.push({ x: l.x, y: l.y, vx: (random() - .5) * 160, vy: -40 - random() * 80, life: .5, red: true }); }
+        if (dodge.done) { guinea = { ...guinea, ...dodge.guinea, y: PRESS.standY, facing: 'down', front: true, invuln: 0 }; go('shout'); } // 그 자리에 내려와서 외침
+      } else if (phase === 'shout' && phaseT >= TIMING.shout) { guinea.fromX = guinea.x; go('settle'); }
+      else if (phase === 'settle' && phaseT >= TIMING.settle) {
+        const hits = dodge.hits;
+        finishQuestion(dodgeScore(hits), hits ? `글자 ${hits}개에 맞았어요` : '하나도 안 맞았어요!', hits ? false : true);
+      } else if (phase === 'react' && phaseT >= TIMING.react && !fx.busy) nextQuestion();
+      else if (phase === 'end' && phaseT >= TIMING.end && !fx.busy) {
+        finished = true; closeInput();
+        onFinish({ success: true, score: fx.target, reason: finalReason(fx.target) });
+        return;
+      }
+      placeGuinea();
+      publish();
+    },
+    draw() {
+      const item = q(), attackOn = item?.kind === 'attack' && ['ask', 'dodge', 'shout', 'settle'].includes(phase);
+      p.push();
+      if (shake > 0) p.translate(Math.round((random() - .5) * 6), Math.round((random() - .5) * 6));
+      p.noSmooth(); p.image(back, 0, 0, 640, 360);
+      drawBannerText(p, attackOn, clock);
+      const blink = guinea.invuln > 0 && Math.floor(clock * 14) % 2 === 0;
+      if (!guinea.front && !blink) drawGuinea(p, guinea.x, guinea.y, guinea.facing, PRESS.guineaSize);
+      p.image(front, 0, 0, 640, 360);
+      drawNameplate(p);
+      if (guinea.front && !blink) drawGuinea(p, guinea.x, guinea.y + (phase === 'shout' ? Math.round(Math.sin(clock * 40)) : 0), guinea.facing, PRESS.guineaSize);
+      for (const f of flashes) drawFlash(p, f);
+      const speaking = ['ask', 'type', 'choose', 'dodge'].includes(phase) && item;
+      PRESS.reporters.forEach((_, i) => {
+        const me = speaking && item.reporter === i;
+        drawReporter(p, i, { raise: me ? Math.min(1, phaseT / .25 + (phase === 'ask' ? 0 : 1)) : 0, talk: me && phase === 'ask', clock });
+      });
+      if (attackOn) drawEmergency(p, clock, phase === 'settle' ? 1 - phaseT / TIMING.settle : Math.min(1, phase === 'ask' ? phaseT / .3 : 1));
+      drawLetters();
+      p.pop();
+      drawQuestionBubbles();
+      if (phase === 'type') drawTypingBubble();
+      if (phase === 'choose') drawChoices();
+      if (phase === 'react' && item.kind === 'neutral' && choice?.picked) drawGuineaSays(choice.picked);
+      if (phase === 'react' && item.kind === 'favor' && react.good) drawGuineaSays(item.question.answer, { color: KIND_INFO.favor.color });
+      if (phase === 'shout') drawGuineaSays(SHOUT, { color: KIND_INFO.attack.color, size: 14, ink: '#a3262e', jitter: 3 });
+      if (phase === 'dodge' && dodge.clock < 1.6) hint('← → 피하기 · ↑ / Space 점프', 92);
+      if (phase === 'ask' && item.kind === 'attack') { const a = Math.floor(clock * 6) % 2; p.textAlign(p.CENTER, p.CENTER); p.textSize(20); p.fill(a ? '#ffe27a' : '#ff6a5a'); p.text('!! 비상 사태 !!', 320, 106); }
+      drawCaption();
+      if (phase === 'round') drawBand(`ROUND ${item.round + 1}`, `${ROUNDS}라운드 중 ${item.round + 1} · 기자 3명이 질문해요`);
+      if (phase === 'end') drawBand('기자회견 끝!', `최종 여론 ${fx.target}점`);
+      fx.draw(p);
+    },
+    drawScene,
+    dispose() { disposed = true; closeInput(); typing = null; back?.remove?.(); front?.remove?.(); back = front = null; },
+  };
+}

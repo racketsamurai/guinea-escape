@@ -57,7 +57,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .touch-controls button:active{background:#27364c}
 .touch-controls [data-direction="up"]{grid-column:2}.touch-controls [data-direction="left"]{grid-column:1;grid-row:2}
 .touch-controls [data-direction="down"]{grid-column:2;grid-row:2}.touch-controls [data-direction="right"]{grid-column:3;grid-row:2}
-.touch-controls [data-direction="act"]{display:none;grid-column:1/4;width:auto}.touch-controls[data-game="room"] [data-direction="act"],.touch-controls[data-game="hall"] [data-direction="act"]{display:block}
+.touch-controls [data-direction="act"]{display:none;grid-column:1/4;width:auto}.touch-controls[data-game="room"] [data-direction="act"],.touch-controls[data-game="press"] [data-direction="act"],.touch-controls[data-game="hall"] [data-direction="act"]{display:block}
 @media(hover:hover) and (pointer:fine){.touch-controls{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
@@ -156,7 +156,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .brief-rules{list-style:none;margin:0 0 calc(var(--u)*18);padding:0;display:grid;gap:calc(var(--u)*8)}
 .brief-rules li{display:flex;align-items:center;gap:calc(var(--u)*10);font-size:calc(var(--u)*var(--t-small));line-height:1.3}
 .brief-rules .chip{flex:none;min-width:calc(var(--u)*64);padding:calc(var(--u)*4) calc(var(--u)*6);box-sizing:border-box;text-align:center;background:var(--night);color:var(--light);font-weight:700;box-shadow:0 calc(var(--u)*2) 0 var(--outline)}
-.brief-rules .chip.good{background:#4d7a3a;color:#eaf6d8}.brief-rules .chip.bad{background:#9b3b38;color:#ffe3dc}.brief-rules .chip.warn{background:#e0a526;color:var(--outline)}
+.brief-rules .chip.good{background:#4d7a3a;color:#eaf6d8}.brief-rules .chip.info{background:#3f6fb0;color:#e6efff}.brief-rules .chip.bad{background:#9b3b38;color:#ffe3dc}.brief-rules .chip.warn{background:#e0a526;color:var(--outline)}
 .brief-start{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*16)}
 .result-card .brief-start .btn{min-width:calc(var(--u)*176)} /* 결과 카드 버튼: 같은 너비, 글자 가운데 */
 .brief-start .press{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);animation:brief-blink 1s steps(1) infinite}
@@ -170,3 +170,5 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .result-card.lose .brief-goal .bang{background:#e0736d;color:#fff3e8;box-shadow:inset calc(var(--u)*-3) calc(var(--u)*-3) 0 #a8423d,inset calc(var(--u)*3) calc(var(--u)*3) 0 #f6b3ad}
 .result-card .brief-goal .bang svg{display:block;fill:currentColor} /* ✓ × 픽셀 그림(main.js MARK) */
 .result-card .brief-goal{font-size:calc(var(--u)*var(--t-body))}
+/* 기자회견 타이핑 입력창(games/press/game.js): 기니 말풍선 위에 투명하게 놓임. 글자는 캔버스가 그림 */
+.press-type{position:absolute;z-index:2;left:calc(var(--u)*240);top:calc(var(--u)*140);width:calc(var(--u)*480);height:calc(var(--u)*80);opacity:0;border:0;padding:0;font-size:16px;caret-color:transparent;background:transparent;color:transparent}

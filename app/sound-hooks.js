@@ -6,6 +6,7 @@ import { lookAt } from '../story/looks.js';
 const WALKING = new Set(['room', 'hall', 'maze']); // 기니가 걸어다니는 게임(발소리)
 const STEP_GAP = .26;                      // 기니 발소리 간격(초)
 const GUARD_GAP = .6;                      // 경비원 발소리 간격(초)
+const OWN_PROGRESS_SOUND = new Set(['press']); // 진행도가 올라도 progress-up을 안 냄(기자회견은 여론 소리를 직접 냄)
 
 // 장면이 바뀔 때 낼 소리 목록: [{ name, delay }]. prev·next는 flow 상태(snapshot).
 export function screenSounds(prev, next) {
@@ -37,7 +38,7 @@ export function withSound(id, { onFinish, report }, make, play = sound.play) {
         talkKey = key; talking = !!talk;
       }
       if (info.still !== undefined) still = !!info.still;
-      if (typeof info.progress === 'number') { // 진행도 게이지가 한 번에 오름(방: 물건 확인, 먹이: +10). 이동으로 조금씩 오르는 건 소리 없음
+      if (typeof info.progress === 'number' && !OWN_PROGRESS_SOUND.has(id)) { // 진행도 게이지가 한 번에 오름(방: 물건 확인, 먹이: +10). 이동으로 조금씩 오르는 건 소리 없음
         if (lastProgress !== undefined && info.progress - lastProgress >= .09) play('progress-up', { delay: .2 });
         lastProgress = info.progress;
       }
