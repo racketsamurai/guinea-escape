@@ -116,10 +116,10 @@ test('dodge: a sideways letter hits a guinea that stays on the ground, a jump cl
   assert.equal(jumper.done, true);
 });
 
-test('press is the last game in the story and starts after the boss door', () => {
+test('press is the last game in the story and comes right after the office evidence scene', () => {
   const ids = storySteps.map((s) => s.id);
   assert.equal(ids.at(-1), 'press');
-  assert.equal(ids.indexOf('press'), ids.indexOf('outro') + 1);
+  assert.equal(ids.indexOf('press'), ids.indexOf('office-evidence') + 1);
   const press = storySteps.find((s) => s.id === 'press');
   assert.equal(press.kind, 'game');
   assert.ok(press.brief?.goal);

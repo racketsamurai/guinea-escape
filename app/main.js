@@ -7,6 +7,7 @@ import { createSeedGame } from '../games/seed/game.js';
 import { createMazeGame } from '../games/maze/game.js';
 import { createRoomScene } from '../games/room/game.js';
 import { createHallScene } from '../games/hall/game.js';
+import { createOfficeInvestigation } from '../games/office-investigation/game.js';
 import { createPressGame } from '../games/press/game.js';
 import { createGameInput } from './input.js';
 import { frameSeconds } from './frame-time.js';
@@ -26,7 +27,7 @@ let playerName = '기니';
 // 왼쪽 위 공통 게이지(진행도·포만도·(기자회견) 여론·남은 시간). 게임이 report()로 알려 준 값을 캔버스에 그립니다. 먹이 게임(seed)은 자기 게이지를 씁니다.
 let hud = { progress: 0, satiety: null, seconds: 0, maxSeconds: 0, opinion: null };
 let preview = null, previewKey = null; // 안내 팝업 뒤에 그릴 UI 없는 게임 장면(game.drawScene)
-const factories = { room: createRoomScene, seed: createSeedGame, hall: createHallScene, maze: createMazeGame, press: createPressGame };
+const factories = { room: createRoomScene, seed: createSeedGame, hall: createHallScene, maze: createMazeGame, 'office-investigation': createOfficeInvestigation, press: createPressGame };
 const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 공통 버튼(app/ui.css .btn). 주 버튼은 Enter·Space로도 눌립니다.
 // alt = 주 버튼과 같은 모양·다른 색(보조 동작), mark: false = ▶ 없이 글자만 가운데
