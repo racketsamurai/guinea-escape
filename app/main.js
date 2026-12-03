@@ -1,6 +1,6 @@
 import { createFlow } from './flow.js';
 import { storySteps } from '../story/script.js';
-import { assetManifest, foodArt, mazeArt } from '../assets/manifest.js';
+import { assetManifest, foodArt, mazeArt, pressArt } from '../assets/manifest.js';
 import { art, loadArt } from './art.js';
 import { LOOKS, lookAt, PHONE_FRAME, STORY_IMAGES } from '../story/looks.js';
 import { createSeedGame } from '../games/seed/game.js';
@@ -260,8 +260,8 @@ async function boot() {
         try { await document.fonts?.load?.(`12px ${FONT.family}`); p.textFont(FONT.family); } catch {} // 캔버스 글자도 같은 픽셀 글꼴
         // 현서 그림 불러오기(없는 그림은 각 게임의 임시 그림으로 대신). 대사 일러스트는 미리 받아 둡니다.
         if (typeof Image === 'function') for (const src of STORY_IMAGES) { const image = new Image(); image.src = src; storyPictures.push(image); } // 붙잡아 두면 캐시에 남음
-        const [backs, food, maze] = await Promise.all([loadArt(p, assetManifest, { required: true }), loadArt(p, foodArt), loadArt(p, mazeArt)]);
-        pictures = backs; Object.assign(art.food, food); Object.assign(art.maze, maze);
+        const [backs, food, maze, press] = await Promise.all([loadArt(p, assetManifest, { required: true }), loadArt(p, foodArt), loadArt(p, mazeArt), loadArt(p, pressArt)]);
+        pictures = backs; Object.assign(art.food, food); Object.assign(art.maze, maze); Object.assign(art.press, press);
         flow = createFlow({ steps: storySteps, clearInput, onChange: render,
           createGame(id,onFinish,{ satiety, satietyFrom } = {}) { // 지금 포만도와 바로 전 값(%, app/satiety.js)
             if (!factories[id]) throw new Error(`등록되지 않은 게임: ${id}`);

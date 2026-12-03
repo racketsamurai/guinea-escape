@@ -3,13 +3,13 @@ import { COLORS, TEXT } from '../../app/game-theme.js';
 import { HUD, hudRowY } from '../../app/gauge.js';
 import { sound } from '../../app/sound.js';
 import { PRESS, paintPressBack, paintPressFront, drawBannerText, drawNameplate, drawReporter, drawFlash, drawEmergency } from './art.js';
-import { buildSchedule, judgeTyping, favorScore, dodgeScore, createDodge, OPINION, TYPE_SECONDS, KIND_INFO, SHOUT, ROUNDS } from './round.js';
+import { buildSchedule, followUps, judgeTyping, favorScore, dodgeScore, createDodge, DODGE, OPINION, TYPE_SECONDS, KIND_INFO, SHOUT, ROUNDS } from './round.js';
 import { createOpinionFx } from './fx.js';
 
 // 기자회견(마지막 미니게임). 규칙·문구·점수 = round.js, 그림 = art.js, 여론 게이지 연출 = fx.js.
 // 진행: ROUND n 표시 → 질문 9개(라운드마다 유리·중립·불리 하나씩) → 끝. 실패해도 계속 가고 여론만 바뀝니다.
 //  유리(파랑) = 기니 머리 위 말풍선의 회색 글자를 키보드로 그대로 타이핑(15초). 맞게 친 글자는 검정, 틀린 글자는 빨강.
-//  중립(노랑) = 기니 옆 선택지를 ↑↓(←→)로 고르고 Space.
+//  중립(노랑) = 기니 옆 선택지를 ↑↓(←→)로 고르고 Space. 고른 답에 따라 같은 기자가 꼬리 질문 2개를 더 함.
 //  불리(빨강) = 비상 사태! 기니가 책상 위로 올라오고 질문 글자가 한 글자씩 날아옴 → ←→ 이동, ↑·Space 점프로 피하기 → "진짜 아닙니다!!!"
 export const TIMING = { round: 1.4, ask: .9, askAttack: 1.6, react: 1.5, shout: 1.4, settle: .5, end: 2.2 };
 const OPINION_GAUGE = () => ({ x: HUD.x, y: hudRowY(2), w: HUD.w });
@@ -24,9 +24,11 @@ export function finalReason(opinion) {
 export function createPressGame({ p, onFinish, report, random = Math.random, document: doc = globalThis.document }) {
   let schedule, qi, phase, phaseT, clock, fx, flashes, flashLeft, back, front, disposed, finished;
   let typing = null, choice = null, dodge = null, react = null, shake = 0, bursts = [];
+  let follow = null; // 중립 꼬리 질문: { queue: 남은 꼬리 질문, step: 지금 몇 번째(0 = 첫 질문), current: 지금 꼬리 질문 }
   let guinea = { x: PRESS.seat.x, y: PRESS.seat.y, facing: 'down', front: false };
 
   const q = () => schedule[qi];
+  const asked = (item = q()) => (item?.kind === 'neutral' && follow?.current ? follow.current : item?.question); // 지금 말풍선에 나오는 질문
   const go = (name) => { phase = name; phaseT = 0; enter(name); };
 
   // ── 타이핑 입력창(한글 IME 조합 처리). 화면에는 안 보이고 말풍선 위에 투명하게 놓입니다. ──
@@ -83,20 +85,24 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
 
   function nextQuestion() {
     react = null; typing = null; choice = null; dodge = null; bursts = [];
+    if (q()?.kind === 'neutral' && follow?.queue.length) { follow.current = follow.queue.shift(); follow.step++; go('ask'); return; } // 같은 기자의 꼬리 질문
+    follow = null;
     qi++;
     if (qi >= schedule.length) return go('end');
     go(schedule[qi].round !== schedule[qi - 1].round ? 'round' : 'ask');
   }
 
   function progress() {
-    return phase === 'end' ? 1 : Math.min(1, (qi + (phase === 'react' ? 1 : 0)) / schedule.length);
+    if (phase === 'end') return 1;
+    const doneNow = phase === 'react' ? 1 : 0, part = q()?.kind === 'neutral' ? ((follow?.step ?? 0) + doneNow) / 3 : doneNow; // 중립은 질문 3개로 나눠 채움
+    return Math.min(1, (qi + part) / schedule.length);
   }
   function publish() {
     const item = q();
     report({
       seconds: 0, progress: progress(),
       opinion: fx.value, opinionGlow: fx.glow, opinionTint: fx.tint,
-      press: { phase, kind: item?.kind ?? '', round: String((item?.round ?? 0) + 1), question: String(qi + 1), answer: phase === 'type' ? typing?.answer ?? '' : '', hits: String(dodge?.hits ?? 0), opinion: String(fx.target) },
+      press: { phase, kind: item?.kind ?? '', round: String((item?.round ?? 0) + 1), question: `${qi + 1}${follow?.step ? `-${follow.step}` : ''}`, answer: phase === 'type' ? typing?.answer ?? '' : '', hits: String(dodge?.hits ?? 0), opinion: String(fx.target) },
     });
   }
 
@@ -112,7 +118,7 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
     return lines;
   }
   function questionBox(item) {
-    const lines = wrap(item.question.ask, 186);
+    const lines = wrap(asked(item).ask, 186);
     p.textSize(TEXT.body);
     const w = Math.ceil(Math.max(...lines.map((l) => p.textWidth(l))) + 22), h = lines.length * 15 + 14;
     const rx = PRESS.reporters[item.reporter].x;
@@ -130,6 +136,15 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
     rect(x + 2, y + 2, w - 4, h - 4, color);
     rect(x + 4, y + 4, w - 8, h - 8, fill);
     if (!tail) return;
+    if (tail.y > y && tail.y < y + h && (tail.x < x || tail.x > x + w)) { // 옆 꼬리(왼쪽/오른쪽으로 뾰족)
+      const left = tail.x < x, base = left ? x + 2 : x + w - 2, n = Math.max(2, Math.round(Math.abs(tail.x - base) / 2));
+      for (let i = 0; i < n; i++) {
+        const k = 1 - i / n, half = Math.max(1, Math.round(5 * k)), xx = left ? base - (i + 1) * 2 : base + i * 2;
+        rect(xx, tail.y - half - 2, 2, half * 2 + 4, COLORS.outline);
+        rect(xx, tail.y - half, 2, half * 2, i < 1 ? fill : color);
+      }
+      return;
+    }
     const down = tail.y > y, base = down ? y + h - 2 : y + 2, n = Math.max(2, Math.round(Math.abs(tail.y - base) / 2));
     for (let i = 0; i < n; i++) {
       const k = 1 - i / n, half = Math.max(1, Math.round(5 * k)), yy = down ? base + i * 2 : base - (i + 1) * 2;
@@ -161,6 +176,11 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
     }
     bubble(box.x, box.y, box.w, box.h, info.color, { x: box.tailX, y: PRESS.headTop - 2 });
     rect(box.x + 4, box.y + 4, 4, box.h - 8, info.color); // 왼쪽 색 띠
+    if (item.kind === 'neutral' && follow?.step) { // 꼬리 질문 표시
+      const tag = `꼬리 질문 ${follow.step}/2`; p.textSize(TEXT.small); const tw = p.textWidth(tag) + 10;
+      rect(box.x + 6, box.y - 9, tw + 2, 13, COLORS.outline); rect(box.x + 7, box.y - 8, tw, 11, info.color);
+      p.textAlign(p.CENTER, p.CENTER); p.fill(COLORS.outline); p.text(tag, box.x + 7 + tw / 2, box.y - 2);
+    }
     p.textAlign(p.LEFT, p.TOP); p.textSize(TEXT.body); p.fill(COLORS.ink);
     if (item.kind !== 'attack' || !dodge) { box.lines.forEach((line, i) => p.text(line, box.x + 12, box.y + 7 + i * 15)); return; }
     // 불리: 이미 날아간 글자는 말풍선에서 빠짐
@@ -173,28 +193,42 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
     });
   }
 
-  // 유리: 기니 머리 위 말풍선(회색 음각 → 검정 / 빨강) + 남은 시간 막대
+  // 유리: 기니 머리 위 말풍선. 회색 음각 = 아직, 검정 = 맞음, 빨강 = 틀림(위에 원래 글자를 작게), 파란 밑줄 = 지금 조합 중인 글자(ㄱ→그→글 그대로 보임)
   function drawTypingBubble() {
     const t = typing; if (!t) return;
     p.textSize(TEXT.body);
-    const tw = p.textWidth(t.answer), w = Math.ceil(tw + 28), h = 38, x = Math.round(320 - w / 2), y = 102;
+    const tw = p.textWidth(t.answer), w = Math.ceil(tw + 28), h = 46, x = Math.round(320 - w / 2), y = 96;
     bubble(x, y, w, h, KIND_INFO.favor.color, { x: 320, y: 150 });
-    const judge = judgeTyping(t.answer, t.typed, t.composing), chars = [...t.answer];
+    const judge = judgeTyping(t.answer, t.typed, t.composing), chars = [...t.answer], got = [...t.typed];
+    const at = (i) => x + 14 + advance(chars.slice(0, i).join('')), cy = y + 15;
     p.textAlign(p.LEFT, p.TOP);
     chars.forEach((ch, i) => {
-      const cx = x + 14 + advance(chars.slice(0, i).join('')), cy = y + 8, mark = judge.marks[i];
+      const cx = at(i), mark = judge.marks[i], mine = got[i];
       if (mark === 'todo') { p.fill('#fffaf0'); p.text(ch, cx + 1, cy + 1); p.fill('#b9ab92'); p.text(ch, cx, cy); return; } // 음각
-      p.fill(mark === 'wrong' ? COLORS.danger : INK); p.text(ch, cx, cy);
-      if (mark === 'wrong' && ch.trim() === '') rect(cx, cy + 10, Math.max(4, advance(' ')), 2, COLORS.danger); // 틀린 띄어쓰기
-      if (mark === 'composing') rect(cx, cy + 13, p.textWidth(ch), 1, '#5b6475');
+      if (mark === 'done') { p.fill(INK); p.text(ch, cx, cy); return; }
+      if (mark === 'composing') { // 조합 중: 친 그대로(ㄱ, 그, 글)
+        p.fill('#1f4f8f'); p.text(mine, cx, cy);
+        rect(cx, cy + 14, Math.max(6, p.textWidth(mine)), 2, KIND_INFO.favor.color);
+        return;
+      }
+      // 틀림: 내가 친 글자를 빨갛게, 원래 글자는 위에 작게
+      rect(cx - 1, cy - 1, Math.max(6, advance(ch) + 2), 15, '#fbd9d4');
+      p.fill(COLORS.danger);
+      if (mine.trim()) p.text(mine, cx, cy); else rect(cx + 1, cy + 11, Math.max(4, advance(ch) - 2), 2, COLORS.danger); // 띄어쓰기를 잘못 침
+      p.textSize(TEXT.small); p.textAlign(p.CENTER, p.TOP); p.fill('#9b3b38');
+      p.text(ch.trim() ? ch : '␣', cx + advance(ch) / 2, y + 4);
+      p.textSize(TEXT.body); p.textAlign(p.LEFT, p.TOP);
     });
-    if (judge.extra) { p.fill(COLORS.danger); p.text('+'.repeat(Math.min(3, judge.extra)), x + 14 + tw + 2, y + 8); }
-    if (Math.floor(clock * 2.5) % 2 === 0 && judge.typed < chars.length) rect(x + 14 + advance(chars.slice(0, judge.typed).join('')), y + 7, 1, 13, INK); // 커서
+    if (judge.extra) { // 더 친 글자
+      const more = got.slice(chars.length).join('');
+      p.fill(COLORS.danger); p.text(more.length > 4 ? `${more.slice(0, 4)}…` : more, x + 14 + tw + 2, cy);
+    }
+    if (Math.floor(clock * 2.5) % 2 === 0 && !t.composing && judge.typed < chars.length) rect(at(judge.typed), cy - 1, 1, 14, INK); // 커서
     const k = Math.max(0, t.left / TYPE_SECONDS), bw = w - 50;
-    rect(x + 12, y + 26, bw, 4, '#e6d6b8');
-    rect(x + 12, y + 26, Math.round(bw * k), 4, t.left <= 5 ? COLORS.danger : KIND_INFO.favor.color);
-    p.textAlign(p.RIGHT, p.CENTER); p.textSize(TEXT.small); p.fill(t.left <= 5 ? COLORS.danger : COLORS.inkSoft); p.text(`${Math.ceil(t.left)}초`, x + w - 8, y + 28);
-    hint('그대로 타이핑하세요 · 틀리면 지우고 다시', 92);
+    rect(x + 12, y + 34, bw, 4, '#e6d6b8');
+    rect(x + 12, y + 34, Math.round(bw * k), 4, t.left <= 5 ? COLORS.danger : KIND_INFO.favor.color);
+    p.textAlign(p.RIGHT, p.CENTER); p.textSize(TEXT.small); p.fill(t.left <= 5 ? COLORS.danger : COLORS.inkSoft); p.text(`${Math.ceil(t.left)}초`, x + w - 8, y + 36);
+    hint(judge.wrong ? '빨간 글자는 지우고 위의 작은 글자대로 다시' : '그대로 타이핑하세요', 84);
   }
   function hint(text, y) {
     p.textAlign(p.CENTER, p.CENTER); p.textSize(TEXT.small);
@@ -204,7 +238,7 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
 
   // 중립: 기니 옆 선택지
   function drawChoices() {
-    const item = q(), list = item.question.choices;
+    const list = asked().choices;
     p.textSize(TEXT.body);
     const w = Math.ceil(Math.max(...list.map(([t]) => p.textWidth(t))) + 34), rowH = 20, h = list.length * rowH + 30, x = 370, y = 92;
     bubble(x, y, w, h, KIND_INFO.neutral.color, { x: 356, y: y + 40 });
@@ -227,6 +261,16 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
 
   function drawLetters() {
     if (!dodge) return;
+    // 떨어지는 글자가 닿을 책상 위 자리에 그림자(가까워질수록 진해짐), 옆에서 올 글자는 화면 끝에 '!'
+    for (const l of dodge.letters) {
+      if (l.kind === 'drop' && (l.phase === 'fly' || (l.phase === 'rise' && l.t > DODGE.rise * .5))) {
+        const lx = l.phase === 'fly' ? l.x : l.to.x, k = l.phase === 'fly' ? Math.min(1, (l.y - DODGE.dropTop) / (PRESS.standY - DODGE.dropTop)) : 0, half = Math.round(6 + 8 * k);
+        p.noStroke(); p.fill(`rgba(23,22,27,${(.25 + .4 * k).toFixed(2)})`); p.rect(Math.round(lx - half), PRESS.desk.y - 3, half * 2, 3); p.rect(Math.round(lx - half + 2), PRESS.desk.y - 4, half * 2 - 4, 1);
+      } else if (l.kind === 'sweep' && l.phase === 'rise' && Math.floor(clock * 10) % 2 === 0) {
+        const ex = l.side < 0 ? 10 : 622, ey = PRESS.standY - 6;
+        p.fill(COLORS.outline); p.rect(ex - 1, ey - 1, 10, 16); p.fill('#ffd23f'); p.rect(ex, ey, 8, 14); p.fill(COLORS.outline); p.rect(ex + 3, ey + 2, 2, 6); p.rect(ex + 3, ey + 10, 2, 2);
+      }
+    }
     p.textAlign(p.CENTER, p.CENTER); p.textSize(TEXT.body);
     for (const l of dodge.letters) {
       if (l.phase === 'wait' || l.phase === 'gone') continue;
@@ -291,7 +335,7 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
     start() {
       schedule = buildSchedule({ random });
       qi = 0; clock = 0; disposed = false; finished = false; flashes = []; flashLeft = 0; bursts = []; shake = 0;
-      typing = null; choice = null; dodge = null; react = null;
+      typing = null; choice = null; dodge = null; react = null; follow = null;
       fx = createOpinionFx({ value: OPINION.start, target: OPINION_GAUGE(), random });
       back = paintPressBack(p); front = paintPressFront(p);
       phase = 'round'; phaseT = 0;
@@ -325,9 +369,10 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
           if (c === 'up' || c === 'left') { choice.cursor = (choice.cursor + 2) % 3; sound.play('choice-move'); }
           else if (c === 'down' || c === 'right') { choice.cursor = (choice.cursor + 1) % 3; sound.play('choice-move'); }
           else if (c === 'act') {
-            const [text, delta] = item.question.choices[choice.cursor];
+            const picked = asked().choices[choice.cursor], [text, delta] = picked;
             choice.picked = text; sound.play('ui-button');
-            finishQuestion(delta, delta >= 8 ? '좋은 대답이에요!' : delta > 0 ? '무난한 대답이에요.' : '분위기가 싸늘해졌어요…', delta >= 8 ? true : delta > 0 ? null : false);
+            if (!follow) follow = { queue: followUps(picked, random), step: 0, current: null }; // 첫 답 → 그 답의 꼬리 질문 2개
+            finishQuestion(delta, delta >= 4 ? '좋은 대답이에요!' : delta > 0 ? '무난한 대답이에요.' : '분위기가 싸늘해졌어요…', delta >= 4 ? true : delta > 0 ? null : false);
             break;
           }
         }
@@ -378,7 +423,7 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
       if (phase === 'react' && item.kind === 'neutral' && choice?.picked) drawGuineaSays(choice.picked);
       if (phase === 'react' && item.kind === 'favor' && react.good) drawGuineaSays(item.question.answer, { color: KIND_INFO.favor.color });
       if (phase === 'shout') drawGuineaSays(SHOUT, { color: KIND_INFO.attack.color, size: 14, ink: '#a3262e', jitter: 3 });
-      if (phase === 'dodge' && dodge.clock < 1.6) hint('← → 피하기 · ↑ / Space 점프', 92);
+      if (phase === 'dodge' && dodge.clock < 1.6) hint('← → 피하기(그림자 자리를 피해요) · ↑ / Space 점프', 92);
       if (phase === 'ask' && item.kind === 'attack') { const a = Math.floor(clock * 6) % 2; p.textAlign(p.CENTER, p.CENTER); p.textSize(20); p.fill(a ? '#ffe27a' : '#ff6a5a'); p.text('!! 비상 사태 !!', 320, 106); }
       drawCaption();
       if (phase === 'round') drawBand(`ROUND ${item.round + 1}`, `${ROUNDS}라운드 중 ${item.round + 1} · 기자 3명이 질문해요`);

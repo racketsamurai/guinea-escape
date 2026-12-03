@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSchedule, judgeTyping, favorScore, dodgeScore, clampOpinion, createDodge, QUESTIONS, KINDS, OPINION, TYPE_SECONDS } from '../games/press/round.js';
+import { buildSchedule, followUps, judgeTyping, favorScore, dodgeScore, clampOpinion, createDodge, QUESTIONS, KINDS, OPINION, TYPE_SECONDS } from '../games/press/round.js';
 import { storySteps } from '../story/script.js';
 
 // 0~1 사이 값을 차례로 돌려주는 가짜 랜덤
@@ -46,16 +46,43 @@ test('typing: Korean composition is not judged until done, a matching last sylla
   assert.equal(judgeTyping('정산', '정산 ').complete, true, 'trailing space is fine');
 });
 
-test('opinion scores follow the agreed numbers', () => {
-  assert.equal(OPINION.start, 30);
+test('opinion scores: start 40, favor +12/-4, neutral +6/+3/-3 then follow-ups +4/+2/-2, attack +8 minus 2 per hit (floor -4)', () => {
+  assert.equal(OPINION.start, 40);
   assert.equal(favorScore(true), 12);
-  assert.equal(favorScore(false), -8);
-  assert.deepEqual(QUESTIONS.neutral.map((q) => q.choices.map(([, d]) => d).sort((a, b) => b - a)), QUESTIONS.neutral.map(() => [8, 3, -5]));
-  assert.equal(dodgeScore(0), 6);
-  assert.equal(dodgeScore(2), -6);
-  assert.equal(dodgeScore(20), -15, 'one attack question loses at most 15');
+  assert.equal(favorScore(false), -4);
+  for (const q of QUESTIONS.neutral) {
+    assert.deepEqual(q.choices.map(([, d]) => d), [6, 3, -3]);
+    for (const [, , next] of q.choices) {
+      assert.equal(next.length, 2, 'two follow-up questions per answer');
+      for (const f of next) { assert.ok(f.ask); assert.deepEqual(f.choices.map(([, d]) => d), [4, 2, -2]); }
+    }
+  }
+  assert.deepEqual([0, 1, 2, 4, 6, 20].map(dodgeScore), [8, 6, 4, 0, -4, -4]);
   assert.equal(clampOpinion(130), 100);
   assert.equal(clampOpinion(-4), 0);
+});
+
+test('balance: a decent run lands in 70~100, a perfect run caps at 100', () => {
+  // 유리 2개 성공·1개 실패, 중립은 첫 답 +3·꼬리 +4/+2, 불리는 질문마다 3번 맞음
+  const decent = OPINION.start + 2 * favorScore(true) + favorScore(false) + 3 * (3 + 4 + 2) + 3 * dodgeScore(3);
+  assert.ok(decent >= 70 && decent <= 100, `decent run = ${decent}`);
+  const perfect = OPINION.start + 3 * favorScore(true) + 3 * (6 + 4 + 4) + 3 * dodgeScore(0);
+  assert.equal(clampOpinion(perfect), 100);
+});
+
+test('followUps: two follow-ups for the picked answer, choices shuffled only', () => {
+  const choice = QUESTIONS.neutral[0].choices[2];
+  const list = followUps(choice, () => 0);
+  assert.deepEqual(list.map((f) => f.ask), choice[2].map((f) => f.ask));
+  list.forEach((f, i) => assert.deepEqual([...f.choices].sort(), [...choice[2][i].choices].sort()));
+  assert.deepEqual(followUps(['답', 3]), []);
+});
+
+test('follow-up answers fit next to the guinea (short enough)', () => {
+  for (const q of QUESTIONS.neutral) for (const [text, , next] of q.choices) {
+    assert.ok([...text].length <= 16, text);
+    for (const f of next) for (const [t] of f.choices) assert.ok([...t].length <= 16, t);
+  }
 });
 
 const ground = { y: 156, minX: 208, maxX: 432 };

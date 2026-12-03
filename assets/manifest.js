@@ -32,3 +32,9 @@ export const mazeArt = {
   'desk-front': png('maze/desk-chair-front'), 'desk-back': png('maze/desk-chair-back'), 'desk-quad': png('maze/desk-chair-quad'),
   partition: png('maze/partition-h'),
 };
+
+// 기자회견장(tools/build-press-art.mjs로 만든 960×540 픽셀 그림, 코드에서 640×360으로 그림). 없으면 코드 픽셀 그림을 씁니다.
+export const pressArt = {
+  back: png('press/bg-press-hall'), front: png('press/press-front'),
+  ...Object.fromEntries([0, 1, 2].flatMap((i) => [[`reporter-${i}`, png(`press/reporter-${i}`)], [`reporter-${i}-raise`, png(`press/reporter-${i}-raise`)]])),
+};

@@ -1,7 +1,10 @@
 import { COLORS, TEXT } from '../../app/game-theme.js';
+import { art } from '../../app/art.js';
 
 // 기자회견장 픽셀 그림(코드 좌표 640×360, 2px 단위). 색은 기니의 방(assets/room/bg-room-pixel.png)과 맞춤:
-// 크림 벽 · 세이지 징두리 · 황토/나무 틀 · 나무 바닥. 현서 그림(PNG)이 생기면 같은 자리에 바꿔 끼우면 됩니다.
+// 크림 벽 · 세이지 징두리 · 황토/나무 틀 · 나무 바닥.
+// 보통은 assets/press/의 PNG(tools/build-press-art.mjs, 방 그림을 그대로 이어 붙여 1px 음영)를 쓰고,
+// 그림을 못 불러왔을 때(테스트 등)만 아래 코드 픽셀 그림을 씁니다. PNG를 다시 그리면 자리는 이 PRESS에 맞춰 주세요.
 export const PRESS = {
   wallBottom: 178,                         // 벽 아래끝 = 무대 바닥 시작
   stageFront: 246,                         // 무대 앞 끝
@@ -23,6 +26,7 @@ const r2 = (g, x, y, w, h, c) => { g.fill(c); g.rect(Math.round(x / 2) * 2, Math
 
 // 뒤쪽 배경(벽·판·현수막 천·무대·조명). 한 번만 그려 둡니다. 글자는 매 프레임 따로(선명하게) 그립니다.
 export function paintPressBack(p) {
+  if (art.press.back) return art.press.back;
   const g = p.createGraphics(640, 360), P = PRESS;
   g.pixelDensity(1); g.noSmooth(); g.noStroke();
   const r = (x, y, w, h, c) => r2(g, x, y, w, h, c);
@@ -82,6 +86,7 @@ export function paintPressBack(p) {
 
 // 책상(마이크·물병) + 객석 뒤통수. 기니보다 앞에 그립니다.
 export function paintPressFront(p) {
+  if (art.press.front) return art.press.front;
   const g = p.createGraphics(640, 360), P = PRESS, d = P.desk;
   g.pixelDensity(1); g.noSmooth(); g.noStroke(); g.clear();
   const r = (x, y, w, h, c) => r2(g, x, y, w, h, c);
@@ -138,6 +143,11 @@ export function drawNameplate(p, name = '기니') {
 // 기자 뒷모습. raise(0~1) = 마이크 든 팔을 올림, talk = 말하는 중(고개 끄덕)
 export function drawReporter(p, i, { raise = 0, talk = false, clock = 0 } = {}) {
   const R = PRESS.reporters[i], x = R.x, top = PRESS.headTop + (talk ? Math.round(Math.sin(clock * 14)) : 0);
+  const sprite = art.press[raise > .5 ? `reporter-${i}-raise` : `reporter-${i}`];
+  if (sprite) { // 150×170 그림 = 코드 100×113.3, 무대 앞 끝(248)에 맞춤. 말할 때 1px씩 끄덕
+    p.image(sprite, x - 50, 248 + (talk ? Math.round(Math.sin(clock * 14)) * 2 / 3 : 0) + (raise > 0 && raise <= .5 ? 2 / 3 : 0), 100, 170 / 1.5);
+    return;
+  }
   const r = (a, b, w, h, c) => r2(p, a, b, w, h, c);
   p.noStroke();
   // 팔(올린 쪽: 화면 오른쪽 어깨)
