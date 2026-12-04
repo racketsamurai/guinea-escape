@@ -41,3 +41,16 @@ export const pressArt = {
   back: png('press/bg-press-hall'), front: png('press/press-front'),
   ...Object.fromEntries([0, 1, 2].flatMap((i) => [[`reporter-${i}`, png(`press/reporter-${i}`)], [`reporter-${i}-raise`, png(`press/reporter-${i}-raise`)]])),
 };
+
+// 사장실 조사(현서 그림, assets/office-investigation/). 960 기준 크기 그대로, 코드에서 2/3로 그림.
+// 책장·캐비닛·화분·소파는 길찾기 그림을 다시 씁니다. 없으면 games/office-investigation/game.js의 코드 그림을 씁니다.
+const office = (name) => png(`office-investigation/${name}`);
+export const officeArt = {
+  back: office('bg-boss-office-topview-empty'),
+  desk: office('boss-desk-top'), deskOpen: office('boss-desk-open'), note: office('code-clue-note-top'),
+  calendar: office('calendar-topview'), trophy: office('debut-trophy-topview'),
+  safe: office('wall-safe-closed'), safeOpen: office('wall-safe-open'),
+  diary: office('diary-topview'), docs: office('document-stack-top'),
+  carPhoto: office('sports-car-photo-top'), carKey: office('sports-car-key-top'),
+  shelf: png('maze/bookshelf-topview'), cabinet: png('maze/cabinet-top'), plant: png('maze/plant-topview'), sofa: png('maze/sofa-topview'),
+};

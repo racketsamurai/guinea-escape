@@ -30,17 +30,20 @@ function update(context, input = {}) {
   context.game.draw();
 }
 
-function walkTo(context, targetX, targetY) {
+function walkAxis(context, axis, target) {
   let frames = 0;
-  while (Math.abs(context.position.x - targetX) > 2 && frames++ < 500) {
-    update(context, { x: Math.sign(targetX - context.position.x), y: 0 });
+  while (Math.abs(context.position[axis] - target) > 2 && frames++ < 500) {
+    const step = Math.sign(target - context.position[axis]);
+    update(context, axis === 'x' ? { x: step, y: 0 } : { x: 0, y: step });
   }
-  assert.ok(frames < 500, `could not walk to x=${targetX}`);
-  frames = 0;
-  while (Math.abs(context.position.y - targetY) > 2 && frames++ < 500) {
-    update(context, { x: 0, y: Math.sign(targetY - context.position.y) });
-  }
-  assert.ok(frames < 500, `could not walk to y=${targetY}`);
+  assert.ok(frames < 500, `could not walk to ${axis}=${target}`);
+}
+
+// 책상 아래 빈 줄(lane)로 내려가 가로로 이동한 뒤 목표까지 세로로 갑니다.
+function walkTo(context, targetX, targetY) {
+  walkAxis(context, 'y', OFFICE_INVESTIGATION.lane);
+  walkAxis(context, 'x', targetX);
+  walkAxis(context, 'y', targetY);
 }
 
 function interact(context) {
@@ -86,7 +89,6 @@ test('clues can be collected in any order, reveal the safe, and the 1004 keypad 
   interact(context);
   walkTo(context, spots.calendar.x, spots.calendar.y);
   interact(context);
-  walkTo(context, 325, 196); // move below the bookcase before crossing the room
   walkTo(context, spots.bookcase.x, spots.bookcase.y);
   interact(context);
   for (let i = 0; i < 22; i++) update(context);
@@ -106,12 +108,10 @@ test('the full office route lets Guinea inspect the contract, accounts, diary an
     walkTo(context, spots[id].x, spots[id].y);
     interact(context);
   }
-  walkTo(context, 325, 192);
   for (const id of ['diary', 'car']) {
     walkTo(context, spots[id].x, spots[id].y);
     interact(context);
   }
-  walkTo(context, 365, 196);
   walkTo(context, spots.bookcase.x, spots.bookcase.y);
   interact(context);
   for (let i = 0; i < 22; i++) update(context);
