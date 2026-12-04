@@ -1,25 +1,44 @@
+import { art } from '../../app/art.js';
 import { drawBang, drawGuinea } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { sound } from '../../app/sound.js';
 
+// 사장실 배치(640×360 코드 좌표). 그림은 현서 그림(assets/office-investigation/, 960 기준)을 2/3로 그립니다.
+// 바닥 140~318, 벽 38~140, 창문 102~334. 책장은 왼쪽으로 SHELF_SLIDE만큼 밀려 뒤의 금고가 드러납니다.
 export const OFFICE_INVESTIGATION = {
-  walk: { x: 34, y: 58, w: 572, h: 292 },
-  start: { x: 315, y: 310 },
+  walk: { x: 14, y: 134, w: 612, h: 182 },
+  start: { x: 315, y: 300 },
+  lane: 256, // 책상 아래 빈 줄(테스트에서 가로로 지나다니는 길)
   reach: 42,
   clues: ['memo', 'calendar', 'trophy'],
   required: ['memo', 'calendar', 'trophy', 'bookcase', 'safe', 'settlement', 'management', 'contract', 'diary', 'car'],
   spots: {
-    memo: { x: 154, y: 192, mark: { x: 154, y: 174 } },
-    calendar: { x: 325, y: 112, mark: { x: 325, y: 76 } },
-    trophy: { x: 430, y: 196, mark: { x: 430, y: 176 } },
-    bookcase: { x: 500, y: 196, mark: { x: 500, y: 170 } },
-    safe: { x: 462, y: 205, mark: { x: 462, y: 185 } },
-    settlement: { x: 438, y: 268, mark: { x: 438, y: 246 } },
-    management: { x: 500, y: 268, mark: { x: 500, y: 246 } },
-    contract: { x: 562, y: 268, mark: { x: 562, y: 246 } },
-    diary: { x: 210, y: 192, mark: { x: 210, y: 170 } },
-    car: { x: 365, y: 116, mark: { x: 365, y: 86 } },
+    memo: { x: 245, y: 246, mark: { x: 245, y: 170 } },
+    calendar: { x: 594, y: 162, mark: { x: 594, y: 66 } },
+    trophy: { x: 312, y: 152, mark: { x: 312, y: 82 } },
+    bookcase: { x: 469, y: 160, mark: { x: 469, y: 74 } },
+    safe: { x: 469, y: 158, mark: { x: 469, y: 92 } },
+    settlement: { x: 436, y: 194, mark: { x: 436, y: 160 } },
+    management: { x: 472, y: 194, mark: { x: 472, y: 160 } },
+    contract: { x: 508, y: 194, mark: { x: 508, y: 160 } },
+    diary: { x: 196, y: 246, mark: { x: 196, y: 174 } },
+    car: { x: 532, y: 162, mark: { x: 532, y: 58 } },
   },
+};
+
+// 그림 자리 [x, y, w, h]. w·h = 그림 크기 × 2/3. 그림이 없으면 같은 자리에 코드 색 상자를 그립니다.
+const PROPS = {
+  desk: [170, 168, 96, 64], note: [224, 177, 32, 21], diary: [180, 175, 32, 27],
+  trophy: [296, 79, 32, 32], shelf: [446, 66, 46, 80], safe: [445, 90, 48, 48],
+  carPhoto: [508, 58, 48, 32], cabinet: [516, 98, 32, 48], carKey: [522, 101, 21, 16],
+  calendar: [578, 66, 32, 48], plantL: [22, 106, 20, 38], plantR: [590, 112, 20, 38], sofa: [30, 270, 58, 31],
+};
+const DOCS = [['settlement', 420, '#9acb73'], ['management', 456, '#d9534f'], ['contract', 492, '#3d5a78']]; // 금고 앞 바닥 서류 3묶음(색 = 구분 띠)
+const SHELF_SLIDE = 58;
+const FALLBACK = {
+  desk: '#6d4937', deskOpen: '#6d4937', note: '#fff0d2', diary: '#8b2f2f', trophy: '#ffd23f', shelf: '#6c3e35',
+  safe: '#3d5a78', safeOpen: '#263a50', carPhoto: '#d9534f', cabinet: '#6c3e35', carKey: '#e8bc6c',
+  calendar: '#fff0d2', plant: '#5f8f4e', sofa: '#7a3a36', docs: '#fff0d2',
 };
 
 const CODE = '1004';
@@ -28,10 +47,14 @@ const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK'];
 export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
   const O = OFFICE_INVESTIGATION;
   const spotLines = step.spots ?? {};
+  // 바닥에 닿는 아랫부분만 막습니다(위에서 내려다보는 시점이라 가구 윗부분 뒤로는 지나갈 수 있음).
   const solids = [
-    { x: 96, y: 108, w: 132, h: 66 },
-    { x: 252, y: 103, w: 56, h: 52 },
-    { x: 442, y: 94, w: 104, h: 88 },
+    { x: 172, y: 182, w: 92, h: 48 }, // 책상
+    { x: 446, y: 128, w: 46, h: 18, shelf: true }, // 책장
+    { x: 516, y: 130, w: 32, h: 16 }, // 캐비닛
+    { x: 22, y: 134, w: 20, h: 10 }, // 화분(왼쪽)
+    { x: 590, y: 138, w: 20, h: 12 }, // 화분(오른쪽)
+    { x: 30, y: 278, w: 58, h: 22 }, // 소파
   ];
   let x, y, direction, seen, talk, near, done, disposed, clock = 0;
   let shelfOffset = 0, shelfMoving = false, safeOpen = false, keypadOpen = false;
@@ -48,7 +71,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     const available = O.clues.filter((id) => !seen.has(id));
     if (seen.has('memo') && seen.has('calendar') && seen.has('trophy')) {
       if (!seen.has('bookcase')) available.push('bookcase');
-      else if (!safeOpen && shelfOffset >= 58) available.push('safe');
+      else if (!safeOpen && shelfOffset >= SHELF_SLIDE) available.push('safe');
       else available.push(...['settlement', 'management', 'contract'].filter((id) => !seen.has(id)));
     }
     if (!seen.has('diary')) available.push('diary');
@@ -59,9 +82,9 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
   const blocked = (nx, ny) => {
     const box = { x: nx - 10, y: ny - 4, w: 20, h: 10 }, w = O.walk;
     if (box.x < w.x || box.y < w.y || box.x + box.w > w.x + w.w || box.y + box.h > w.y + w.h) return true;
-    return solids.some((solid, i) => {
-      const offset = i === 2 ? shelfOffset : 0;
-      return box.x < solid.x + offset + solid.w && box.x + box.w > solid.x + offset
+    return solids.some((solid) => {
+      const left = solid.x - (solid.shelf ? shelfOffset : 0);
+      return box.x < left + solid.w && box.x + box.w > left
         && box.y < solid.y + solid.h && box.y + box.h > solid.y;
     });
   };
@@ -174,71 +197,66 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     p.text(value, tx, ty);
   }
 
-  function drawBackground() {
+  // 그림 한 장: 현서 그림이 있으면 그 그림, 없으면(테스트·불러오기 실패) 같은 자리에 색 상자.
+  function pic(id, [px, py, w, h], dx = 0) {
+    const image = art.office[id];
+    if (image) p.image(image, px + dx, py, w, h);
+    else rect(px + dx + 2, py + 2, w - 4, h - 4, FALLBACK[id] ?? COLORS.outline);
+  }
+
+  function drawRoom() {
     p.background(COLORS.void);
     p.noStroke();
-    rect(24, 48, 592, 304, '#59433a');
-    rect(34, 58, 572, 106, '#d7bd91');
-    rect(34, 164, 572, 186, '#9b7958');
-    for (let row = 0; row < 10; row++) rect(34, 166 + row * 18, 572, 1, '#89694d');
-    rect(42, 70, 38, 56, '#88aebb');
-    rect(44, 72, 34, 52, '#a9cfdb');
-    rect(323, 63, 30, 43, '#fff0d2'); // calendar
-    rect(327, 68, 22, 32, '#d9534f');
-    text('10', 338, 79, 10, '#fff0d2');
-    text('04', 338, 91, 10, '#fff0d2');
-    rect(478, 66, 72, 20, '#6c3e35'); // framed car picture
-    rect(485, 73, 58, 9, '#e8bc6c');
-    rect(495, 74, 30, 5, '#d9534f');
-    rect(499, 78, 4, 3, COLORS.outline);
-    rect(519, 78, 4, 3, COLORS.outline);
-    rect(96, 108, 132, 66, '#6d4937'); // desk
-    rect(102, 113, 120, 55, '#b88454');
-    rect(112, 121, 34, 22, '#fff0d2'); // drawer memo
-    rect(116, 124, 26, 15, '#f1ddbb');
-    rect(252, 103, 56, 52, '#6c3e35'); // cabinet
-    rect(257, 108, 46, 42, '#b88454');
-    rect(267, 121, 26, 5, '#e8bc6c');
-    rect(267, 133, 26, 5, '#e8bc6c');
-    rect(426, 183, 12, 12, '#e8bc6c'); // trophy at shelf front
-    rect(429, 174, 6, 10, '#ffd23f');
-    rect(442 + shelfOffset, 94, 104, 88, '#6c3e35'); // movable bookcase
-    rect(448 + shelfOffset, 100, 92, 76, '#b88454');
-    for (let i = 0; i < 4; i++) {
-      rect(452 + shelfOffset + i * 22, 105, 14, 58, ['#3d5a78', '#d9534f', '#9acb73', '#e8bc6c'][i]);
+    if (art.office.back) { p.image(art.office.back, 0, 0, 640, 360); return; }
+    rect(0, 0, 640, 38, '#332227'); // 코드 임시 그림: 벽·창문·바닥
+    rect(12, 38, 616, 102, '#431d16');
+    rect(102, 46, 232, 58, '#1d3157');
+    rect(12, 140, 616, 178, '#7a3a24');
+    for (let row = 0; row < 10; row++) rect(12, 142 + row * 18, 616, 1, '#5e2d16');
+    rect(0, 318, 640, 42, '#431d16');
+  }
+
+  // 벽에 붙은 것(뒤에 있는 것): 금고 → 달력·액자·트로피
+  function drawWall() {
+    if (seen.has('bookcase') || shelfOffset > 0) pic(safeOpen ? 'safeOpen' : 'safe', PROPS.safe);
+    pic('carPhoto', PROPS.carPhoto);
+    pic('calendar', PROPS.calendar);
+    if (art.office.calendar || !art.office.back) { // 달력 날짜 표시는 코드가 그림(그림에는 글자 없음)
+      rect(593, 98, 9, 7, '#d9534f');
     }
+    pic('trophy', PROPS.trophy);
+  }
+
+  // 바닥에 놓인 것: 서류(바닥에 납작) → 발 위치 순서대로 가구와 기니
+  function drawFloor() {
     if (safeOpen) {
-      rect(438, 246, 42, 26, '#fff0d2'); // safe documents
-      rect(442, 250, 22, 3, '#9acb73');
-      rect(500, 246, 42, 26, '#fff0d2');
-      rect(504, 250, 22, 3, '#d9534f');
-      rect(562, 246, 42, 26, '#fff0d2');
-      rect(566, 250, 22, 3, '#3d5a78');
+      DOCS.forEach(([id, dx, color]) => {
+        if (seen.has(id)) return;
+        pic('docs', [dx, 160, 32, 21]);
+        rect(dx + 4, 163, 10, 3, color);
+      });
     }
-    rect(203, 181, 14, 9, '#d9534f'); // diary
-    rect(366, 100, 25, 12, '#d9534f'); // toy sports car
-    rect(371, 102, 13, 5, '#e8bc6c');
-    rect(369, 110, 4, 3, COLORS.outline);
-    rect(384, 110, 4, 3, COLORS.outline);
-    rect(397, 108, 8, 3, '#e8bc6c'); // car key
-    rect(397, 106, 3, 3, '#e8bc6c');
+    const memoFound = seen.has('memo');
+    const layers = [
+      [232, () => {
+        pic(memoFound ? 'deskOpen' : 'desk', PROPS.desk);
+        if (!seen.has('diary')) pic('diary', PROPS.diary);
+        if (memoFound) pic('note', PROPS.note);
+      }],
+      [146, () => pic('shelf', PROPS.shelf, -shelfOffset)],
+      [146, () => { pic('cabinet', PROPS.cabinet); pic('carKey', PROPS.carKey); }],
+      [144, () => pic('plant', PROPS.plantL)],
+      [150, () => pic('plant', PROPS.plantR)],
+      [301, () => pic('sofa', PROPS.sofa)],
+      [y + 10, () => drawGuinea(p, x, y, direction)],
+    ];
+    layers.sort((a, b) => a[0] - b[0]).forEach(([, paint]) => paint());
   }
 
-  function drawSafe() {
-    rect(454, 121, 42, 48, '#3d5a78');
-    rect(459, 126, 32, 38, safeOpen ? '#a9cfdb' : '#263a50');
-    if (!safeOpen) {
-      rect(464, 134, 22, 8, '#bac1c9');
-      rect(472, 146, 8, 8, '#e8bc6c');
-    } else {
-      rect(477, 128, 12, 31, '#e8bc6c');
-    }
-  }
-
+  // 위쪽 게이지와 '처음으로' 사이 빈 띠에 단서 3개
   function drawClueSummary() {
-    rect(422, 52, 194, 52, '#142237');
-    p.stroke(COLORS.nightLine); p.noFill(); p.rect(422, 52, 194, 52); p.noStroke();
-    text('단서', 433, 60, 10, '#fff0d2', p.LEFT);
+    rect(344, 3, 152, 34, '#142237');
+    p.stroke(COLORS.nightLine); p.noFill(); p.rect(344, 3, 152, 34); p.noStroke();
     const clues = [
       ['memo', '메모: 데뷔일 네 자리'],
       ['calendar', '달력: 10월 4일'],
@@ -246,7 +264,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     ];
     clues.forEach(([id, label], index) => {
       text(`${seen.has(id) ? '✓' : '·'} ${seen.has(id) ? label : '단서를 찾아보자'}`,
-        433, 72 + index * 12, 10, seen.has(id) ? '#9acb73' : '#bac1c9', p.LEFT);
+        351, 10 + index * 10, 9, seen.has(id) ? '#9acb73' : '#bac1c9', p.LEFT);
     });
   }
 
@@ -283,8 +301,8 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       if (disposed || done) return;
       clock += dt;
       if (shelfMoving) {
-        shelfOffset = Math.min(58, shelfOffset + 100 * dt);
-        if (shelfOffset >= 58) shelfMoving = false;
+        shelfOffset = Math.min(SHELF_SLIDE, shelfOffset + 100 * dt);
+        if (shelfOffset >= SHELF_SLIDE) shelfMoving = false;
       }
       for (const command of input.commands ?? []) {
         if (command !== 'act') continue;
@@ -319,10 +337,10 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       publish();
     },
     draw() {
-      drawBackground();
+      drawRoom();
+      drawWall();
+      drawFloor();
       drawClueSummary();
-      if (seen.has('bookcase') && shelfOffset >= 58) drawSafe();
-      drawGuinea(p, x, y, direction);
       if (!talk && !keypadOpen) {
         targets().forEach((id) => {
           const mark = O.spots[id].mark;
