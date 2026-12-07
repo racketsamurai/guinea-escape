@@ -42,7 +42,7 @@ export const LOOKS = {
   night: look(BG.roomNight, FACE.neutral),
   hungry: look(BG.roomNight, FACE.weak),
   // 조감도 대화 중 휴대폰 화면만 띄움(배경 없음)
-  bank: { phone: { kind: 'bank', balance: '32,000원', recent: '8,400원' } },
+  bank: { phone: { kind: 'bank', balance: '32,000원', recent: '20,260원' } },
   managerMsg: { phone: { kind: 'message', from: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.' } },
   // 03·05 사무실
   corridor: look(BG.officeEntry, FACE.neutral),
@@ -53,6 +53,7 @@ export const LOOKS = {
   snsFan: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.fan, likes: '2.3만' }),
   snsVariety: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.variety, likes: '5.1만' }),
   snsAward: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.award, likes: '12.8만' }),
+  humanRoom: look(BG.bedroom, null),
   scroll: look(BG.bedroom, null, [PROP.humanPhone]),
   asleep: look(BG.bedroom, null, [PROP.humanAsleep]),
 };
