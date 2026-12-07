@@ -11,7 +11,7 @@ export const storySteps = [
     lines: [
       { speaker: 'SNS', text: '광고·예능·화보까지… 기니, 하루 6개 일정 소화', aside: '늦은 밤 — 침실', look: 'snsVariety' },
       { speaker: 'SNS', text: '기니, 동물 스타 브랜드평판 1위!', look: 'snsAd' },
-      { speaker: 'SNS', text: '기니 첫 단독 팬미팅, 전석 매진!', look: 'snsFan' },
+      { speaker: 'SNS', text: '기니 팬미팅, 티켓 오픈 1분 만에 매진!', look: 'snsFan' },
       { speaker: 'SNS', text: '올해의 스타상 수상 — 기니', look: 'snsAward' },
       { speaker: '나', text: '와, 기니 진짜 잘나가네.', look: 'scroll' },
       { speaker: '나', text: '광고에 예능에 팬미팅까지. 거의 쉴 틈도 없겠다.', look: 'scroll' },
@@ -29,8 +29,8 @@ export const storySteps = [
     objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '방을 조금 더 살펴보자', door: '문으로 나가자' },
     spots: {
       mirror: { closeup: true, lines: [me('뭐야?', 'mirror'), me('기니잖아. 어제 보던 그 기니.', 'mirrorCalm'), me('내가 왜 기니가 된 거지?', 'mirrorCalm')] },
-      phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('3만 2천 원?'), me('어제 본 거랑 너무 다른데.'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('내일도 6시 촬영이라고?'), me('밥도 따로 해결해야 해?')],
-      bowl: [me('여기도 비어 있네.'), me('내가 생각했던 생활이랑 너무 다른데.')],
+      phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('잠깐, 잔액이 3만 2천 원이라고?'), me('어제 그렇게 잘나가 보였는데?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('내일도 6시 촬영이라고?'), me('밥도 따로 해결해야 해?')],
+      bowl: [me('여기도 비어 있네.'), me('먹을 것도 제대로 없는 거야?')],
       doorLocked: [me('뭘 더 확인해야 하지?')],
       door: { closeup: true, lines: [me('아무리 봐도 꿈은 아닌 것 같아.', 'realize'), me('왜 이렇게 된 건진 모르겠지만, 일단 버텨야겠다.', 'doubt'), me('배부터 채우자.', 'hungry')] },
     },
@@ -54,15 +54,16 @@ export const storySteps = [
     // 먹이 게임 직후의 탑뷰 복도(games/hall). 들어오면 먹이 게임 게이지가 포만도로 옮겨 가는 연출 → 끝의 문을 Space로 엽니다.
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
     satietyRush: true, // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출
-    opening: [me('후, 이제 좀 낫다.'), { speaker: '안내', text: '방향키나 W·A·S·D로 움직이고, 복도 끝 문 앞에서 Space를 눌러 여세요.' }],
-    door: [me('아까 본 통장이 계속 걸리네.'), me('회사 쪽을 조금 더 확인해보자.')],
+    opening: [me('후, 이제 좀 살겠다.'), { speaker: '안내', text: '방향키나 W·A·S·D로 움직이고, 복도 끝 문 앞에서 Space를 눌러 여세요.' }],
+    door: [me('근데 이제 뭘 해야 하지?'), me('일단 밖으로 나가보자.')],
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 사무실',
     lines: [
-      { speaker: '기니', text: '아직 사람이 남아 있네.', aside: '늦은 밤 — 사무실', look: 'corridor' },
-      { speaker: '기니', text: '저쪽이 사장실인가.', aside: '사무실 안쪽', look: 'corridorSneak' },
-      { speaker: '기니', text: '일단 거기부터 확인해보자.', look: 'corridorSneak' },
+      { speaker: '기니', text: '여긴 회사 사무실인가?', aside: '늦은 밤 — 사무실', look: 'corridor' },
+      { speaker: '기니', text: '아직 사람이 남아 있네.', look: 'corridorSneak' },
+      { speaker: '기니', text: '저쪽이 사장실인 것 같은데.', aside: '사무실 안쪽', look: 'corridorSneak' },
+      { speaker: '기니', text: '정산 관련된 게 있는지 한번 확인해보자.', look: 'corridorSneak' },
     ],
   },
   {
@@ -80,47 +81,47 @@ export const storySteps = [
   {
     id: 'outro', kind: 'story', chapter: '05', title: '문 너머의 비밀',
     lines: [
-      { speaker: '기니', text: '드디어 왔네.', aside: '사장실 앞', look: 'bossDoor' },
-      { speaker: '기니', text: '안에 뭐가 있는지 봐야겠어.', look: 'bossDoor' },
+      { speaker: '기니', text: '여기가 사장실이네.', aside: '사장실 앞', look: 'bossDoor' },
+      { speaker: '기니', text: '정산 관련 자료가 있는지 찾아보자.', look: 'bossDoor' },
     ],
   },
   {
     id: 'office-investigation', kind: 'explore', chapter: '06', title: '사장실 조사',
-    opening: [{ speaker: '기니', text: '사장실이네. 여기 안에 뭐가 있는지 확인해보자.' }],
+    opening: [{ speaker: '기니', text: '어디부터 찾아보지?' }],
     guide: [{ speaker: '안내', text: '[!]가 뜬 물건 가까이에서 Space를 눌러 조사하세요. 방향키로 움직이고, 금고에서는 방향키로 숫자를 골라 Space로 입력해요.' }],
     complete: [
-      me('확인할 건 다 봤어.'),
+      me('일단 볼 건 다 본 것 같아.'),
       me('정산 원본이랑 내부 메모는 챙기자.'),
     ],
     spots: {
-      memo: [{ speaker: '기니', text: '“금고 비밀번호는 기니의 데뷔일 네 자리.”' }, me('데뷔일을 찾아보자.')],
-      calendar: [{ speaker: '기니', text: '10월 4일. 기니 데뷔 기념 촬영이라고 적혀 있네.' }],
-      trophy: [{ speaker: '기니', text: '여기도 10.04라고 적혀 있네.' }, me('그럼 10월 4일이 맞아.'), me('네 자리면 1004겠네.')],
-      bookcase: [{ speaker: '기니', text: '잠깐. 이 책장, 움직인 흔적이 있잖아.' }, me('옆으로 밀어보자.')],
-      safe: [{ speaker: '기니', text: '아까 찾은 날짜를 넣어보자.' }],
+      memo: [{ speaker: '기니', text: '“금고 비밀번호는 기니의 데뷔일 네 자리.”' }, me('데뷔일만 알면 열 수 있겠네.')],
+      calendar: [{ speaker: '기니', text: '10월 4일에 데뷔 기념 촬영이 있네.' }, me('이날이 데뷔일인가?')],
+      trophy: [{ speaker: '기니', text: '여기도 10.04라고 적혀 있네.' }, me('달력이랑 같은 날짜네.'), me('그럼 비밀번호는 1004겠어.')],
+      bookcase: [{ speaker: '기니', text: '잠깐, 바닥에 끌린 자국이 있네.' }, me('이 책장, 움직이는 건가?')],
+      safe: [{ speaker: '기니', text: '1004를 넣어보자.' }],
       safeWrong: [{ speaker: '기니', text: '아닌가? 단서를 다시 확인해보자.' }],
       safeOpened: [{ speaker: '기니', text: '열렸다.' }],
       settlement: [
         { speaker: '기니', text: '2만 260원?' },
-        me('아까 통장에 찍혀 있던 금액이잖아.'),
-        me('이렇게 많이 일했는데 정산금이 2만 260원이라고?'),
+        me('방에서 본 정산금이랑 똑같잖아.'),
+        me('이게 실제 정산 원본이었어?'),
       ],
       management: [
         { speaker: '기니', text: '“기니에게 세부 정산 내역 전달하지 않음.”' },
-        me('세부 내역을 아예 안 알려줬네.'),
-        me('기니가 관심이 없었던 게 아니야. 알아보려고 해도 제대로 알려주지 않았던 거야.'),
+        me('세부 내역을 아예 안 보여줬다고?'),
+        me('그래서 정산이 어떻게 된 건지 확인할 수도 없었던 거구나.'),
       ],
       contract: [
         { speaker: '기니', text: '계약서도 있네.' },
-        me('이것만 보고 지금 바로 문제라고 단정할 수는 없겠어.'),
+        me('이건 지금 봐도 바로 판단하기는 어렵겠다.'),
       ],
       diary: [
         { speaker: '기니', text: '사장 일기네.' },
-        me('지금 확인하려는 정산 문제와는 직접 관련 없어 보여.'),
+        me('정산이랑 관련된 내용은 없나?'),
       ],
       car: [
-        { speaker: '기니', text: '차 사진이랑 열쇠가 있네.' },
-        me('이것만으로는 아무것도 단정할 수 없어.'),
+        { speaker: '기니', text: '차 사진이랑 열쇠까지 있네.' },
+        me('이건 지금 중요한 건 아닌 것 같아.'),
       ],
     },
   },
