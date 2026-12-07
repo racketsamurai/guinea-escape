@@ -10,8 +10,8 @@ export const storySteps = [
     // 마지막 짧은 SNS 글은 별도 사진 없이 휴대폰을 보는 화면으로 처리합니다.
     id: 'prologue', kind: 'story', chapter: '00', title: '슈퍼스타 기니',
     lines: [
-      { speaker: 'SNS', text: '기니, ○○ 브랜드의 새로운 얼굴이 되다!', aside: '늦은 밤 — 침실', look: 'snsAd' },
-      { speaker: 'SNS', text: '기니 첫 단독 팬미팅, 전석 매진!', look: 'snsFan' },
+      { speaker: 'SNS', text: '광고·예능·화보까지… 기니, 하루 6개 일정 소화', aside: '늦은 밤 — 침실', look: 'snsAd' },
+      { speaker: 'SNS', text: '기니, 동물 스타 브랜드평판 1위!', look: 'snsFan' },
       { speaker: 'SNS', text: '기니, 새 예능 프로그램 고정 출연 확정!', look: 'snsVariety' },
       { speaker: 'SNS', text: '올해의 스타상 수상 — 기니', look: 'snsAward' },
       { speaker: '나', text: '와, 기니 진짜 잘나가네.', look: 'scroll' },
