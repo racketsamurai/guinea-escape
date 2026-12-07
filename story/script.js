@@ -134,11 +134,13 @@ export const storySteps = [
       me('이대로 두면 계속 똑같겠지.'),
       me('그럼 내가 말해야겠다.'),
       me('기니 대신, 내가 직접 본 걸.'),
+      me('일단 여기서 나가자.'),
+      { speaker: 'SNS', text: '이번 정산으로 받은 돈은 20,260원. 제가 번 돈은 어디로 갔을까요? 직접 공개하겠습니다.' },
+      { speaker: '속보', text: '“정산금 2만260원” 기니, 직접 자료 공개 예고' },
     ],
   },
   {
-    // 기자회견(games/press). 사장실 조사에서 증거를 챙긴 뒤(office-evidence) 마지막 장면입니다.
-    // 질문·답·점수는 games/press/round.js. 실패해도 처음으로 안 돌아가고 여론만 바뀝니다(결과 점수 = 최종 여론).
+    // 기자회견(games/press). 질문·답·점수는 현재 구현을 유지하고, 앞뒤 스토리만 최신 흐름에 맞춥니다.
     id: 'press', kind: 'game', chapter: '08', title: '긴급 기자회견',
     subtitle: '기자들의 질문에 답해 여론을 기니 편으로 돌려요.',
     instruction: '파랑은 타이핑, 노랑은 골라서 Space, 빨강은 날아오는 글자 피하기!',
@@ -149,5 +151,23 @@ export const storySteps = [
       rules: [['파랑', '말풍선 글자를 그대로 타이핑 · 15초', 'info'], ['노랑', '방향키로 답을 골라 Space', 'warn'], ['빨강', '날아오는 글자 피하기 · ↑ 점프', 'bad'], ['여론', '실패해도 계속 · 여론만 오르내려요']],
       result: { score: ['최종 여론', '{n}점'] },
     },
+  },
+  {
+    id: 'epilogue', kind: 'story', chapter: '09', title: '그 후',
+    lines: [
+      { speaker: 'SNS', text: '누가 하루만 나 대신 살아줬으면 좋겠다.' },
+      { speaker: '나', text: '어?', look: 'humanRoom' },
+      { speaker: '나', text: '돌아왔네.', look: 'humanRoom' },
+      { speaker: '속보', text: '기니, 정산 자료 공개…소속사 해명 요구 이어져', look: 'scroll' },
+      { speaker: 'SNS', text: '그동안 이상하다고만 생각했다.', look: 'scroll' },
+      { speaker: 'SNS', text: '이제야 이유를 알았다.', look: 'scroll' },
+      { speaker: '나', text: '기니도 알게 됐네.', look: 'scroll' },
+      { speaker: '나', text: '다행이다.', look: 'scroll' },
+      { speaker: '안내', text: '몇 달 후', look: 'scroll' },
+      { speaker: 'SNS', text: '기니대학교, 오늘 개교합니다.', look: 'scroll' },
+      { speaker: '나', text: '기니대학교?', look: 'scroll' },
+      { speaker: 'SNS', text: '이번에는 내가 누군가를 도울 차례.', look: 'scroll' },
+      { speaker: '나', text: '잘됐네.', look: 'scroll' },
+    ],
   },
 ];
