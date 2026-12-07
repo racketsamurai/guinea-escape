@@ -1,4 +1,4 @@
-// 윤정: 문구·화자·장면 순서는 여기서 수정합니다. 게임 id(room, seed, maze)는 유지합니다.
+// 윤정: 문구·화자·장면 순서는 여기서 수정합니다. 게임 id(room, seed, hall, maze, press)는 유지합니다.
 // kind: story = 대사 화면, game = 안내 → 게임 → 결과, explore = 조감도로 돌아다니며 물건 앞에서 대화(games/room·games/hall)
 // successPopup: false = 성공 결과 팝업 없이 바로 다음 장면, satietyOnSuccess = 성공하면 포만도(app/satiety.js)가 이 값이 됨
 // look: 그 대사에서 보일 그림 구성(배경·표정·소품·휴대폰 화면). 이름 목록과 배치는 story/looks.js.
@@ -6,13 +6,12 @@
 const me = (text, look) => ({ speaker: '기니', text, ...(look && { look }) });
 export const storySteps = [
   {
-    // 프롤로그: 현재 있는 SNS 사진 4장(광고·팬미팅·예능·수상)을 그대로 사용하고,
-    // 마지막 짧은 SNS 글은 별도 사진 없이 휴대폰을 보는 화면으로 처리합니다.
+    // 프롤로그: 현재 있는 SNS 사진 4장을 재사용합니다.
     id: 'prologue', kind: 'story', chapter: '00', title: '슈퍼스타 기니',
     lines: [
-      { speaker: 'SNS', text: '광고·예능·화보까지… 기니, 하루 6개 일정 소화', aside: '늦은 밤 — 침실', look: 'snsAd' },
-      { speaker: 'SNS', text: '기니, 동물 스타 브랜드평판 1위!', look: 'snsFan' },
-      { speaker: 'SNS', text: '기니, 새 예능 프로그램 고정 출연 확정!', look: 'snsVariety' },
+      { speaker: 'SNS', text: '광고·예능·화보까지… 기니, 하루 6개 일정 소화', aside: '늦은 밤 — 침실', look: 'snsVariety' },
+      { speaker: 'SNS', text: '기니, 동물 스타 브랜드평판 1위!', look: 'snsAd' },
+      { speaker: 'SNS', text: '기니 첫 단독 팬미팅, 전석 매진!', look: 'snsFan' },
       { speaker: 'SNS', text: '올해의 스타상 수상 — 기니', look: 'snsAward' },
       { speaker: '나', text: '와, 기니 진짜 잘나가네.', look: 'scroll' },
       { speaker: '나', text: '광고에 예능에 팬미팅까지. 거의 쉴 틈도 없겠다.', look: 'scroll' },
@@ -26,8 +25,8 @@ export const storySteps = [
   {
     id: 'room', kind: 'explore', chapter: '01', title: '기니의 방',
     // 대사 묶음: [ ... ] = 이동 화면 대화창, { closeup: true, lines: [ ... ] } = 확대 일러스트 대사(대사 화면과 같은 연출)
-    opening: { closeup: true, lines: [me('아, 몇 시지?', 'wake'), me('잠깐, 내 손이 왜 이래?', 'paws')] }, // 들어오자마자(확대)
-    guide: [{ speaker: '안내', text: '방을 둘러보며 지금 상황을 파악해보세요.' }, { speaker: '안내', text: '상단의 할 일을 따라, 표시된 물건 가까이에서 Space를 눌러 확인하세요.' }],
+    opening: { closeup: true, lines: [me('아, 몇 시지?', 'wake'), me('잠깐, 내 손이 왜 이래?', 'paws')] },
+    guide: [{ speaker: '안내', text: '방을 둘러보며 지금 상황을 파악해보세요.' }, { speaker: '안내', text: '[!] 표시된 물건 가까이에서 [Space]를 눌러 확인하세요.' }],
     required: ['mirror', 'phone', 'bowl'],
     sequence: ['mirror', 'phone', 'bowl'],
     objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '방을 조금 더 살펴보자', door: '문으로 나가자' },
@@ -87,5 +86,68 @@ export const storySteps = [
       { speaker: '기니', text: '드디어 왔네.', aside: '사장실 앞', look: 'bossDoor' },
       { speaker: '기니', text: '안에 뭐가 있는지 봐야겠어.', look: 'bossDoor' },
     ],
+  },
+  {
+    id: 'office-investigation', kind: 'explore', chapter: '06', title: '사장실 조사',
+    opening: [{ speaker: '기니', text: '사장실이네. 여기 안에 뭐가 있는지 확인해보자.' }],
+    guide: [{ speaker: '안내', text: '[!]가 뜬 물건 가까이에서 Space를 눌러 조사하세요. 방향키로 움직이고, 금고에서는 방향키로 숫자를 골라 Space로 입력해요.' }],
+    complete: [
+      me('확인할 건 다 봤어.'),
+      me('정산 원본이랑 내부 메모는 챙기자.'),
+    ],
+    spots: {
+      memo: [{ speaker: '기니', text: '“금고 비밀번호는 기니의 데뷔일 네 자리.”' }, me('데뷔일을 찾아보자.')],
+      calendar: [{ speaker: '기니', text: '10월 4일. 기니 데뷔 기념 촬영이라고 적혀 있네.' }],
+      trophy: [{ speaker: '기니', text: '여기도 10.04라고 적혀 있네.' }, me('그럼 10월 4일이 맞아.'), me('네 자리면 1004겠네.')],
+      bookcase: [{ speaker: '기니', text: '잠깐. 이 책장, 움직인 흔적이 있잖아.' }, me('옆으로 밀어보자.')],
+      safe: [{ speaker: '기니', text: '아까 찾은 날짜를 넣어보자.' }],
+      safeWrong: [{ speaker: '기니', text: '아닌가? 단서를 다시 확인해보자.' }],
+      safeOpened: [{ speaker: '기니', text: '열렸다.' }],
+      settlement: [
+        { speaker: '기니', text: '2만 260원?' },
+        me('아까 통장에 찍혀 있던 금액이잖아.'),
+        me('이렇게 많이 일했는데 정산금이 2만 260원이라고?'),
+      ],
+      management: [
+        { speaker: '기니', text: '“기니에게 세부 정산 내역 전달하지 않음.”' },
+        me('세부 내역을 아예 안 알려줬네.'),
+        me('기니가 관심이 없었던 게 아니야. 알아보려고 해도 제대로 알려주지 않았던 거야.'),
+      ],
+      contract: [
+        { speaker: '기니', text: '계약서도 있네.' },
+        me('이것만 보고 지금 바로 문제라고 단정할 수는 없겠어.'),
+      ],
+      diary: [
+        { speaker: '기니', text: '사장 일기네.' },
+        me('지금 확인하려는 정산 문제와는 직접 관련 없어 보여.'),
+      ],
+      car: [
+        { speaker: '기니', text: '차 사진이랑 열쇠가 있네.' },
+        me('이것만으로는 아무것도 단정할 수 없어.'),
+      ],
+    },
+  },
+  {
+    id: 'office-evidence', kind: 'story', chapter: '07', title: '증거를 손에 쥐다',
+    lines: [
+      me('기니는 계속 일했는데, 정산은 제대로 알 수도 없었던 거네.'),
+      me('이대로 두면 계속 똑같겠지.'),
+      me('그럼 내가 말해야겠다.'),
+      me('기니 대신, 내가 직접 본 걸.'),
+    ],
+  },
+  {
+    // 기자회견(games/press). 사장실 조사에서 증거를 챙긴 뒤(office-evidence) 마지막 장면입니다.
+    // 질문·답·점수는 games/press/round.js. 실패해도 처음으로 안 돌아가고 여론만 바뀝니다(결과 점수 = 최종 여론).
+    id: 'press', kind: 'game', chapter: '08', title: '긴급 기자회견',
+    subtitle: '기자들의 질문에 답해 여론을 기니 편으로 돌려요.',
+    instruction: '파랑은 타이핑, 노랑은 골라서 Space, 빨강은 날아오는 글자 피하기!',
+    detail: '3라운드 · 기자 3명 · 여론 40에서 시작',
+    brief: {
+      goal: '질문에 잘 답해서 여론을 기니 편으로!',
+      keys: ['left', 'up', 'down', 'right', 'Space'], keysNote: '고르기·이동·점프',
+      rules: [['파랑', '말풍선 글자를 그대로 타이핑 · 15초', 'info'], ['노랑', '방향키로 답을 골라 Space', 'warn'], ['빨강', '날아오는 글자 피하기 · ↑ 점프', 'bad'], ['여론', '실패해도 계속 · 여론만 오르내려요']],
+      result: { score: ['최종 여론', '{n}점'] },
+    },
   },
 ];
