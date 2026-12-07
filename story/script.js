@@ -63,7 +63,7 @@ export const storySteps = [
       { speaker: '기니', text: '여긴 회사 사무실인가?', aside: '늦은 밤 — 사무실', look: 'corridor' },
       { speaker: '기니', text: '아직 사람이 남아 있네.', look: 'corridorSneak' },
       { speaker: '기니', text: '저쪽이 사장실인 것 같은데.', aside: '사무실 안쪽', look: 'corridorSneak' },
-      { speaker: '기니', text: '아까 본 금액도 그렇고… 뭔가 확인할 수 있을지도 몰라.', look: 'corridorSneak' },
+      { speaker: '기니', text: '기니의 방에서 본 것도 그렇고… 사장실에 가서 확인해 봐야겠어.', look: 'corridorSneak' },
     ],
   },
   {
