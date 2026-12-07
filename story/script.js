@@ -10,8 +10,8 @@ export const storySteps = [
     id: 'prologue', kind: 'story', chapter: '00', title: '슈퍼스타 기니',
     lines: [
       { speaker: 'SNS', text: '광고·예능·화보까지… 기니, 하루 6개 일정 소화', aside: '늦은 밤 — 침실', look: 'snsVariety' },
-      { speaker: 'SNS', text: '기니, 동물 스타 브랜드평판 1위!', look: 'snsAd' },
-      { speaker: 'SNS', text: '기니, 야외 행사 현장도 인산인해… 뜨거운 인기', look: 'snsFan' },
+      { speaker: 'SNS', text: '기니, 야외 행사 현장도 인산인해… 뜨거운 인기', look: 'snsAd' },
+      { speaker: 'SNS', text: '기니, 동물 스타 브랜드평판 1위!', look: 'snsFan' },
       { speaker: 'SNS', text: '올해의 스타상 수상 — 기니', look: 'snsAward' },
       { speaker: '나', text: '와, 기니 진짜 잘나가네.', look: 'scroll' },
       { speaker: '나', text: '광고에 예능에 팬미팅까지. 거의 쉴 틈도 없겠다.', look: 'scroll' },
@@ -28,11 +28,11 @@ export const storySteps = [
     sequence: ['mirror', 'phone', 'bowl'],
     objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '방을 조금 더 살펴보자', door: '문으로 나가자' },
     spots: {
-      mirror: { closeup: true, lines: [me('뭐야?', 'mirror'), me('기니잖아. 어제 보던 그 기니.', 'mirrorCalm'), me('내가 왜 기니가 된 거지?', 'mirrorCalm')] },
-      phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('잠깐, 잔액이 3만 2천 원이라고?'), me('어제 그렇게 잘나가 보였는데?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('내일도 6시 촬영이라고?'), me('밥도 따로 해결해야 해?')],
-      bowl: [me('여기도 비어 있네.'), me('먹을 것도 제대로 없는 거야?')],
+      mirror: { closeup: true, lines: [me('잠깐… 내가 기니가 됐다고?', 'mirror')] },
+      phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('그렇게 유명한데 잔액이 3만 2천 원이라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('밥도 직접 해결하라고?')],
+      bowl: [me('먹을 게 하나도 없네…')],
       doorLocked: [me('뭘 더 확인해야 하지?')],
-      door: { closeup: true, lines: [me('일단 나가보자.', 'night')] },
+      door: { closeup: true, lines: [me('뭔가 이상한데… 일단 밖으로 나가보자.', 'night')] },
     },
   },
   {
