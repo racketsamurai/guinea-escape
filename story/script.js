@@ -32,7 +32,7 @@ export const storySteps = [
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('잠깐, 잔액이 3만 2천 원이라고?'), me('어제 그렇게 잘나가 보였는데?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('내일도 6시 촬영이라고?'), me('밥도 따로 해결해야 해?')],
       bowl: [me('여기도 비어 있네.'), me('먹을 것도 제대로 없는 거야?')],
       doorLocked: [me('뭘 더 확인해야 하지?')],
-      door: { closeup: true, lines: [me('아무리 봐도 꿈은 아닌 것 같아.', 'realize'), me('왜 이렇게 된 건진 모르겠지만, 일단 버텨야겠다.', 'doubt'), me('배부터 채우자.', 'hungry')] },
+      door: { closeup: true, lines: [me('일단 나가보자.', 'night')] },
     },
   },
   {
@@ -63,7 +63,7 @@ export const storySteps = [
       { speaker: '기니', text: '여긴 회사 사무실인가?', aside: '늦은 밤 — 사무실', look: 'corridor' },
       { speaker: '기니', text: '아직 사람이 남아 있네.', look: 'corridorSneak' },
       { speaker: '기니', text: '저쪽이 사장실인 것 같은데.', aside: '사무실 안쪽', look: 'corridorSneak' },
-      { speaker: '기니', text: '정산 관련된 게 있는지 한번 확인해보자.', look: 'corridorSneak' },
+      { speaker: '기니', text: '아까 본 금액도 그렇고… 뭔가 확인할 수 있을지도 몰라.', look: 'corridorSneak' },
     ],
   },
   {
@@ -82,7 +82,7 @@ export const storySteps = [
     id: 'outro', kind: 'story', chapter: '05', title: '문 너머의 비밀',
     lines: [
       { speaker: '기니', text: '여기가 사장실이네.', aside: '사장실 앞', look: 'bossDoor' },
-      { speaker: '기니', text: '정산 관련 자료가 있는지 찾아보자.', look: 'bossDoor' },
+      { speaker: '기니', text: '여기까지 왔으니 안을 좀 살펴보자.', look: 'bossDoor' },
     ],
   },
   {
