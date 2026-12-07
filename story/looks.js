@@ -42,7 +42,7 @@ export const LOOKS = {
   night: look(BG.roomNight, FACE.neutral),
   hungry: look(BG.roomNight, FACE.weak),
   // 조감도 대화 중 휴대폰 화면만 띄움(배경 없음)
-  bank: { phone: { kind: 'bank', balance: '32,000원', recent: '8,400원' } },
+  bank: { phone: { kind: 'bank', balance: '32,000원', recent: '20,260원' } },
   managerMsg: { phone: { kind: 'message', from: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.' } },
   // 03·05 사무실
   corridor: look(BG.officeEntry, FACE.neutral),
