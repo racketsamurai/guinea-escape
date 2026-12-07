@@ -52,14 +52,15 @@ export const storySteps = [
     // 먹이 게임 직후의 탑뷰 복도(games/hall). 들어오면 먹이 게임 게이지가 포만도로 옮겨 가는 연출 → 끝의 문을 Space로 엽니다.
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
     satietyRush: true, // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출
-    opening: [me('후… 이제 좀 낫다.'), { speaker: '안내', text: '방향키나 W·A·S·D로 움직이고, 복도 끝 문 앞에서 Space를 눌러 여세요.' }],
-    door: [me('사장실을 찾으려면 이쪽으로 가야겠지.'), me('들어가 보자.')],
+    opening: [me('후, 이제 좀 낫다.'), { speaker: '안내', text: '방향키나 W·A·S·D로 움직이고, 복도 끝 문 앞에서 Space를 눌러 여세요.' }],
+    door: [me('아까 본 통장이 계속 걸리네.'), me('회사 쪽을 조금 더 확인해보자.')],
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 사무실',
     lines: [
-      { speaker: '기니', text: '…아직 사람이 남아 있네.', aside: '늦은 밤 — 사무실', look: 'corridor' },
-      { speaker: '기니', text: '저기가 사장실인가 봐. 들키면 안 되겠어.', aside: '사무실 안쪽', look: 'corridorSneak' },
+      { speaker: '기니', text: '아직 사람이 남아 있네.', aside: '늦은 밤 — 사무실', look: 'corridor' },
+      { speaker: '기니', text: '저쪽이 사장실인가.', aside: '사무실 안쪽', look: 'corridorSneak' },
+      { speaker: '기니', text: '일단 거기부터 확인해보자.', look: 'corridorSneak' },
     ],
   },
   {
