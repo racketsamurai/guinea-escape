@@ -1,4 +1,4 @@
-import { drawGuinea, drawBang } from '../../app/draw.js';
+import { drawGuinea, drawBang, createGuineaMotion, guineaFacing } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { lookAt } from '../../story/looks.js';
 import { sound } from '../../app/sound.js';
@@ -37,6 +37,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
   const sequence = data.sequence ?? data.required ?? ['mirror', 'phone', 'bowl'];
   const objectives = data.objectives ?? {};
   let x, y, direction, seen, talk, near, done, disposed, clock = 0, announced = null;
+  const motion = createGuineaMotion();
 
   const say = (group, then) => {
     const lines = Array.isArray(group) ? group : group?.lines;
@@ -62,6 +63,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
 
   function interact(id) {
     if (id !== currentTarget()) return;
+    motion.interact();
     sound.play('interact');
     if (SPOT_SOUND[id]) sound.play(SPOT_SOUND[id], { delay: .12 });
     if (id === 'door') {
@@ -132,7 +134,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
     ctx.clip();
     p.push();
     p.tint(255, 215);
-    drawGuinea(p, cx + (x - cx) * 0.9, M.bottom - 16 - d * 0.45, MIRRORED[direction]);
+    drawGuinea(p, cx + (x - cx) * 0.9, M.bottom - 16 - d * 0.45, MIRRORED[direction], 32, motion.pose);
     p.pop();
     p.noStroke(); p.fill(145, 173, 171, 55); p.rect(M.left, M.arch.y - M.arch.r, M.right - M.left, M.bottom - M.arch.y + M.arch.r);
     ctx.restore();
@@ -147,7 +149,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
   return {
     start() {
       ({ x, y } = R.start);
-      direction = 'up'; seen = new Set(); near = null; done = false; disposed = false;
+      direction = 'up'; seen = new Set(); near = null; done = false; disposed = false; motion.reset();
       say(data.opening, () => say(data.guide));
       publish();
     },
@@ -164,14 +166,17 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
           }
         } else if (near) interact(near);
       }
+      let moved = false;
       if (!talk) {
         const length = Math.hypot(input.x, input.y) || 1;
         const nx = x + input.x / length * 120 * dt, ny = y + input.y / length * 120 * dt;
+        const [ox, oy] = [x, y];
         if (!blocked(nx, y)) x = nx;
         if (!blocked(x, ny)) y = ny;
-        if (input.x) direction = input.x < 0 ? 'left' : 'right';
-        if (input.y) direction = input.y < 0 ? 'up' : 'down';
+        moved = x !== ox || y !== oy;
+        direction = guineaFacing(input.x, input.y, direction);
       }
+      motion.update(dt, moved);
       near = talk ? null : nearest();
       if (near && near !== announced) sound.play('target-near'); // 느낌표 물건 앞에 도착
       if (!talk) announced = near;
@@ -181,7 +186,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
       if (assets.room) p.image(assets.room, 0, 0, 640, 360);
       else drawFallbackBackground();
       drawReflection();
-      drawGuinea(p, x, y, direction);
+      drawGuinea(p, x, y, direction, 32, motion.pose);
       if (!talk && !done) drawMarker(currentTarget());
     },
     dispose() { disposed = true; talk = null; },

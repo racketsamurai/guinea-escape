@@ -1,4 +1,4 @@
-import { drawGuinea } from '../../app/draw.js';
+import { drawGuinea, createGuineaMotion, guineaFacing } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { HUD, hudRowY } from '../../app/gauge.js';
 import { SATIETY } from '../../app/satiety.js';
@@ -104,6 +104,7 @@ function paintHall(p) {
 export function createHallScene({ p, onFinish, report, step = {}, satiety = SATIETY.start, satietyFrom = satiety }) {
   const H = HALL, D = H.door, data = step;
   let x, y, direction, talk, near, opening, clock, disposed, room, rush;
+  const motion = createGuineaMotion();
 
   const say = (lines, then) => { talk = lines?.length ? { lines, i: 0, then } : null; if (!talk) then?.(); };
   const camera = () => Math.round(Math.max(0, Math.min(H.width - 640, x - 320)));
@@ -154,7 +155,7 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
 
   return {
     start() {
-      ({ x, y } = H.start); direction = 'right'; talk = null; near = false; opening = null; clock = 0; disposed = false;
+      ({ x, y } = H.start); direction = 'right'; talk = null; near = false; opening = null; clock = 0; disposed = false; motion.reset();
       room = art.hall.back ?? paintHall(p);
       const m = SEED.gauge; // 먹이 게임의 세로 게이지 자리 그대로
       rush = data.satietyRush && satietyFrom < satiety
@@ -167,13 +168,14 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
       if (disposed) return;
       clock += dt;
       if (rush && !rush.done) { // 채우기 연출 중에는 움직이지 않음
-        rush.update(dt); input.commands = [];
+        rush.update(dt); input.commands = []; motion.update(dt, false);
         if (rush.done) say(data.opening);
         publish(); return;
       }
       if (opening) { // 문 열림 → 기니가 문 안으로 → 화면 닫힘 → 다음 장면
         opening.t += dt;
         if (opening.t > .6) { y = Math.max(D.y + D.h - 6, y - 50 * dt); x += (D.stand.x - x) * Math.min(1, dt * 6); direction = 'up'; }
+        motion.update(dt, opening.t > .6 && opening.t < 1.6);
         publish();
         if (opening.t >= 1.6 && !opening.done) { opening.done = true; onFinish({ success: true, score: 1, reason: '' }); }
         return;
@@ -183,16 +185,19 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
         if (talk) {
           talk.i++;
           if (talk.i >= talk.lines.length) { const then = talk.then; talk = null; then?.(); if (opening) break; }
-        } else if (near) { sound.play('interact'); say(data.door, () => { opening = { t: 0, done: false }; sound.play('door-open'); }); }
+        } else if (near) { motion.interact(); sound.play('interact'); say(data.door, () => { opening = { t: 0, done: false }; sound.play('door-open'); }); }
       }
+      let moved = false;
       if (!talk && !opening) {
         const length = Math.hypot(input.x, input.y) || 1;
         const nx = x + input.x / length * H.speed * dt, ny = y + input.y / length * H.speed * dt;
+        const [ox, oy] = [x, y];
         if (canStand(nx, y)) x = nx;
         if (canStand(x, ny)) y = ny;
-        if (input.x) direction = input.x < 0 ? 'left' : 'right';
-        if (input.y) direction = input.y < 0 ? 'up' : 'down';
+        moved = x !== ox || y !== oy;
+        direction = guineaFacing(input.x, input.y, direction);
       }
+      motion.update(dt, moved);
       const wasNear = near;
       near = !talk && !opening && Math.hypot(D.stand.x - x, D.stand.y - y) < H.reach;
       if (near && !wasNear && !talk) sound.play('target-near'); // 느낌표 문 앞에 도착
@@ -203,7 +208,7 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
       p.background(COLORS.void); p.noSmooth();
       p.image(room, -cam, 0, H.width, H.height);
       drawDoor(cam);
-      drawGuinea(p, x - cam, y, direction);
+      drawGuinea(p, x - cam, y, direction, 32, motion.pose);
       if (rush && !rush.done) rush.draw(p);
       else if (!talk && !opening) near ? drawPrompt(cam) : drawMark(cam);
       const fadeIn = Math.max(0, 1 - clock / .35), fadeOut = opening ? Math.max(0, Math.min(1, (opening.t - 1.1) / .5)) : 0, f = Math.max(fadeIn, fadeOut);

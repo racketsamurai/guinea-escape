@@ -54,3 +54,8 @@ export const officeArt = {
   carPhoto: office('sports-car-photo-top'), carKey: office('sports-car-key-top'),
   shelf: png('maze/bookshelf-topview'), cabinet: png('maze/cabinet-top'), plant: png('maze/plant-topview'), sofa: png('maze/sofa-topview'),
 };
+
+// 기니 움직임(현서, PR #35): 48×48 칸이 가로로 이어진 연속 그림. 가만히·걷기·살펴보기 × 4방향.
+// 대각선으로 걸을 때는 가로(왼쪽·오른쪽) 그림을 씁니다(B안). 대각선 그림(walk-up-left 등)은 지금 쓰지 않습니다.
+export const guineaMotionArt = Object.fromEntries(['idle', 'walk', 'interact'].flatMap((mode) =>
+  sides.map((d) => [`${mode}-${d}`, png(`guinea-moving/sheets/guinea-${mode}-${d}`)])));

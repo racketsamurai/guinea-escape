@@ -1,4 +1,4 @@
-import { drawGuinea, drawBang, facing } from '../../app/draw.js';
+import { drawGuinea, drawBang, facing, createGuineaMotion, guineaFacing } from '../../app/draw.js';
 import { art } from '../../app/art.js';
 
 // 사장실로 가는 길: 현서 사무실 탑뷰(빈 바닥 배경 + 가구 조각) 위에서 경비원 손전등을 피해 사장실 문까지 갑니다.
@@ -127,6 +127,7 @@ export function createMazeGame({
     angle: 0,
   }));
   let x = START.x, y = START.y, elapsed = 0, direction = 'right', finished = false, disposed = false, previewLayout = false;
+  const motion = createGuineaMotion();
   let caughtPhase = null, caughtGuard = null, caughtAngle = 0, caughtRendered = false, caughtSeconds = 0;
 
   const canOccupy = (cx, cy) => {
@@ -492,7 +493,7 @@ export function createMazeGame({
     drawPlayerLight();
     drawGuardLights();
     drawGuards();
-    drawGuinea(p, x, y, direction);
+    drawGuinea(p, x, y, direction, 32, motion.pose);
   }
 
   return {
@@ -501,6 +502,7 @@ export function createMazeGame({
       guards.forEach(resetGuard);
       elapsed = 0;
       direction = 'right';
+      motion.reset();
       finished = false;
       disposed = false;
       previewLayout = false;
@@ -546,9 +548,9 @@ export function createMazeGame({
       const inputX = Math.max(-1, Math.min(1, Number(input.x) || 0));
       const inputY = Math.max(-1, Math.min(1, Number(input.y) || 0));
       const magnitude = Math.hypot(inputX, inputY);
+      const [fromX, fromY] = [x, y];
       if (magnitude > 0) {
-        if (inputX) direction = inputX < 0 ? 'left' : 'right';
-        if (inputY) direction = inputY < 0 ? 'up' : 'down';
+        direction = guineaFacing(inputX, inputY, direction); // 대각선이면 가로(B안) — 손전등도 이 방향
         const dx = (inputX / magnitude) * MOVE_SPEED * step;
         const dy = (inputY / magnitude) * MOVE_SPEED * step;
         const segments = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 2));
@@ -567,6 +569,7 @@ export function createMazeGame({
         }
       }
 
+      motion.update(step, x !== fromX || y !== fromY);
       publish();
       if (atGoal()) finish(true);
       else if (elapsed >= TIME_LIMIT) finish(false);

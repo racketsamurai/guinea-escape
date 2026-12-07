@@ -1,5 +1,5 @@
 import { art } from '../../app/art.js';
-import { drawBang, drawGuinea } from '../../app/draw.js';
+import { drawBang, drawGuinea, createGuineaMotion, guineaFacing } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { sound } from '../../app/sound.js';
 
@@ -57,6 +57,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     { x: 30, y: 278, w: 58, h: 22 }, // 소파
   ];
   let x, y, direction, seen, talk, near, done, disposed, clock = 0;
+  const motion = createGuineaMotion();
   let shelfOffset = 0, shelfMoving = false, safeOpen = false, keypadOpen = false;
   let keypadIndex = 0, keypadDelay = 0, codeInput = '';
 
@@ -103,6 +104,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
 
   function interact(id) {
     if (!targets().includes(id)) return;
+    motion.interact();
     if (id === 'memo' || id === 'calendar' || id === 'trophy') {
       sound.play('interact');
       say(spotLines[id], () => addSeen(id));
@@ -248,7 +250,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       [144, () => pic('plant', PROPS.plantL)],
       [150, () => pic('plant', PROPS.plantR)],
       [301, () => pic('sofa', PROPS.sofa)],
-      [y + 10, () => drawGuinea(p, x, y, direction)],
+      [y + 10, () => drawGuinea(p, x, y, direction, 32, motion.pose)],
     ];
     layers.sort((a, b) => a[0] - b[0]).forEach(([, paint]) => paint());
   }
@@ -287,6 +289,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     start() {
       ({ x, y } = O.start);
       direction = 'up';
+      motion.reset();
       seen = new Set();
       near = null;
       done = disposed = false;
@@ -323,15 +326,19 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
           moveKeypad(input.x ?? 0, input.y ?? 0);
           keypadDelay = .18;
         }
-      } else if (!talk && !keypadOpen) {
+      }
+      let moved = false;
+      if (!talk && !keypadOpen) {
         const length = Math.hypot(input.x ?? 0, input.y ?? 0) || 1;
         const nx = x + (input.x ?? 0) / length * 110 * dt;
         const ny = y + (input.y ?? 0) / length * 110 * dt;
+        const [ox, oy] = [x, y];
         if (!blocked(nx, y)) x = nx;
         if (!blocked(x, ny)) y = ny;
-        if (input.x) direction = input.x < 0 ? 'left' : 'right';
-        if (input.y) direction = input.y < 0 ? 'up' : 'down';
+        moved = x !== ox || y !== oy;
+        direction = guineaFacing(input.x, input.y, direction);
       }
+      motion.update(dt, moved);
       near = talk || keypadOpen ? null : nearest();
       if (near) sound.play('target-near');
       publish();

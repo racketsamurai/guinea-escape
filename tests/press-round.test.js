@@ -118,7 +118,9 @@ test('dodge: a sideways letter hits a guinea that stays on the ground, a jump cl
 
 test('press is the last game in the story and comes right after the office evidence scene', () => {
   const ids = storySteps.map((s) => s.id);
-  assert.equal(ids.at(-1), 'press');
+  // 기자회견 뒤에는 대사 장면(에필로그)만 옵니다(PR #38).
+  assert.equal(storySteps.filter((s) => s.kind === 'game').at(-1).id, 'press');
+  assert.ok(storySteps.slice(ids.indexOf('press') + 1).every((s) => s.kind === 'story'));
   assert.equal(ids.indexOf('press'), ids.indexOf('office-evidence') + 1);
   const press = storySteps.find((s) => s.id === 'press');
   assert.equal(press.kind, 'game');

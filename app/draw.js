@@ -9,8 +9,43 @@ const guinea = [
   '...wwwwwwwwww...', '....pp....pp....', '................',
 ];
 const colors = { p: '#e6a6a2', w: '#fff1cd', b: '#b9753c', k: '#182132', n: '#a64f55' };
+// 기니 움직임(현서 연속 그림 assets/guinea-moving): 모드별 초당 장수. 살펴보기는 한 번만 재생하고 끝 장면에서 멈춥니다.
+export const GUINEA_MOTION = { idle: 6, walk: 14, interact: 10, interactFrames: 5 };
+
+// 입력 방향 → 그림 방향. B안: 대각선이면 가로(왼쪽·오른쪽) 그림. 입력이 없으면 지금 방향 유지.
+export function guineaFacing(x, y, current) {
+  if (x) return x < 0 ? 'left' : 'right';
+  if (y) return y < 0 ? 'up' : 'down';
+  return current;
+}
+
+// 게임마다 하나씩: 매 프레임 update(dt, 움직이는지), 조사할 때 interact(). pose를 drawGuinea에 넘깁니다.
+export function createGuineaMotion() {
+  let mode = 'idle', t = 0;
+  return {
+    update(dt, moving) {
+      // 살펴보기는 끝까지(+잠깐 멈춤) 보여 준 뒤 가만히로. 걷기 시작하면 바로 걷기.
+      if (mode === 'interact' && !moving && t * GUINEA_MOTION.interact < GUINEA_MOTION.interactFrames + 2) { t += dt; return; }
+      const next = moving ? 'walk' : 'idle';
+      if (next !== mode) { mode = next; t = 0; }
+      t += dt;
+    },
+    interact() { mode = 'interact'; t = 0; },
+    reset() { mode = 'idle'; t = 0; },
+    get pose() { return { mode, t }; },
+  };
+}
+
 // size: 코드 좌표 기준 크기(32 → 화면 48). (x, y)는 그림 가운데.
-export function drawGuinea(p, x, y, direction = 'down', size = 32) {
+// pose = { mode: 'idle'|'walk'|'interact', t: 초 }. 없으면 가만히 첫 장(= 예전 한 장 그림과 같은 그림).
+export function drawGuinea(p, x, y, direction = 'down', size = 32, pose) {
+  const mode = pose?.mode ?? 'idle', sheet = art.guinea[`${mode}-${direction}`];
+  if (sheet) {
+    const n = Math.max(1, Math.round(sheet.width / 48)), k = Math.floor((pose?.t ?? 0) * GUINEA_MOTION[mode]);
+    const i = mode === 'interact' ? Math.min(k, n - 1) : k % n;
+    p.image(sheet, Math.round(x - size / 2), Math.round(y - size / 2), size, size, i * 48, 0, 48, 48);
+    return;
+  }
   const sprite = art.maze[`guinea-${direction}`];
   if (sprite) { p.image(sprite, Math.round(x - size / 2), Math.round(y - size / 2), size, size); return; }
   const s = size / 64;
