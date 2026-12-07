@@ -81,13 +81,13 @@ export const storySteps = [
   {
     id: 'outro', kind: 'story', chapter: '05', title: '문 너머의 비밀',
     lines: [
-      { speaker: '기니', text: '여기가 사장실이네.', aside: '사장실 앞', look: 'bossDoor' },
-      { speaker: '기니', text: '여기까지 왔으니 안을 좀 살펴보자.', look: 'bossDoor' },
+      { speaker: '기니', text: '드디어 도착했네.', aside: '사장실 앞', look: 'bossDoor' },
+      { speaker: '기니', text: '여기엔 뭐가 있을까?', look: 'bossDoor' },
     ],
   },
   {
     id: 'office-investigation', kind: 'explore', chapter: '06', title: '사장실 조사',
-    opening: [{ speaker: '기니', text: '어디부터 찾아보지?' }],
+    opening: [{ speaker: '기니', text: '일단 눈에 띄는 것부터 살펴보자.' }],
     guide: [{ speaker: '안내', text: '[!]가 뜬 물건 가까이에서 Space를 눌러 조사하세요. 방향키로 움직이고, 금고에서는 방향키로 숫자를 골라 Space로 입력해요.' }],
     complete: [
       me('일단 볼 건 다 본 것 같아.'),
