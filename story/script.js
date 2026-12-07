@@ -32,7 +32,7 @@ export const storySteps = [
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('그렇게 유명한데 잔액이 3만 2천 원이라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('밥도 직접 해결하라고?')],
       bowl: [me('먹을 게 하나도 없네…')],
       doorLocked: [me('뭘 더 확인해야 하지?')],
-      door: { closeup: true, lines: [me('근데 내가 왜 기니가 된 거지?', 'night'), me('뭔가 이상한데…', 'night'), me('일단 배부터 채우자.', 'hungry')] },
+      door: { closeup: true, lines: [me('아무리 봐도 내가 기니가 된 것 같아.', 'night'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다른데…', 'night'), me('일단 배부터 채우자.', 'hungry')] },
     },
   },
   {
