@@ -22,8 +22,8 @@ const FACE = {
 const PROP = {
   paws: [art('guinea-paw-pov'), 236, 44, 480, 352], // 요청서는 240×176이지만 앞발이 너무 작아 원본 크기로 씀
 
-  humanPhone: [art('human-phone'), 150, 150, 420, 320, 'pixel'],
-  humanAsleep: [art('human-asleep'), 150, 150, 420, 320, 'pixel'],
+  humanPhone: [art('human-phone'), 150, 130, 420, 320, 'pixel'],
+  humanAsleep: [art('human-asleep'), 150, 130, 420, 320, 'pixel'],
 };
 const SNS = { ad: art('sns-ad'), fan: art('sns-fanmeeting'), variety: art('sns-variety'), award: art('sns-award') };
 export const PHONE_FRAME = art('phone-frame'); // 288×384, 화면 자리 (648, 120)
@@ -49,10 +49,10 @@ export const LOOKS = {
   corridorSneak: look(BG.officeEntry, FACE.suspicious),
   bossDoor: look(BG.bossDoor, FACE.neutral),
   // 00 프롤로그(픽셀)
-  snsAd: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.ad }),
-  snsFan: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.fan }),
-  snsVariety: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.variety }),
-  snsAward: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.award }),
+  snsAd: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.ad, likes: '9,842' }),
+  snsFan: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.fan, likes: '2.3만' }),
+  snsVariety: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.variety, likes: '5.1만' }),
+  snsAward: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.award, likes: '12.8만' }),
   scroll: look(BG.bedroom, null, [PROP.humanPhone]),
   asleep: look(BG.bedroom, null, [PROP.humanAsleep]),
 };
