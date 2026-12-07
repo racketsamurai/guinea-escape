@@ -95,8 +95,8 @@ export const storySteps = [
     ],
     spots: {
       memo: [{ speaker: '기니', text: '“금고 비밀번호는 기니의 데뷔일 네 자리.”' }, me('기니의 데뷔일이 언제지?')],
-      calendar: [{ speaker: '기니', text: '10월 4일에 데뷔 기념 촬영이 있네.' }, me('이 날짜, 기억해 둬야겠어.') ],
-      trophy: [{ speaker: '기니', text: '데뷔 기념 트로피네. 10.04라고 적혀 있어.' }, me('달력에서 본 날짜랑 같네.') ],
+      calendar: [{ speaker: '기니', text: '10월 4일에 데뷔 기념 촬영이 있네.' }, me('이날이 기니의 데뷔일인가?') ],
+      trophy: [{ speaker: '기니', text: '기니의 데뷔 기념 트로피네.' }, me('여기에도 10월 4일이라고 적혀 있어.') ],
       bookcase: [{ speaker: '기니', text: '잠깐, 바닥에 끌린 자국이 있네.' }, me('이 책장, 움직이는 건가?')],
       safe: [{ speaker: '기니', text: '네 자리 비밀번호라… 단서를 떠올려 보자.' }],
       safeWrong: [{ speaker: '기니', text: '아닌가? 단서를 다시 확인해보자.' }],
