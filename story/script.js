@@ -16,9 +16,6 @@ export const storySteps = [
       { speaker: '나', text: '와, 기니 진짜 잘나가네.', look: 'scroll' },
       { speaker: '나', text: '광고에 예능에 팬미팅까지. 거의 쉴 틈도 없겠다.', look: 'scroll' },
       { speaker: '나', text: '그래도 저 정도로 유명하면 돈도 엄청 벌겠지?', look: 'scroll' },
-      { speaker: 'SNS', text: '누가 하루만 나 대신 살아줬으면 좋겠다.', look: 'scroll' },
-      { speaker: '나', text: '기니도 힘든가?', look: 'scroll' },
-      { speaker: '나', text: '그래도 난 하루만이라도 저렇게 살아보고 싶은데.', look: 'scroll' },
       { speaker: '나', text: '저렇게 살면 어떤 느낌일까?', look: 'asleep' },
     ],
   },
@@ -130,13 +127,11 @@ export const storySteps = [
   {
     id: 'office-evidence', kind: 'story', chapter: '07', title: '증거를 손에 쥐다',
     lines: [
-      me('기니는 계속 일했는데, 정산은 제대로 알 수도 없었던 거네.'),
-      me('이대로 두면 계속 똑같겠지.'),
-      me('그럼 내가 말해야겠다.'),
-      me('기니 대신, 내가 직접 본 걸.'),
+      me('세부 정산 내역을 아예 알려주지 않았던 거네.'),
+      me('정산 원본이랑 내부 메모는 챙기자.'),
       me('일단 여기서 나가자.'),
-      { speaker: 'SNS', text: '이번 정산으로 받은 돈은 20,260원. 제가 번 돈은 어디로 갔을까요? 직접 공개하겠습니다.' },
-      { speaker: '속보', text: '“정산금 2만260원” 기니, 직접 자료 공개 예고' },
+      { speaker: 'SNS', text: '이번 정산으로 받은 돈은 20,260원입니다. 정산 원본과 내부 자료를 직접 공개하겠습니다.' },
+      { speaker: '속보', text: '“정산금 2만260원” 기니, 정산 자료 공개 예고' },
     ],
   },
   {
@@ -155,7 +150,7 @@ export const storySteps = [
   {
     id: 'epilogue', kind: 'story', chapter: '09', title: '그 후',
     lines: [
-      { speaker: 'SNS', text: '누가 하루만 나 대신 살아줬으면 좋겠다.' },
+      { speaker: '안내', text: '다음 날 아침', look: 'humanRoom' },
       { speaker: '나', text: '어?', look: 'humanRoom' },
       { speaker: '나', text: '돌아왔네.', look: 'humanRoom' },
       { speaker: '속보', text: '기니, 정산 자료 공개…소속사 해명 요구 이어져', look: 'scroll' },
