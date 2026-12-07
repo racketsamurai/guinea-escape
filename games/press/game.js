@@ -1,4 +1,4 @@
-import { drawGuinea } from '../../app/draw.js';
+import { drawGuinea, createGuineaMotion } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { HUD, hudRowY } from '../../app/gauge.js';
 import { sound } from '../../app/sound.js';
@@ -26,6 +26,7 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
   let typing = null, choice = null, dodge = null, react = null, shake = 0, bursts = [];
   let follow = null; // 중립 꼬리 질문: { queue: 남은 꼬리 질문, step: 지금 몇 번째(0 = 첫 질문), current: 지금 꼬리 질문 }
   let guinea = { x: PRESS.seat.x, y: PRESS.seat.y, facing: 'down', front: false };
+  const motion = createGuineaMotion(); // 앉아 있을 땐 숨쉬기, 책상 위에서 좌우로 걸을 땐 걷기, 외칠 땐 살펴보기 동작
 
   const q = () => schedule[qi];
   const asked = (item = q()) => (item?.kind === 'neutral' && follow?.current ? follow.current : item?.question); // 지금 말풍선에 나오는 질문
@@ -306,10 +307,10 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
     p.noSmooth();
     p.image(back, 0, 0, 640, 360);
     drawBannerText(p, false, clock);
-    if (!guinea.front) drawGuinea(p, guinea.x, guinea.y, guinea.facing, PRESS.guineaSize);
+    if (!guinea.front) drawGuinea(p, guinea.x, guinea.y, guinea.facing, PRESS.guineaSize, motion.pose);
     p.image(front, 0, 0, 640, 360);
     drawNameplate(p);
-    if (guinea.front) drawGuinea(p, guinea.x, guinea.y, guinea.facing, PRESS.guineaSize);
+    if (guinea.front) drawGuinea(p, guinea.x, guinea.y, guinea.facing, PRESS.guineaSize, motion.pose);
     PRESS.reporters.forEach((_, i) => drawReporter(p, i));
   }
 
@@ -338,7 +339,7 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
       typing = null; choice = null; dodge = null; react = null; follow = null;
       fx = createOpinionFx({ value: OPINION.start, target: OPINION_GAUGE(), random });
       back = paintPressBack(p); front = paintPressFront(p);
-      phase = 'round'; phaseT = 0;
+      phase = 'round'; phaseT = 0; motion.reset();
       publish();
     },
     update(dt, input = {}) {
@@ -383,7 +384,7 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
         if (!air && dodge.guinea.air) sound.play('guinea-jump');
         if (dodge.hits > hits) { sound.play('letter-hit'); shake = .25; }
         for (const l of dodge.letters) if (l.hit && !l.burst) { l.burst = true; for (let i = 0; i < 10; i++) bursts.push({ x: l.x, y: l.y, vx: (random() - .5) * 160, vy: -40 - random() * 80, life: .5, red: true }); }
-        if (dodge.done) { guinea = { ...guinea, ...dodge.guinea, y: PRESS.standY, facing: 'down', front: true, invuln: 0 }; go('shout'); } // 그 자리에 내려와서 외침
+        if (dodge.done) { guinea = { ...guinea, ...dodge.guinea, y: PRESS.standY, facing: 'down', front: true, invuln: 0 }; go('shout'); motion.interact(); } // 그 자리에 내려와서 외침
       } else if (phase === 'shout' && phaseT >= TIMING.shout) { guinea.fromX = guinea.x; go('settle'); }
       else if (phase === 'settle' && phaseT >= TIMING.settle) {
         const hits = dodge.hits;
@@ -394,7 +395,9 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
         onFinish({ success: true, score: fx.target, reason: finalReason(fx.target) });
         return;
       }
+      const fromX = guinea.x;
       placeGuinea();
+      motion.update(dt, guinea.x !== fromX && !(phase === 'dodge' && dodge?.guinea.air));
       publish();
     },
     draw() {
@@ -404,10 +407,10 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
       p.noSmooth(); p.image(back, 0, 0, 640, 360);
       drawBannerText(p, attackOn, clock);
       const blink = guinea.invuln > 0 && Math.floor(clock * 14) % 2 === 0;
-      if (!guinea.front && !blink) drawGuinea(p, guinea.x, guinea.y, guinea.facing, PRESS.guineaSize);
+      if (!guinea.front && !blink) drawGuinea(p, guinea.x, guinea.y, guinea.facing, PRESS.guineaSize, motion.pose);
       p.image(front, 0, 0, 640, 360);
       drawNameplate(p);
-      if (guinea.front && !blink) drawGuinea(p, guinea.x, guinea.y + (phase === 'shout' ? Math.round(Math.sin(clock * 40)) : 0), guinea.facing, PRESS.guineaSize);
+      if (guinea.front && !blink) drawGuinea(p, guinea.x, guinea.y + (phase === 'shout' ? Math.round(Math.sin(clock * 40)) : 0), guinea.facing, PRESS.guineaSize, motion.pose);
       for (const f of flashes) drawFlash(p, f);
       const speaking = ['ask', 'type', 'choose', 'dodge'].includes(phase) && item;
       PRESS.reporters.forEach((_, i) => {

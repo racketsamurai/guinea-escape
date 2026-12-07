@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>기니 움직임 테스트</title>
+<!-- 임시 테스트 페이지: 현서 기니 움직임 그림(assets/guinea-moving)을 기니의 방 배경에서 움직여 봅니다.
+     열기: npm run dev → http://127.0.0.1:4180/tools/guinea-move-test.html
+     게임과 같은 B안: 대각선으로 걸을 때는 가로(왼쪽·오른쪽) 그림. 방향키·WASD = 걷기(두 키 같이 = 대각선), Space = 살펴보기, B = 충돌 상자, O = 예전 기니 그림과 비교 -->
+<style>
+  html,body{margin:0;height:100%;background:#05070a;color:#e6e9ee;font-family:"Malgun Gothic",system-ui,sans-serif}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+  canvas{width:min(100vw,calc((100vh - 70px)*16/9));aspect-ratio:16/9;image-rendering:pixelated;background:#000}
+  .bar{font-size:13px;display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+  .bar b{color:#ffd36b}
+  #state{font-variant-numeric:tabular-nums;color:#9fd8e6}
+</style>
+</head>
+<body>
+<canvas id="c" width="960" height="540"></canvas>
+<div class="bar">
+  <span><b>방향키·WASD</b> 걷기(대각선은 가로 그림)</span><span><b>Space</b> 살펴보기</span><span><b>B</b> 충돌 상자</span><span><b>O</b> 예전 그림 비교</span>
+  <span id="state"></span>
+</div>
+<script type="module">
+import { ROOM } from '../games/room/game.js';
+import { guineaFacing } from '../app/draw.js';
+
+const K = 1.5; // 코드 좌표(640×360) → 화면(960×540)
+const SIZE = 48; // 그림 48×48 = 화면 48px(코드 32px, 기존 기니와 같은 크기)
+const SPEED = 120; // 코드 px/초(기니 방과 같음)
+const ANIM = { // 장수와 초당 장수
+  idle: { frames: { down: 5, left: 5, right: 5, up: 5 }, fps: 6 },
+  walk: { frames: { down: 11, left: 11, right: 11, up: 8 }, fps: 14 },
+  interact: { frames: { down: 5, left: 5, right: 5, up: 5 }, fps: 10 },
+};
+
+const load = (src) => new Promise((ok, fail) => { const img = new Image(); img.onload = () => ok(img); img.onerror = () => fail(new Error(src)); img.src = src; });
+const sheets = {};
+const old = {};
+const dirs = ['down', 'left', 'right', 'up'];
+const [back] = await Promise.all([
+  load('../assets/room/bg-room-pixel.png'),
+  ...Object.keys(ANIM).flatMap((a) => dirs.map(async (d) => { sheets[`${a}-${d}`] = await load(`../assets/guinea-moving/sheets/guinea-${a}-${d}.png`); })),
+  ...dirs.map(async (d) => { old[d] = await load(`../assets/maze/guinea-walk-${d}.png`); }),
+]);
+
+const canvas = document.getElementById('c');
+const g = canvas.getContext('2d');
+g.imageSmoothingEnabled = false;
+
+let x = ROOM.start.x, y = ROOM.start.y, dir = 'down', face = 'down', mode = 'idle', time = 0, showBoxes = false, showOld = false;
+const held = new Set();
+const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+
+document.addEventListener('keydown', (e) => {
+  if (KEYS[e.code]) { held.add(KEYS[e.code]); e.preventDefault(); }
+  if (e.code === 'Space' && !e.repeat) { mode = 'interact'; time = 0; e.preventDefault(); }
+  if (e.code === 'KeyB') showBoxes = !showBoxes;
+  if (e.code === 'KeyO') showOld = !showOld;
+});
+document.addEventListener('keyup', (e) => { if (KEYS[e.code]) held.delete(KEYS[e.code]); });
+window.addEventListener('blur', () => held.clear());
+
+// 기니 방과 같은 충돌 규칙(발밑 26×12 상자, 걷는 영역 + 침대·협탁)
+function blocked(nx, ny) {
+  const b = { x: nx - 13, y: ny - 2, w: 26, h: 12 }, w = ROOM.walk;
+  if (b.x < w.x || b.y < w.y || b.x + b.w > w.x + w.w || b.y + b.h > w.y + w.h) return true;
+  return ROOM.solids.some((s) => b.x < s.x + s.w && b.x + b.w > s.x && b.y < s.y + s.h && b.y + b.h > s.y);
+}
+
+function update(dt) {
+  const ix = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0);
+  const iy = (held.has('down') ? 1 : 0) - (held.has('up') ? 1 : 0);
+  const moving = ix || iy;
+  if (mode === 'interact') {
+    const a = ANIM.interact;
+    if (time * a.fps >= a.frames[face] && !moving) { mode = 'idle'; time = 0; }
+    else if (!moving) { time += dt; return; }
+  }
+  if (moving) {
+    dir = face = guineaFacing(ix, iy, dir); // B안: 대각선이면 가로 그림
+    const len = Math.hypot(ix, iy);
+    const nx = x + ix / len * SPEED * dt, ny = y + iy / len * SPEED * dt;
+    if (!blocked(nx, y)) x = nx;
+    if (!blocked(x, ny)) y = ny;
+    if (mode !== 'walk') { mode = 'walk'; time = 0; }
+  } else if (mode === 'walk') { mode = 'idle'; time = 0; }
+  time += dt;
+}
+
+function frameIndex() {
+  const a = ANIM[mode], n = a.frames[mode === 'walk' ? dir : face];
+  const i = Math.floor(time * a.fps);
+  return mode === 'interact' ? Math.min(i, n - 1) : i % n;
+}
+
+function draw() {
+  g.drawImage(back, 0, 0, 960, 540);
+  const sx = Math.round(x * K - SIZE / 2), sy = Math.round(y * K - SIZE / 2);
+  const i = frameIndex();
+  const key = mode === 'walk' ? dir : face;
+  if (showOld) g.drawImage(old[face], sx, sy, SIZE, SIZE);
+  else g.drawImage(sheets[`${mode}-${key}`], i * 48, 0, 48, 48, sx, sy, SIZE, SIZE);
+  if (showBoxes) {
+    g.lineWidth = 1;
+    g.strokeStyle = '#5fd0e6'; const w = ROOM.walk; g.strokeRect(w.x * K + .5, w.y * K + .5, w.w * K, w.h * K);
+    g.strokeStyle = '#ff6b6b'; ROOM.solids.forEach((s) => g.strokeRect(s.x * K + .5, s.y * K + .5, s.w * K, s.h * K));
+    g.strokeStyle = '#ffd36b'; g.strokeRect((x - 13) * K + .5, (y - 2) * K + .5, 26 * K, 12 * K);
+    g.strokeStyle = '#ffffff55'; g.strokeRect(sx + .5, sy + .5, SIZE, SIZE);
+  }
+  document.getElementById('state').textContent =
+    `${showOld ? '예전 그림' : '새 그림'} · ${{ idle: '가만히', walk: '걷기', interact: '살펴보기' }[mode]} · ${key.split('-').map((k) => ({ down: '아래', up: '위', left: '왼쪽', right: '오른쪽' })[k]).reverse().join(' ')} · ${i + 1}/${ANIM[mode].frames[key]}장`;
+}
+
+let last = performance.now();
+function loop(now) {
+  update(Math.min((now - last) / 1000, .05));
+  last = now;
+  draw();
+  requestAnimationFrame(loop);
+}
+// 확인용(자동 테스트에서 시간 직접 넘기기)
+window.moveTest = { step(dt, keys = []) { held.clear(); keys.forEach((k) => held.add(k)); update(dt); draw(); held.clear(); return { x, y, dir, face, mode, frame: frameIndex() }; }, space() { mode = 'interact'; time = 0; } };
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
