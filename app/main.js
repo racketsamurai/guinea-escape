@@ -27,6 +27,7 @@ let playerName = '기니';
 // 왼쪽 위 공통 게이지(진행도·포만도·(기자회견) 여론·남은 시간). 게임이 report()로 알려 준 값을 캔버스에 그립니다. 먹이 게임(seed)은 자기 게이지를 씁니다.
 let hud = { progress: 0, satiety: null, seconds: 0, maxSeconds: 0, opinion: null };
 let preview = null, previewKey = null; // 안내 팝업 뒤에 그릴 UI 없는 게임 장면(game.drawScene)
+let lastFrame = null; // 실패 결과 창 뒤에 그대로 둘 마지막 게임 화면(예: 경비원에게 들킨 순간)
 const factories = { room: createRoomScene, seed: createSeedGame, hall: createHallScene, maze: createMazeGame, 'office-investigation': createOfficeInvestigation, press: createPressGame };
 const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 공통 버튼(app/ui.css .btn). 주 버튼은 Enter·Space로도 눌립니다.
@@ -148,6 +149,9 @@ function report({ seconds, progress, food, combo, completed, phase, reaction, pr
 
 function render(next) {
   for (const cue of screenSounds(state, next)) sound.play(cue.name, cue); // 대사 넘김·팝업·결과 소리
+  // 게임 → 실패 결과: 캔버스에 남아 있는 마지막 장면을 찍어 두고 결과 창 뒤에 그대로 보여 줍니다.
+  if (next.screen === 'result' && !next.result?.success && state?.screen === 'game' && pInst) lastFrame = pInst.get();
+  else if (next.screen !== 'result') lastFrame = null;
   state = next;
   const step = state.step;
   $('stage').dataset.screen = state.screen;
@@ -290,6 +294,7 @@ async function boot() {
         }
       } else {
         // 대사 화면은 #closeup 일러스트가 덮으므로 캔버스는 안내·결과·홈 배경만 그립니다.
+        if (state.screen === 'result' && lastFrame) { p.noSmooth(); p.image(lastFrame, 0, 0, SCREEN.width, SCREEN.height); return; } // 실패: 멈춘 마지막 장면
         if (preview) { p.noSmooth(); p.push(); p.scale(CODE_SCALE); preview.drawScene(); p.pop(); return; } // 안내: 실제 게임 장면(UI 없음)
         p.noSmooth(); backdrop(p,pictures.home);
       }
