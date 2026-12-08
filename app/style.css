@@ -89,7 +89,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
   left:calc(var(--u)*436)!important;
   top:calc(var(--u)*104)!important;
   width:calc(var(--u)*500)!important;
-  height:calc(var(--u)*320)!important;
+  height:auto!important;
   padding:calc(var(--u)*28)!important;
   justify-content:flex-start!important;
   gap:calc(var(--u)*16)!important;
@@ -114,7 +114,10 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
   gap:calc(var(--u)*12);
   margin-top:calc(var(--u)*6);
 }
+.home-title.name-panel .name-row{display:flex;gap:calc(var(--u)*8)}
 .home-title.name-panel input{
+  flex:1;
+  min-width:0;
   width:100%;
   height:calc(var(--u)*46);
   background:var(--paperShade);
@@ -128,13 +131,18 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .home-title.name-panel input:focus{border-color:var(--gold)}
 .home-title.name-panel input::placeholder{color:var(--inkSoft)}
 .home-title.name-panel .btn{align-self:stretch;width:100%}
-.home-title.name-panel .name-help{
-  margin:0;
-  color:var(--inkSoft);
-  font-size:calc(var(--u)*13);
-  line-height:1.35;
-  white-space:normal;
+.home-title.name-panel .name-dice{
+  flex:none;
+  height:calc(var(--u)*46);
+  padding:0 calc(var(--u)*14);
+  background:var(--paperShade);
+  color:var(--ink);
+  border:calc(var(--u)*3) solid var(--frame);
+  border-radius:0;
+  font:700 calc(var(--u)*var(--t-small))/1 var(--font);
+  cursor:pointer;
 }
+.home-title.name-panel .name-dice:hover,.home-title.name-panel .name-dice:focus-visible{border-color:var(--gold);outline:none}
 
 /* 안내 팝업(미션 카드): 픽셀 게임 창처럼 두꺼운 외곽선 + 나무 리본 제목 + 키캡 + 규칙 칩. 뒤에는 UI 없는 실제 게임 장면(main.js syncPreview) */
 .dim-back.light{opacity:.3}

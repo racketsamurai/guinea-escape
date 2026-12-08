@@ -17,6 +17,7 @@ import { sound } from './sound.js';
 import { screenSounds, withSound } from './sound-hooks.js';
 import { drawHud } from './gauge.js';
 import { BANG, BANG_COLORS } from './draw.js';
+import { randomName } from './names.js';
 
 const $ = (id) => document.getElementById(id);
 const controls = createGameInput();
@@ -24,6 +25,7 @@ let flow, pInst, pictures = {}, state, firstPaint = false;
 let resumed = false;
 let homeMode = 'title';
 let playerName = '기니';
+let nameSuggestion = randomName(); // 이름 화면에 미리 채워 두는 랜덤 이름(app/names.js)
 // 왼쪽 위 공통 게이지(진행도·포만도·(기자회견) 여론·남은 시간). 게임이 report()로 알려 준 값을 캔버스에 그립니다. 먹이 게임(seed)은 자기 게이지를 씁니다.
 let hud = { progress: 0, satiety: null, seconds: 0, maxSeconds: 0, opinion: null };
 let preview = null, previewKey = null; // 안내 팝업 뒤에 그릴 UI 없는 게임 장면(game.drawScene)
@@ -170,7 +172,7 @@ function render(next) {
   syncPreview();
   if (state.screen === 'home') {
     $('overlay').innerHTML = homeMode === 'name'
-      ? `<section class="home-title panel name-panel"><span class="note">PLAYER</span><h1 class="name-title">어떻게 불러드릴까요?</h1><form id="name-form"><input id="player-name" name="playerName" maxlength="8" autocomplete="off" placeholder="이름을 입력하세요" aria-label="플레이어 이름"><button type="submit" class="btn" data-primary>확인<span aria-hidden="true">▶</span></button></form><p class="name-help">입력한 이름은 이야기 속 주인공의 이름으로 표시됩니다.</p></section>`
+      ? `<section class="home-title panel name-panel"><span class="note">PLAYER</span><h1 class="name-title">어떻게 불러드릴까요?</h1><form id="name-form"><div class="name-row"><input id="player-name" name="playerName" maxlength="8" autocomplete="off" placeholder="이름을 입력하세요" aria-label="플레이어 이름" value="${nameSuggestion}"><button type="button" id="name-dice" class="name-dice" aria-label="랜덤 이름 바꾸기" title="랜덤 이름">랜덤</button></div><button type="submit" class="btn" data-primary>확인<span aria-hidden="true">▶</span></button></form></section>`
       : `<section class="home-title panel home-menu"><div class="home-copy"><h1>기니의<br>탈출 작전</h1></div>${button('start','시작하기')}</section>`;
   } else if (state.screen === 'story') {
     // 대사 화면(확대 일러스트): 대화창을 누르거나 Enter·Space로 다음 줄
@@ -316,8 +318,9 @@ function act(action) {
   if (!flow) return;
   if (action === 'start' && state?.screen === 'home') {
     homeMode = 'name';
+    nameSuggestion = randomName(nameSuggestion); // 들어올 때마다 새 랜덤 이름
     render(state);
-    requestAnimationFrame(() => $('player-name')?.focus());
+    requestAnimationFrame(() => $('player-name')?.select()); // 바로 치면 랜덤 이름이 지워지고 새로 입력됨
     return;
   }
   if (action === 'home') {
@@ -335,6 +338,14 @@ $('overlay').addEventListener('click', (event) => {
   if (target.dataset.action === 'play') sound.play('ui-start'); // 안내 카드 '시작하기' = 출발 소리
   else if (!(target.dataset.action === 'next' && state?.screen === 'story')) sound.play('ui-button'); // 대사 넘김은 render가 소리 냄
   act(target.dataset.action);
+});
+$('overlay').addEventListener('click', (event) => { // 이름 화면 '랜덤' 버튼: 다른 랜덤 이름으로 바꿈
+  if (!event.target.closest('#name-dice')) return;
+  sound.play('ui-button');
+  const input = $('player-name'); if (!input) return;
+  nameSuggestion = randomName(input.value.trim());
+  input.value = nameSuggestion;
+  input.focus(); input.select();
 });
 $('overlay').addEventListener('input', (event) => { if (event.target.id === 'player-name') sound.play('ui-type'); });
 $('overlay').addEventListener('submit', (event) => {

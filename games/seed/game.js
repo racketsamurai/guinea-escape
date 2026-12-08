@@ -5,7 +5,7 @@ import { COLORS, TEXT } from '../../app/game-theme.js';
 import { art } from '../../app/art.js';
 import { sound } from '../../app/sound.js';
 
-// 반응(round.js reaction) → 효과음. 음식 하나를 다 먹으면(success) 사각사각, 진행도 +10 소리는 app/sound-hooks.js가 냅니다.
+// 반응(round.js reaction) → 효과음. 음식 하나를 다 먹으면(success) 사각사각, 진행도 +20 소리는 app/sound-hooks.js가 냅니다.
 // 게임 성공(진행도 100)은 "성공!" 순간에 game-clear로 따로 냅니다.
 const REACTION_SOUND={chew:'key-correct',discard:'key-correct',wrong:'key-wrong',poison:'poison-hit',timeout:'food-miss'};
 function cue(before,after){
@@ -97,7 +97,7 @@ export function createSeedGame({p,onFinish,report}) {
     rect(bar.x,bar.y,bar.w,bar.h,'#282d34');
     rect(bar.x,bar.y,bar.w*(view.itemLeft/view.foodSeconds),bar.h,view.itemLeft<1?'#e07871':'#d4b87f');
     p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.body);p.noStroke();
-    const feedback={wrong:'놓쳤어요!',poison:'앗, 금지 음식!',success:'+10',discard:'버리기',timeout:'시간 초과'};
+    const feedback={wrong:'놓쳤어요!',poison:'앗, 금지 음식!',success:'+20',discard:'버리기',timeout:'시간 초과'};
     if(feedback[view.reaction]) {p.fill(view.reaction==='success'?'#badd94':view.reaction==='discard'?'#a9c4d6':'#ef9b91');p.text(feedback[view.reaction],L.feedback.x,L.feedback.y);}
   }
   function legend() {

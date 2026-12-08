@@ -10,6 +10,8 @@ export const FOODS = {
   chocolate: { id:'chocolate', name:'초콜릿', combo:[...Array(7).fill('down'),'right'], forbidden:true },
   seed: { id:'seed', name:'해바라기씨', combo:[...Array(7).fill('down'),'right'], forbidden:true },
 };
+// 진행도 점수: 먹으면 +20, 틀리거나 시간 초과 -10, 금지 음식 버리기 실패 -30. 0 아래로는 안 내려감(10·20에서 -30이면 0).
+export const SCORE = { eat: 20, miss: 10, poison: 30 };
 export const ARROWS = {left:'←', up:'↑', right:'→', down:'↓'};
 
 export function createFoodRound({nextFood, initialFullness=0, foodSeconds=FOOD_SECONDS, roundSeconds=60, random=Math.random}={}) {
@@ -32,14 +34,14 @@ export function createFoodRound({nextFood, initialFullness=0, foodSeconds=FOOD_S
       if(disposed || outcome || phase!=='ready' || !ARROWS[key]) return;
       lastKey=key;
       if(key!==food.combo[index]) {
-        if(food.forbidden) { fullness=Math.floor(fullness/2); streak=0; settle('poison'); }
-        else { fullness=Math.max(0,fullness-10); streak=0; settle('wrong'); } // 틀리면 ENERGY -10, 이 음식은 놓치고 다음 음식으로(전체 시간은 계속 흐름)
+        if(food.forbidden) { fullness=Math.max(0,fullness-SCORE.poison); streak=0; settle('poison'); } // 금지 음식 버리기 실패 -30(0 아래로는 안 내려감)
+        else { fullness=Math.max(0,fullness-SCORE.miss); streak=0; settle('wrong'); } // 틀리면 -10, 이 음식은 놓치고 다음 음식으로(전체 시간은 계속 흐름)
       }
       else {
         index++; react('chew');
         if(index===food.combo.length) {
           if(food.forbidden) settle('discard');
-          else { fullness+=10; eaten++; streak++; settle('success'); }
+          else { fullness+=SCORE.eat; eaten++; streak++; settle('success'); }
         }
       }
     },
@@ -55,7 +57,7 @@ export function createFoodRound({nextFood, initialFullness=0, foodSeconds=FOOD_S
         remaining-=span;
         if(phase==='ready') {
           itemLeft=Math.max(0,itemLeft-span);
-          if(itemLeft<1e-8) { fullness=Math.max(0,fullness-10); streak=0; settle('timeout'); }
+          if(itemLeft<1e-8) { fullness=Math.max(0,fullness-SCORE.miss); streak=0; settle('timeout'); }
         } else {
           phaseLeft=Math.max(0,phaseLeft-span);
           if(phaseLeft<1e-8) {
