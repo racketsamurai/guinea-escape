@@ -88,19 +88,19 @@ export const storySteps = [
   {
     id: 'office-investigation', kind: 'explore', chapter: '06', title: '사장실 조사',
     opening: [{ speaker: '기니', text: '일단 눈에 띄는 것부터 살펴보자.' }],
-    guide: [{ speaker: '안내', text: '[!]가 뜬 물건 가까이에서 Space를 눌러 조사하세요. 방향키로 움직이고, 금고에서는 방향키로 숫자를 골라 Space로 입력해요.' }],
+    guide: [{ speaker: '안내', text: '사장이 기니와 체결한 부당계약의 증거를 찾으세요. [!]가 뜬 물건 가까이에서 Space로 조사해 보세요.' }],
     complete: [
       me('이 정도면 충분한 증거가 되겠지?'),
       me('일단 중요한 자료부터 챙기자.'),
     ],
     spots: {
-      memo: [{ speaker: '기니', text: '“금고 비밀번호는 기니의 데뷔일 네 자리.”' }, me('기니의 데뷔일이 언제지?')],
-      calendar: [{ speaker: '기니', text: '10월 4일에 데뷔 기념 촬영이 있네.' }, me('이날이 기니의 데뷔일인가?') ],
-      trophy: [{ speaker: '기니', text: '기니의 데뷔 기념 트로피네.' }, me('여기에도 10월 4일이라고 적혀 있어.') ],
+      memo: [{ speaker: '메모', text: '금고 비밀번호는 기니의 데뷔일 네 자리다. 달력과 트로피에서 데뷔 날짜를 찾아라.' }],
+      calendar: [{ speaker: '기니', text: '달력에 10월 4일 데뷔 기념 촬영이 있네.' }, me('이날이 기니의 데뷔일인가?')],
+      trophy: [{ speaker: '기니', text: '기니의 데뷔 기념 트로피네.' }, me('여기에도 10월 4일이라고 적혀 있어. 네 자리로 바꾸면 1004겠어.')],
       bookcase: [{ speaker: '기니', text: '잠깐, 바닥에 끌린 자국이 있네.' }, me('이 책장, 움직이는 건가?')],
       safe: [{ speaker: '기니', text: '네 자리 비밀번호라… 단서를 떠올려 보자.' }],
       safeWrong: [{ speaker: '기니', text: '아닌가? 단서를 다시 확인해보자.' }],
-      safeOpened: [{ speaker: '기니', text: '열렸다.' }],
+      safeOpened: [{ speaker: '기니', text: '열렸다. 안에 서류가 있어.' }],
       settlement: [
         { speaker: '기니', text: '광고랑 방송을 이렇게 많이 했는데… 최근 정산금은 20,260원이라고?' },
         me('방에서 봤던 금액과 똑같아. 이게 정산 원본이구나.'),
@@ -118,8 +118,8 @@ export const storySteps = [
         me('뭐? 기니 돈으로 람보르기니를 샀다고?'),
       ],
       car: [
-        { speaker: '기니', text: '이게 그 람보르기니인가?' },
-        me('기니는 먹을 것도 없었는데, 사장은 이런 차를 샀다고?'),
+        { speaker: '기니', text: '벽에 걸린 사진 속 차가 일기에 적힌 람보르기니인가 봐.' },
+        me('기니는 밥도 제대로 못 먹는데 사장은 새 차라니…'),
       ],
     },
   },
