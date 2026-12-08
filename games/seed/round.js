@@ -12,7 +12,8 @@ export const FOODS = {
 };
 // 진행도 점수: 먹으면 +20, 틀리거나 시간 초과 -10, 금지 음식 버리기 실패 -30. 0 아래로는 안 내려감(10·20에서 -30이면 0).
 export const SCORE = { eat: 20, miss: 10, poison: 30 };
-export const ARROWS = {left:'←', up:'↑', right:'→', down:'↓'};
+export const ARROWS ={left:'←', up:'↑', right:'→', down:'↓'};
+export const SERVING_SECONDS = .4;
 
 export function createFoodRound({nextFood, initialFullness=0, foodSeconds=FOOD_SECONDS, roundSeconds=60, random=Math.random}={}) {
   let bag = ['hay','pepper','cucumber','chocolate','vitamin','bokchoy','seed'];
@@ -21,7 +22,10 @@ export function createFoodRound({nextFood, initialFullness=0, foodSeconds=FOOD_S
     return FOODS[bag.shift()];
   }
   const draw = nextFood ?? drawFood;
-  let food=draw(), fullness=initialFullness, index=0, phase='arrival', phaseLeft=.4;
+  // 벨트에 보이는 네 음식이 바로 다음 출제 목록입니다. snapshot/draw는 난수를 소비하지 않습니다.
+  let food=draw();
+  const upcoming=Array.from({length:4},()=>draw());
+  let servingIndex=0, fullness=initialFullness, index=0, phase='arrival', phaseLeft=SERVING_SECONDS;
   let elapsed=0, itemLeft=foodSeconds, reaction='neutral', reactionLeft=0;
   let outcome=null, disposed=false, eaten=0, streak=0, lastKey=null, feedbackSerial=0;
   function react(type) { reaction=type; reactionLeft=type==='chew'?.14:.42; feedbackSerial++; }
@@ -61,14 +65,17 @@ export function createFoodRound({nextFood, initialFullness=0, foodSeconds=FOOD_S
         } else {
           phaseLeft=Math.max(0,phaseLeft-span);
           if(phaseLeft<1e-8) {
-            if(phase==='settle') { food=draw(); phase='arrival'; phaseLeft=.4; index=0; lastKey=null; itemLeft=foodSeconds; }
+            if(phase==='settle') {
+              food=upcoming.shift(); upcoming.push(draw()); servingIndex++;
+              phase='arrival'; phaseLeft=SERVING_SECONDS; index=0; lastKey=null; itemLeft=foodSeconds;
+            }
             else { phase='ready'; itemLeft=foodSeconds; }
           }
         }
       }
       if(elapsed>=roundSeconds && !outcome) outcome='failure';
     },
-    snapshot() { return {food,fullness,index,phase,phaseLeft,itemLeft,foodSeconds,elapsed,roundLeft:Math.max(0,roundSeconds-elapsed),reaction,reactionLeft,outcome,eaten,streak,lastKey,feedbackSerial}; },
+    snapshot() { return {food,upcoming:[...upcoming],servingIndex,fullness,index,phase,phaseLeft,itemLeft,foodSeconds,elapsed,roundLeft:Math.max(0,roundSeconds-elapsed),reaction,reactionLeft,outcome,eaten,streak,lastKey,feedbackSerial}; },
     dispose() { disposed=true; },
   };
 }

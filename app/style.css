@@ -63,6 +63,10 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 
 /* 홈 타이틀: 배경은 그대로 두고 오른쪽 패널의 정보 위계를 정돈합니다. */
+.stage[data-screen="home"] .overlay{pointer-events:none}
+.stage[data-screen="home"] .home-title,.stage[data-screen="home"] .home-pet{pointer-events:auto}
+.home-pet{position:absolute;left:calc(var(--u)*var(--pet-x));top:calc(var(--u)*var(--pet-y));width:calc(var(--u)*var(--pet-w));height:calc(var(--u)*var(--pet-h));padding:0;border:0;background:transparent;touch-action:none;user-select:none}
+.home-pet,.home-pet:focus,.home-pet:focus-visible{outline:none;box-shadow:none}
 .home-title.home-menu{
   left:calc(var(--u)*568);
   top:calc(var(--u)*238);

@@ -6,6 +6,8 @@ const png = (path) => `./assets/${path}.png`;
 // 캔버스 배경(홈·안내·결과 팝업 뒤)
 export const assetManifest = {
   home: png('story/bg-home'),             // 홈·대부분의 안내/결과 팝업 배경
+  homeEmpty: png('home/bg-home-empty'),   // 상호작용 홈: 기니를 분리한 같은 사무실 배경
+  homeHero: png('home/guinea-sitting'),   // 클릭하면 아래로 떨어지는 원래 모습
   office: png('maze/bg-office-topview'),  // 길찾기 안내/결과 팝업 배경
   room: png('room/bg-room-pixel'),        // 기니 방 픽셀 배경(tools/build-room-bg.mjs로 탑뷰 조각을 합친 그림)
 };
@@ -15,10 +17,13 @@ const foods = ['hay', 'pepper', 'cucumber', 'vitamin', 'bokchoy', 'chocolate', '
 export const foodArt = {
   pile: png('food/food-pile'),
   beltH: png('food/belt-h'), beltV: png('food/belt-v'), gate: png('food/gate'),
+  'gate-frame': png('food/v2/gate-frame-pixel'), 'portrait-bg': png('food/v2/portrait-bg'),
+  'belt-surface': png('food/v2/belt-surface'),
+  'curtain-left': png('food/v2/curtain-left-pixel'), 'curtain-right': png('food/v2/curtain-right-pixel'),
   ...Object.fromEntries(foods.map((id) => [`food-${id}`, png(`food/food-${id}`)])),
   ...Object.fromEntries(foods.map((id) => [`icon-${id}`, png(`food/icon-${id}`)])),
   ...Object.fromEntries(['idle', 'wrong', 'poison', 'success'].map((s) => [`back-${s}`, png(`food/guinea-back-${s}`)])),
-  ...Object.fromEntries(['full-0', 'full-1', 'full-2', 'wrong', 'poison', 'success'].map((s) => [`face-${s}`, png(`food/face-${s}`)])),
+  ...Object.fromEntries(['full-0', 'full-1', 'full-2', 'chew-0', 'chew-1', 'wrong', 'poison', 'success', 'discard'].map((s) => [`face-${s}`, png(`food/v2/face-${s}`)])),
   ...Object.fromEntries(['idle', 'active', 'done', 'wrong', 'forbidden', 'small-idle', 'small-forbidden'].map((s) => [`key-${s}`, png(`food/key-${s}`)])),
 };
 

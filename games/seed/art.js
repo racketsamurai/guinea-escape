@@ -7,10 +7,10 @@ const cream='#fff0cc', brown='#c48043', pink='#e99c9a', ink='#302b35';
 export function makeGuineaSprites(p) {
   const a = art.food;
   if (a['back-idle'] && a['face-full-0']) {
-    const pick = (id, alt) => a[id] ?? a[alt];
+    const pick = (id, alt) => a[id] ?? a[alt] ?? a['face-full-0'];
     return {
       front: ['full-0', 'full-1', 'full-2'].map((s) => pick(`face-${s}`, 'face-full-0')),
-      faces: Object.fromEntries(['wrong', 'poison', 'success'].map((s) => [s, pick(`face-${s}`, 'face-full-1')])),
+      faces: Object.fromEntries(['chew-0', 'chew-1', 'wrong', 'poison', 'success', 'discard'].map((s) => [s, pick(`face-${s}`, 'face-full-1')])),
       backs: Object.fromEntries([['neutral', 'idle'], ['wrong', 'wrong'], ['poison', 'poison'], ['success', 'success']].map(([k, s]) => [k, pick(`back-${s}`, 'back-idle')])),
     };
   }
@@ -94,25 +94,55 @@ function drawPileFallback(g,ids,{wallY,wallH,food}) {
   for(let i=0;i<1500;i++) box(Math.floor(rand()*640),wallY+3+Math.floor(rand()*(wallH-6)),1,1,pick(['#b08d69','#d5b893','#a8855f','#cdb08a']));
 }
 
-// 배출구 안쪽에 다는 커튼. 위는 거의 닫혀 있고 아래로 갈수록 살짝 벌어지며, 음식이 나오는 0.4초 동안 더 열립니다.
-// 코드 좌표에 2칸(화면 3픽셀) 단위로 그려 현서 그림과 픽셀 크기를 맞춥니다.
-const CURTAIN=['#b4505a','#963543','#963543','#963543','#7a2836','#68202e'];
-export function drawCurtain(p,{clock=0,phase='ready',phaseLeft=0}={}) {
-  const c=L.curtain, x0=c.x/2, y0=c.y/2, w=c.w/2, h=c.h/2;
-  const R=(x,y,ww,hh,col)=>{p.fill(col);p.rect(x*2,y*2,ww*2,hh*2);};
-  p.noStroke();
-  const push=phase==='arrival'?Math.sin(Math.PI*Math.min(1,Math.max(0,1-phaseLeft/.4))):0;
-  const sway=Math.sin(clock*2.2)*.6, open=[];
-  for(let y=0;y<h;y++){const t=y/(h-1);open.push(Math.floor(1+t*t*(3+6*push)+t*sway));}
-  for(let i=0;i<w/2;i++) for(const side of [-1,1]) {
-    const x=side<0?x0+i:x0+w-1-i, d=w/2-i;
-    let end=0; while(end<h&&d>open[end])end++;
-    if(!end)continue;
-    R(x,y0,1,end,CURTAIN[i%CURTAIN.length]);
-    R(x,y0+end-1,1,1,end===h?'#d9a441':'#4e1621');
+// 10칸 픽셀 게이지. 색을 부드럽게 보간하지 않고 빨강→주황→초록의 단색 칸으로 채웁니다.
+export function drawFoodGauge(p,fullness=0) {
+  const m=L.gauge;
+  const R=(x,y,w,h,color)=>{p.noStroke();p.fill(color);p.rect(x,y,w,h);};
+  // 모서리를 2px씩 깎은 외곽과 무광 테두리. 한 픽셀짜리 광택선은 쓰지 않습니다.
+  R(m.x+4,m.y+2,m.w-4,m.h,'#281e1a');
+  R(m.x+2,m.y,m.w-4,m.h,'#3d2b22');R(m.x,m.y+2,m.w,m.h-4,'#3d2b22');
+  R(m.x+2,m.y+2,m.w-4,m.h-4,'#b68952');
+  R(m.x+4,m.y+4,m.w-8,m.h-8,'#242820');
+  const colors=['#bd4b43','#bd4b43','#d36648','#d98b4c','#d98b4c','#e2ac60','#a7b767','#a7b767','#7f9f58','#7f9f58'];
+  const value=Math.max(0,Math.min(100,fullness));
+  const cellHeight=8,pitch=9,bottom=m.y+m.h-5;
+  for(let i=0;i<10;i++) {
+    const y=bottom-i*pitch-cellHeight;
+    R(m.x+4,y,m.w-8,cellHeight,'#3b3d2c');
+    const height=Math.round(cellHeight*Math.max(0,Math.min(1,(value-i*10)/10)));
+    if(height)R(m.x+4,y+cellHeight-height,m.w-8,height,colors[i]);
   }
-  R(x0-1,y0-1,w+2,1,'#d9a441');                                   // 커튼 봉
-  R(x0,y0+Math.floor(h*.65),2,2,'#d9a441'); R(x0+w-2,y0+Math.floor(h*.65),2,2,'#d9a441'); // 묶은 끈
+}
+
+// 본체 안쪽의 봉에서 늘어진 짧은 커튼. 음식이 지나갈 때 아래쪽부터 벌어집니다.
+const CURTAIN=['#a24848','#ae5350','#9a4243','#873638','#753033','#914042'];
+export function drawCurtain(p,{clock=0,open=0,reduced=false}={}) {
+  const c=L.curtain,columns=Math.round(c.w/2),rows=Math.round(c.h/2),sy=c.h/rows;
+  const R=(x,y,w,h,color)=>{p.noStroke();p.fill(color);p.rect(Math.round(c.x+x*2),Math.round(c.y+y*sy),w*2,Math.ceil(h*sy));};
+  const left=art.food['curtain-left'],right=art.food['curtain-right'];
+  if(left&&right) {
+    // 양쪽 바깥 끝은 봉에 고정한 채 천의 주름이 모이며 열립니다. 봉·본체는 움직이지 않습니다.
+    const width=Math.round(c.w/2*(1-.3*open)-1),height=c.h-Math.round(open);
+    p.image(left,c.x,c.y,width,height);
+    p.image(right,c.x+c.w-width,c.y,width,height);
+  } else {
+    const sway=reduced?0:Math.sin(clock*2)*.35;
+    for(let x=0;x<columns;x++) {
+      const distance=Math.abs(x-(columns-1)/2);
+      let end=0;
+      for(let y=0;y<rows;y++) {
+        const t=y/(rows-1),gap=1+t*t*(2+9*open)+t*sway;
+        if(distance<gap)break;
+        end=y+1;
+      }
+      if(!end)continue;
+      R(x,0,1,end,CURTAIN[x%CURTAIN.length]);
+      R(x,end-1,1,1,end===rows?'#713132':'#63282c');
+      if(end===rows)R(x,rows-2,1,1,'#cc9a62');
+    }
+  }
+  R(-1,-2,columns+2,2,'#513821');R(-1,-2,columns+2,1,'#b7894b');
+  for(let x=1;x<columns;x+=6){R(x,-2,1,3,'#c59858');R(x+1,-2,1,1,'#e7c58d');}
 }
 
 // 작은 도형으로 음식 종류를 구분합니다. 복잡한 에셋 생성은 생략합니다.

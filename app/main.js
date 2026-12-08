@@ -18,9 +18,14 @@ import { screenSounds, withSound } from './sound-hooks.js';
 import { drawHud } from './gauge.js';
 import { BANG, BANG_COLORS } from './draw.js';
 import { randomName } from './names.js';
+import { createHomePet } from './home-pet.js';
+import { drawHomePet, homePetButton, syncHomePetButton } from './home-pet-view.js';
 
 const $ = (id) => document.getElementById(id);
 const controls = createGameInput();
+const homeControls = createGameInput();
+const homeReduced=!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+const homePet=createHomePet({reduced:homeReduced});
 let flow, pInst, pictures = {}, state, firstPaint = false;
 let resumed = false;
 let homeMode = 'title';
@@ -42,7 +47,11 @@ const BANG_ICON = `<svg class="ico-bang" role="img" aria-label="느낌표" viewB
 const lineText = (text) => safe(text).replaceAll('[!]', BANG_ICON).replace(/\[(Space|Enter|E)\]/g, '<kbd class="key">$1</kbd>');
 const talkInner = ({ speaker, text, aside, index, total }) => `<span class="name-tag">${safe(displaySpeaker(speaker))}</span>${aside ? `<span class="aside">${safe(aside)}</span>` : ''}<p class="line">${lineText(text)}</p><span class="next">${index+1} / ${total} · Space ▼</span>`;
 
-function clearInput() { controls.clear(); }
+function clearInput() { controls.clear();homeControls.clear(); }
+function focusNickname() {
+  homePet.enterName();clearInput();
+  const input=$('player-name');input?.focus?.();input?.select?.();
+}
 function showError(error) {
   console.error(error);
   clearInput(); flow?.dispose(); flow = null;
@@ -154,6 +163,7 @@ function render(next) {
   // 게임 → 실패 결과: 캔버스에 남아 있는 마지막 장면을 찍어 두고 결과 창 뒤에 그대로 보여 줍니다.
   if (next.screen === 'result' && !next.result?.success && state?.screen === 'game' && pInst) lastFrame = pInst.get();
   else if (next.screen !== 'result') lastFrame = null;
+  if(state?.screen==='home'&&next.screen!=='home'){homePet.release();homeControls.clear();}
   state = next;
   const step = state.step;
   $('stage').dataset.screen = state.screen;
@@ -171,9 +181,11 @@ function render(next) {
   const dim = '<div class="dim-back"></div>';
   syncPreview();
   if (state.screen === 'home') {
-    $('overlay').innerHTML = homeMode === 'name'
+    $('stage').dataset.homeMode=homeMode;
+    $('overlay').innerHTML = homePetButton()+(homeMode === 'name'
       ? `<section class="home-title panel name-panel"><span class="note">PLAYER</span><h1 class="name-title">어떻게 불러드릴까요?</h1><form id="name-form"><div class="name-row"><input id="player-name" name="playerName" maxlength="8" autocomplete="off" placeholder="이름을 입력하세요" aria-label="플레이어 이름" value="${nameSuggestion}"><button type="button" id="name-dice" class="name-dice" aria-label="랜덤 이름 바꾸기" title="랜덤 이름">랜덤</button></div><button type="submit" class="btn" data-primary>확인<span aria-hidden="true">▶</span></button></form></section>`
-      : `<section class="home-title panel home-menu"><div class="home-copy"><h1>기니의<br>탈출 작전</h1></div>${button('start','시작하기')}</section>`;
+      : `<section class="home-title panel home-menu"><div class="home-copy"><h1>기니의<br>탈출 작전</h1></div>${button('start','시작하기')}</section>`);
+    syncHomePetButton($('home-pet'),homePet.snapshot());
   } else if (state.screen === 'story') {
     // 대사 화면(확대 일러스트): 대화창을 누르거나 Enter·Space로 다음 줄
     const line = step.lines[state.lineIndex];
@@ -282,7 +294,7 @@ async function boot() {
     };
     p.draw = () => {
       if (!flow) { p.background('#27344b'); return; }
-      if (!firstPaint) { p.noSmooth(); backdrop(p,pictures.home); render(state); firstPaint = true; return; }
+      if (!firstPaint) { p.noSmooth();render(state);firstPaint=true; }
       if (state.screen === 'game') {
         if (!document.hidden) {
           flow.update(frameSeconds(p.deltaTime,state.step.id,resumed),controls.read());
@@ -298,7 +310,19 @@ async function boot() {
         // 대사 화면은 #closeup 일러스트가 덮으므로 캔버스는 안내·결과·홈 배경만 그립니다.
         if (state.screen === 'result' && lastFrame) { p.noSmooth(); p.image(lastFrame, 0, 0, SCREEN.width, SCREEN.height); return; } // 실패: 멈춘 마지막 장면
         if (preview) { p.noSmooth(); p.push(); p.scale(CODE_SCALE); preview.drawScene(); p.pop(); return; } // 안내: 실제 게임 장면(UI 없음)
-        p.noSmooth(); backdrop(p,pictures.home);
+        p.noSmooth();
+        if(state.screen==='home') {
+          if(!document.hidden) {
+            const input=homeControls.read(),before=homePet.snapshot();
+            if(before.owner==='guinea'&&before.phase==='walking'&&input.commands.includes('act'))sound.play('interact');
+            homePet.update(frameSeconds(p.deltaTime,'home',resumed),input);resumed=false;
+          }
+          const pet=homePet.snapshot();
+          backdrop(p,pictures.homeEmpty??pictures.home);
+          drawHomePet(p,pet,pictures,{reduced:homeReduced});
+          syncHomePetButton($('home-pet'),pet);
+          Object.assign($('stage').dataset,{petPhase:pet.phase,petOwner:pet.owner,petX:String(Math.round(pet.x)),petY:String(Math.round(pet.y)),petMode:pet.pose.mode});
+        } else backdrop(p,pictures.home);
       }
     };
   });
@@ -320,11 +344,12 @@ function act(action) {
     homeMode = 'name';
     nameSuggestion = randomName(nameSuggestion); // 들어올 때마다 새 랜덤 이름
     render(state);
-    requestAnimationFrame(() => $('player-name')?.select()); // 바로 치면 랜덤 이름이 지워지고 새로 입력됨
+    focusNickname(); // 새 입력칸이 생긴 즉시 방향키·Space를 이름에 넘깁니다.
     return;
   }
   if (action === 'home') {
     homeMode = 'title';
+    homePet.release();clearInput(); // 위치/낙하 여부는 보존하고 메뉴 입력으로만 돌아옵니다.
     playerName = '기니';
     flow.home();
     return;
@@ -338,6 +363,14 @@ $('overlay').addEventListener('click', (event) => {
   if (target.dataset.action === 'play') sound.play('ui-start'); // 안내 카드 '시작하기' = 출발 소리
   else if (!(target.dataset.action === 'next' && state?.screen === 'story')) sound.play('ui-button'); // 대사 넘김은 render가 소리 냄
   act(target.dataset.action);
+});
+$('overlay').addEventListener('click',(event)=>{
+  if(state?.screen!=='home'||!event.target.closest('#home-pet'))return;
+  clearInput();homePet.click();sound.play('interact');
+  event.target.closest('#home-pet').focus?.({preventScroll:true});
+});
+document.addEventListener('focusin',(event)=>{
+  if(state?.screen==='home'&&event.target.id==='player-name'){homePet.enterName();clearInput();}
 });
 $('overlay').addEventListener('click', (event) => { // 이름 화면 '랜덤' 버튼: 다른 랜덤 이름으로 바꿈
   if (!event.target.closest('#name-dice')) return;
@@ -373,6 +406,9 @@ $('talk').addEventListener('click', (event) => { event.currentTarget.blur(); con
 document.addEventListener('keydown',(event) => {
   sound.unlock();
   if (event.target.matches?.('input,textarea,select,[contenteditable="true"]')) return;
+  if(state?.screen==='home'&&homePet.acceptsKey(event.code)) {
+    event.preventDefault();homeControls.keyDown(event.code,event.repeat);return;
+  }
   if (event.code === 'KeyM' && !event.repeat) { sound.toggleMute(); return; }
   if (state?.screen === 'game') {
     if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','KeyE','KeyP'].includes(event.code)) { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
@@ -384,7 +420,7 @@ document.addEventListener('keydown',(event) => {
     if(primary) { event.preventDefault(); primary.click(); }
   }
 });
-document.addEventListener('keyup',(event) => controls.keyUp(event.code));
+document.addEventListener('keyup',(event) => {controls.keyUp(event.code);homeControls.keyUp(event.code);});
 window.addEventListener('blur',clearInput);
 document.addEventListener('visibilitychange',()=>{clearInput();resumed=true;});
 for (const control of document.querySelectorAll('[data-direction]')) {
