@@ -14,9 +14,9 @@ test('food counts and forbidden discard keys match the agreed rules', () => {
   for(const food of [game.FOODS.chocolate,game.FOODS.seed])
     assert.deepEqual(food.combo, [...Array(7).fill('down'),'right']);
 });
-test('a full combo adds ten only once, then blocks input until the next serving', () => {
+test('a full combo adds twenty only once, then blocks input until the next serving', () => {
   const r=setup(); eat(r); eat(r);
-  assert.equal(r.snapshot().fullness,10);
+  assert.equal(r.snapshot().fullness,20);
   assert.equal(r.snapshot().reaction,'success');
   r.tick(0.8);
   assert.equal(r.snapshot().index,0);
@@ -34,18 +34,22 @@ test('a wrong key deducts ten and skips to the next food while the round clock k
   assert.equal(r.snapshot().index,0);
   assert.ok(Math.abs(r.snapshot().itemLeft-game.FOOD_SECONDS)<1e-8); // 새 음식은 시간이 처음부터
 });
-test('discarding forbidden food is safe, but eating it halves current fullness', () => {
-  const q=game.createFoodRound({nextFood:()=>game.FOODS.chocolate, initialFullness:20});
+test('discarding forbidden food is safe, but eating it takes thirty (never below zero)', () => {
+  const q=game.createFoodRound({nextFood:()=>game.FOODS.chocolate, initialFullness:40});
   q.tick(0.4);
   for(let i=0;i<7;i++)q.press('down');
   assert.equal(q.snapshot().index,7);
   assert.equal(q.snapshot().phase,'ready');
   q.press('right');
-  assert.equal(q.snapshot().fullness,20);
+  assert.equal(q.snapshot().fullness,40);
   assert.equal(q.snapshot().reaction,'discard');
   q.tick(0.8); q.press('left');
   assert.equal(q.snapshot().fullness,10);
   assert.equal(q.snapshot().reaction,'poison');
+  for(const start of [10,20]){ // 10·20에서 -30이면 0
+    const r=game.createFoodRound({nextFood:()=>game.FOODS.chocolate, initialFullness:start}); r.tick(0.4);
+    r.press('left'); assert.equal(r.snapshot().fullness,0);
+  }
 });
 test('food deadline is 1.69 times faster, starts after arrival, and timeout deducts ten', () => {
   const r=game.createFoodRound({nextFood:()=>game.FOODS.hay,initialFullness:20});
@@ -61,12 +65,12 @@ test('forbidden food rejects an early right arrow or an extra eighth down arrow'
     for(let i=0;i<downs;i++)r.press('down');
     r.press(downs===6?'right':'down');
     assert.equal(r.snapshot().reaction,'poison');
-    assert.equal(r.snapshot().fullness,20);
+    assert.equal(r.snapshot().fullness,10);
   }
 });
-test('ten good foods wins once; sixty-second deadline ends an unfinished round', () => {
+test('five good foods wins once; sixty-second deadline ends an unfinished round', () => {
   const r=setup();
-  for(let i=0;i<10;i++){ eat(r); if(i<9) r.tick(0.8); }
+  for(let i=0;i<5;i++){ eat(r); if(i<4) r.tick(0.8); }
   assert.equal(r.snapshot().outcome,'success');
   r.press('left'); r.tick(90);
   assert.equal(r.snapshot().fullness,100);
