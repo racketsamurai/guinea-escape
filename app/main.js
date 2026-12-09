@@ -349,7 +349,7 @@ function act(action) {
   }
   if (action === 'home') {
     homeMode = 'title';
-    homePet.release();clearInput(); // 위치는 그대로, 키 입력만 메뉴로 돌려줌(안내 커서 다시 시작)
+    homePet.release();clearInput(); // 위치/낙하 여부는 보존하고 메뉴 입력으로만 돌아옵니다.
     playerName = '기니';
     flow.home();
     return;
