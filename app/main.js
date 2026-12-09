@@ -50,7 +50,7 @@ function exhibitionNotice() {
   flow.home();
   $('overlay').hidden = false;
   $('home-button').hidden = true;
-  $('overlay').innerHTML = '<div class="dim-back exhibition-dim"></div><section class="popup panel exhibition-notice" role="dialog" aria-modal="true" aria-labelledby="exhibition-title"><span class="exhibition-eyebrow">기니의 탈출 작전</span><div class="exhibition-body"><img class="exhibition-guinea" src="' + LOOKS.hungry.portrait + '" alt="기운 없이 슬퍼하는 기니"><div class="exhibition-copy"><h1 id="exhibition-title">탈출 실패!</h1><p class="exhibition-story">기니의 탈출을 끝내지 못한 채<br>다시 사람으로 돌아왔습니다.</p></div></div><div class="actions">' + button('exhibition-restart','다시 게임하기',false,{mark:false}) + '</div><p class="exhibition-countdown" aria-live="off">10초 후 자동으로 처음 화면으로 돌아갑니다.</p></section>';
+  $('overlay').innerHTML = '<div class="dim-back exhibition-dim"></div><section class="popup panel exhibition-notice" role="dialog" aria-modal="true" aria-labelledby="exhibition-title"><span class="exhibition-eyebrow">기니의 탈출 작전</span><div class="exhibition-body"><img class="exhibition-guinea" src="' + LOOKS.hungry.portrait + '" alt="기운 없이 슬퍼하는 기니"><div class="exhibition-copy"><h1 id="exhibition-title">탈출 실패!</h1><p class="exhibition-story">기니의 탈출은 여기까지…<br>다시 사람으로 돌아왔습니다.</p></div></div><div class="actions">' + button('exhibition-restart','다시 게임하기',false,{mark:false}) + '</div><p class="exhibition-countdown" aria-live="off">10초 후 자동으로 처음 화면으로 돌아갑니다.</p></section>';
 }
 function exhibitionTick() {
   if (!flow || !state) return;
