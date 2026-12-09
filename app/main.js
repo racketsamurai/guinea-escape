@@ -30,8 +30,8 @@ let flow, pInst, pictures = {}, state, firstPaint = false;
 let resumed = false;
 let homeMode = 'title';
 let playerName = '기니';
- // 전시 모드: 게임 중 35초 무입력 시 실패 안내, 10초 뒤 홈 복귀.
- // 정상 엔딩은 20초 보여준 후 홈으로 돌아갑니다.
+// 전시 모드: 35초 동안 입력이 없으면 게임을 멈추고 '이어서 하기 / 처음부터'를 묻습니다.
+// 아무도 고르지 않으면 10초 뒤 처음 화면으로 돌아갑니다(다음 관람객용). 정상 엔딩은 20초 보여준 뒤 홈으로 돌아갑니다.
 const EXHIBITION = { idleMs: 35000, noticeMs: 10000, endingMs: 20000 };
 let lastActivityAt = Date.now();
 let exhibitionNoticeAt = null;
@@ -45,6 +45,7 @@ function exhibitionHome() {
   lastActivityAt = Date.now();
   homeMode = 'title';
   playerName = '기니';
+  homePet.release(); clearInput(); // 홈 기니는 메뉴 입력으로 돌려 둠
   leaving = false;
   $('fade')?.classList.remove('cover', 'play');
   flow?.home(); // 활성 게임 dispose + 진행도/포만도/기록 초기화
@@ -52,11 +53,18 @@ function exhibitionHome() {
 function exhibitionNotice() {
   if (!flow || state?.screen === 'home' || state?.screen === 'ending' || exhibitionNoticeAt !== null) return;
   exhibitionNoticeAt = Date.now();
-  // flow.home()으로 활성 미니게임과 제한시간을 종료하고 안내 화면만 덮습니다.
-  flow.home();
+  // 게임은 끝내지 않고 멈춰 둡니다(p.draw가 update를 건너뜀). '이어서 하기'면 그 자리에서 다시 시작합니다.
+  clearInput();
   $('overlay').hidden = false;
   $('home-button').hidden = true;
-  $('overlay').innerHTML = '<div class="dim-back exhibition-dim"></div><section class="popup panel exhibition-notice" role="dialog" aria-modal="true" aria-labelledby="exhibition-title"><span class="exhibition-eyebrow">기니의 탈출 작전</span><div class="exhibition-body"><img class="exhibition-guinea" src="' + LOOKS.hungry.portrait + '" alt="기운 없이 슬퍼하는 기니"><div class="exhibition-copy"><h1 id="exhibition-title">탈출 실패!</h1><p class="exhibition-story">기니의 탈출은 여기까지…<br>다시 사람으로 돌아왔습니다.</p></div></div><div class="actions">' + button('exhibition-restart','다시 게임하기',false,{mark:false}) + '</div><p class="exhibition-countdown" aria-live="off">10초 후 자동으로 처음 화면으로 돌아갑니다.</p></section>';
+  $('overlay').innerHTML = '<div class="dim-back exhibition-dim"></div><section class="popup panel exhibition-notice" role="dialog" aria-modal="true" aria-labelledby="exhibition-title"><span class="exhibition-eyebrow">기니의 탈출 작전</span><div class="exhibition-body"><img class="exhibition-guinea" src="' + LOOKS.hungry.portrait + '" alt="기다리고 있는 기니"><div class="exhibition-copy"><h1 id="exhibition-title">아직 하고 있나요?</h1><p class="exhibition-story">기니가 잠깐 멈춰서 기다리고 있어요.<br>이어서 할까요, 처음부터 할까요?</p></div></div><div class="actions">' + button('exhibition-continue','이어서 하기',false,{mark:false}) + button('exhibition-restart','처음부터',false,{alt:true,mark:false}) + '</div><p class="exhibition-countdown" aria-live="off">10초 후 자동으로 처음 화면으로 돌아갑니다.</p></section>';
+}
+function exhibitionContinue() {
+  exhibitionNoticeAt = null;
+  lastActivityAt = Date.now();
+  clearInput();
+  resumed = true; // 멈춰 있던 시간만큼 게임 시간이 한꺼번에 흐르지 않게
+  render(state); // 멈추기 전 화면(대사·게임·안내)을 그대로 다시 그림
 }
 function exhibitionTick() {
   if (!flow || !state) return;
@@ -346,7 +354,7 @@ async function boot() {
       if (!flow) { p.background('#27344b'); return; }
       if (!firstPaint) { p.noSmooth();render(state);firstPaint=true; }
       if (state.screen === 'game') {
-        if (!document.hidden) {
+        if (!document.hidden && exhibitionNoticeAt === null) { // 전시 안내가 떠 있으면 게임을 멈춤
           flow.update(frameSeconds(p.deltaTime,state.step.id,resumed),controls.read());
           resumed=false;
         }
@@ -391,6 +399,7 @@ function setupDevJump() {
 function act(action) {
   if (!flow) return;
   if (action === 'exhibition-restart') { exhibitionHome(); return; }
+  if (action === 'exhibition-continue') { exhibitionContinue(); return; }
   if (exhibitionNoticeAt !== null) return;
   markExhibitionActivity();
   if (action === 'start' && state?.screen === 'home') {
@@ -408,7 +417,7 @@ function act(action) {
 document.addEventListener('pointerdown', markExhibitionActivity, true);
 document.addEventListener('keydown', markExhibitionActivity, true);
 document.addEventListener('pointermove', (event) => { if (event.buttons) markExhibitionActivity(); }, true);
-setInterval(exhibitionTick, 250);
+setInterval(exhibitionTick, 250).unref?.(); // unref: Node 테스트에서는 이 타이머 때문에 프로그램이 안 끝나지 않게(브라우저에는 영향 없음)
 $('overlay').addEventListener('click', (event) => {
   const target=event.target.closest('[data-action]'); if(!target) return;
   if (target.dataset.action === 'play') sound.play('ui-start'); // 안내 카드 '시작하기' = 출발 소리
@@ -461,6 +470,10 @@ document.addEventListener('keydown',(event) => {
     event.preventDefault();homeControls.keyDown(event.code,event.repeat);return;
   }
   if (event.code === 'KeyM' && !event.repeat) { sound.toggleMute(); return; }
+  if (exhibitionNoticeAt !== null) { // 전시 안내: Enter·Space = 이어서 하기, 나머지 키는 게임에 안 보냄
+    if ((event.code==='Enter' || event.code==='Space') && !event.repeat && !event.target.closest?.('button,a')) { event.preventDefault(); $('overlay').querySelector('[data-primary]')?.click(); }
+    return;
+  }
   if (state?.screen === 'game') {
     if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','KeyE','KeyP'].includes(event.code)) { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
     return;

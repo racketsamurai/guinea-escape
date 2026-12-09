@@ -95,10 +95,11 @@
 }
 .exhibition-notice .actions{margin:calc(var(--u)*12) 0 0;justify-content:center}
 .exhibition-notice .btn{
-  min-width:calc(var(--u)*210);height:calc(var(--u)*42);
+  flex:1;min-width:0;max-width:calc(var(--u)*190);height:calc(var(--u)*42);
   justify-content:center;background:#80634b;color:#fff9ed;
   font-size:calc(var(--u)*14);box-shadow:0 calc(var(--u)*3) 0 #4c382b;
 }
+.exhibition-notice .btn.alt{background:var(--alt);box-shadow:0 calc(var(--u)*3) 0 var(--altDark)} /* 처음부터 = 같은 모양·다른 색 */
 .exhibition-notice .exhibition-countdown{
   margin:calc(var(--u)*15) 0 0;color:#8c857d;
   font-size:calc(var(--u)*10);line-height:1.5;
