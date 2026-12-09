@@ -62,3 +62,10 @@
   padding:calc(var(--u)*24);box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}
 .home-title h1{margin:0;font-size:calc(var(--u)*var(--t-display));line-height:1.15;font-weight:700}
 .home-title .btn{width:100%}
+
+/* 과제전 전시 모드: 무입력 종료 안내 (기존 팝업 스타일 재사용) */
+.exhibition-notice{z-index:20}
+.exhibition-notice h1{color:var(--warn)}
+.exhibition-notice>p{margin:calc(var(--u)*12) 0 calc(var(--u)*20);line-height:1.7}
+.exhibition-notice .actions{margin:calc(var(--u)*20) 0}
+.exhibition-notice .exhibition-countdown{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);margin-bottom:0}
