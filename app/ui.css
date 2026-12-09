@@ -62,3 +62,44 @@
   padding:calc(var(--u)*24);box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}
 .home-title h1{margin:0;font-size:calc(var(--u)*var(--t-display));line-height:1.15;font-weight:700}
 .home-title .btn{width:100%}
+
+/* 전시용 종료: 기운 없는 기니를 보여주는 짧은 스토리 카드 */
+.exhibition-dim{background:rgba(10,13,24,.65)}
+.exhibition-notice{
+  z-index:20;width:calc(var(--u)*465);max-width:92%;
+  padding:calc(var(--u)*21) calc(var(--u)*25) calc(var(--u)*19);
+  background:#f2ead8;color:#343746;border:calc(var(--u)*3) solid #756c60;
+  box-shadow:calc(var(--u)*5) calc(var(--u)*5) 0 #161b25;
+}
+.exhibition-notice .exhibition-eyebrow{
+  display:block;color:#82766b;font-size:calc(var(--u)*11);
+  letter-spacing:.04em;text-align:center;
+}
+.exhibition-notice .exhibition-body{
+  display:flex;align-items:center;justify-content:center;
+  width:max-content;max-width:100%;margin:calc(var(--u)*14) auto calc(var(--u)*12);
+  gap:calc(var(--u)*14);
+}
+.exhibition-notice .exhibition-guinea{
+  display:block;flex:none;width:calc(var(--u)*132);height:calc(var(--u)*132);
+  object-fit:contain;image-rendering:pixelated;
+}
+.exhibition-notice .exhibition-copy{flex:0 1 auto;width:calc(var(--u)*240);text-align:left;min-width:0}
+.exhibition-notice h1{
+  margin:0 0 calc(var(--u)*13);color:#a0544b;
+  font-size:calc(var(--u)*25);line-height:1.3;
+}
+.exhibition-notice .exhibition-story{
+  margin:0;color:#3c4050;font-size:calc(var(--u)*13);
+  line-height:1.85;font-weight:400;
+}
+.exhibition-notice .actions{margin:calc(var(--u)*12) 0 0;justify-content:center}
+.exhibition-notice .btn{
+  min-width:calc(var(--u)*210);height:calc(var(--u)*42);
+  justify-content:center;background:#80634b;color:#fff9ed;
+  font-size:calc(var(--u)*14);box-shadow:0 calc(var(--u)*3) 0 #4c382b;
+}
+.exhibition-notice .exhibition-countdown{
+  margin:calc(var(--u)*15) 0 0;color:#8c857d;
+  font-size:calc(var(--u)*10);line-height:1.5;
+}
