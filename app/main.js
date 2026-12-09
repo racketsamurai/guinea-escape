@@ -24,6 +24,53 @@ let flow, pInst, pictures = {}, state, firstPaint = false;
 let resumed = false;
 let homeMode = 'title';
 let playerName = '기니';
+ // 전시 모드: 게임 중 35초 무입력 시 실패 안내, 10초 뒤 홈 복귀.
+ // 정상 엔딩은 20초 보여준 후 홈으로 돌아갑니다.
+const EXHIBITION = { idleMs: 35000, noticeMs: 10000, endingMs: 20000 };
+let lastActivityAt = Date.now();
+let exhibitionNoticeAt = null;
+let endingStartedAt = null;
+function markExhibitionActivity() {
+  if (exhibitionNoticeAt === null && state?.screen !== 'ending') lastActivityAt = Date.now();
+}
+function exhibitionHome() {
+  exhibitionNoticeAt = null;
+  endingStartedAt = null;
+  lastActivityAt = Date.now();
+  homeMode = 'title';
+  playerName = '기니';
+  leaving = false;
+  $('fade')?.classList.remove('cover', 'play');
+  flow?.home(); // 활성 게임 dispose + 진행도/포만도/기록 초기화
+}
+function exhibitionNotice() {
+  if (!flow || state?.screen === 'home' || state?.screen === 'ending' || exhibitionNoticeAt !== null) return;
+  exhibitionNoticeAt = Date.now();
+  // flow.home()으로 활성 미니게임과 제한시간을 종료하고 안내 화면만 덮습니다.
+  flow.home();
+  $('overlay').hidden = false;
+  $('home-button').hidden = true;
+  $('overlay').innerHTML = '<div class="dim-back"></div><section class="popup panel exhibition-notice" role="dialog" aria-modal="true" aria-labelledby="exhibition-title"><span class="note">기니의 탈출 작전</span><h1 id="exhibition-title">탈출 실패!</h1><p>기니의 탈출을 끝내지 못한 채<br>다시 사람으로 돌아왔습니다.</p><p>기니의 비밀을 밝혀낼 수 있을까요?</p><div class="actions">' + button('exhibition-restart','다시 게임하기',false,{mark:false}) + '</div><p class="exhibition-countdown" aria-live="off">10초 후 처음 화면으로 돌아갑니다.</p></section>';
+}
+function exhibitionTick() {
+  if (!flow || !state) return;
+  const now = Date.now();
+  if (exhibitionNoticeAt !== null) {
+    const remaining = Math.max(0, Math.ceil((EXHIBITION.noticeMs - (now - exhibitionNoticeAt)) / 1000));
+    const label = $('overlay').querySelector('.exhibition-countdown');
+    if (label) label.textContent = remaining + '초 후 처음 화면으로 돌아갑니다.';
+    if (remaining === 0) exhibitionHome();
+    return;
+  }
+  if (state.screen === 'ending') {
+    if (endingStartedAt === null) endingStartedAt = now;
+    if (now - endingStartedAt >= EXHIBITION.endingMs) exhibitionHome();
+    return;
+  }
+  endingStartedAt = null;
+  if (state.screen !== 'home' && now - lastActivityAt >= EXHIBITION.idleMs) exhibitionNotice();
+}
+
 // 왼쪽 위 공통 게이지(진행도·포만도·(기자회견) 여론·남은 시간). 게임이 report()로 알려 준 값을 캔버스에 그립니다. 먹이 게임(seed)은 자기 게이지를 씁니다.
 let hud = { progress: 0, satiety: null, seconds: 0, maxSeconds: 0, opinion: null };
 let preview = null, previewKey = null; // 안내 팝업 뒤에 그릴 UI 없는 게임 장면(game.drawScene)
@@ -149,6 +196,8 @@ function report({ seconds, progress, food, combo, completed, phase, reaction, pr
 function render(next) {
   for (const cue of screenSounds(state, next)) sound.play(cue.name, cue); // 대사 넘김·팝업·결과 소리
   state = next;
+  if (exhibitionNoticeAt !== null) return;
+  if (state.screen === 'home') lastActivityAt = Date.now();
   const step = state.step;
   $('stage').dataset.screen = state.screen;
   $('stage').dataset.step = step?.id ?? 'ending';
@@ -309,22 +358,24 @@ function setupDevJump() {
 }
 function act(action) {
   if (!flow) return;
+  if (action === 'exhibition-restart') { exhibitionHome(); return; }
+  if (exhibitionNoticeAt !== null) return;
+  markExhibitionActivity();
   if (action === 'start' && state?.screen === 'home') {
     homeMode = 'name';
     render(state);
     requestAnimationFrame(() => $('player-name')?.focus());
     return;
   }
-  if (action === 'home') {
-    homeMode = 'title';
-    playerName = '기니';
-    flow.home();
-    return;
-  }
+  if (action === 'home') { exhibitionHome(); return; }
   if (leaving) return; // 화면이 어두워지는 중에는 다른 입력을 받지 않음
   if (action === 'next' && leavesStep()) { leaveWithFade(); return; }
   if (typeof flow[action] === 'function') flow[action]();
 }
+document.addEventListener('pointerdown', markExhibitionActivity, true);
+document.addEventListener('keydown', markExhibitionActivity, true);
+document.addEventListener('pointermove', (event) => { if (event.buttons) markExhibitionActivity(); }, true);
+setInterval(exhibitionTick, 250);
 $('overlay').addEventListener('click', (event) => {
   const target=event.target.closest('[data-action]'); if(!target) return;
   if (target.dataset.action === 'play') sound.play('ui-start'); // 안내 카드 '시작하기' = 출발 소리
