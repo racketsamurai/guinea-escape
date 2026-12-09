@@ -147,12 +147,12 @@ export const storySteps = [
     },
   },
   {
-    // 기자회견 이후 기니의 변화에 집중하는 엔딩. 전용 개교 이미지는 추후 제작.
+    // 기자회견 후 뉴스 → 몇 달 후 → 기니의 다짐 → 기니대학교 정문 공개.
+    // 정문 전용 에셋이 준비되기 전까지 기존 배경을 임시 사용.
     id: 'epilogue', kind: 'story', chapter: '09', title: '새로운 시작',
     lines: [
       { speaker: '속보', text: '인기 스타 기니, 정산 자료 공개… 소속사 해명 요구 이어져', look: 'corridor' },
       { speaker: '안내', text: '몇 달 후…', look: 'corridor' },
-      { speaker: 'SNS', text: '기니, 새로운 도전 선언… ‘기니대학교’ 설립!', look: 'corridor' },
       { speaker: '기니', text: '나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠어.', look: 'corridor' },
       { speaker: '기니', text: '이제는 내가 다른 친구들을 도울 차례야.', look: 'corridor' },
       { speaker: '안내', text: '기니대학교에 오신 것을 환영합니다!', look: 'corridor' },
