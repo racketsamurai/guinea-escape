@@ -66,8 +66,8 @@
 /* 전시용 종료: 기운 없는 기니를 보여주는 짧은 스토리 카드 */
 .exhibition-dim{background:rgba(10,13,24,.65)}
 .exhibition-notice{
-  z-index:20;width:calc(var(--u)*540);max-width:94%;
-  padding:calc(var(--u)*25) calc(var(--u)*30) calc(var(--u)*22);
+  z-index:20;width:calc(var(--u)*465);max-width:92%;
+  padding:calc(var(--u)*21) calc(var(--u)*25) calc(var(--u)*19);
   background:#f2ead8;color:#343746;border:calc(var(--u)*3) solid #756c60;
   box-shadow:calc(var(--u)*5) calc(var(--u)*5) 0 #161b25;
 }
@@ -77,10 +77,10 @@
 }
 .exhibition-notice .exhibition-body{
   display:flex;align-items:center;justify-content:center;
-  gap:calc(var(--u)*20);margin:calc(var(--u)*17) 0 calc(var(--u)*16);
+  gap:calc(var(--u)*14);margin:calc(var(--u)*14) 0 calc(var(--u)*12);
 }
 .exhibition-notice .exhibition-guinea{
-  display:block;flex:none;width:calc(var(--u)*155);height:calc(var(--u)*155);
+  display:block;flex:none;width:calc(var(--u)*132);height:calc(var(--u)*132);
   object-fit:contain;image-rendering:pixelated;
 }
 .exhibition-notice .exhibition-copy{flex:1;text-align:left;min-width:0}
@@ -94,7 +94,7 @@
 }
 .exhibition-notice .actions{margin:calc(var(--u)*12) 0 0;justify-content:center}
 .exhibition-notice .btn{
-  min-width:calc(var(--u)*235);height:calc(var(--u)*44);
+  min-width:calc(var(--u)*210);height:calc(var(--u)*42);
   justify-content:center;background:#80634b;color:#fff9ed;
   font-size:calc(var(--u)*14);box-shadow:0 calc(var(--u)*3) 0 #4c382b;
 }
