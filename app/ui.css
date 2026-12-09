@@ -77,13 +77,14 @@
 }
 .exhibition-notice .exhibition-body{
   display:flex;align-items:center;justify-content:center;
-  gap:calc(var(--u)*14);margin:calc(var(--u)*14) 0 calc(var(--u)*12);
+  width:max-content;max-width:100%;margin:calc(var(--u)*14) auto calc(var(--u)*12);
+  gap:calc(var(--u)*14);
 }
 .exhibition-notice .exhibition-guinea{
   display:block;flex:none;width:calc(var(--u)*132);height:calc(var(--u)*132);
   object-fit:contain;image-rendering:pixelated;
 }
-.exhibition-notice .exhibition-copy{flex:1;text-align:left;min-width:0}
+.exhibition-notice .exhibition-copy{flex:0 1 auto;width:calc(var(--u)*240);text-align:left;min-width:0}
 .exhibition-notice h1{
   margin:0 0 calc(var(--u)*13);color:#a0544b;
   font-size:calc(var(--u)*25);line-height:1.3;
