@@ -7,7 +7,6 @@ const png = (path) => `./assets/${path}.png`;
 export const assetManifest = {
   home: png('story/bg-home'),             // 홈·대부분의 안내/결과 팝업 배경
   homeEmpty: png('home/bg-home-empty'),   // 상호작용 홈: 기니를 분리한 같은 사무실 배경
-  homeHero: png('home/guinea-sitting'),   // 클릭하면 아래로 떨어지는 원래 모습
   office: png('maze/bg-office-topview'),  // 길찾기 안내/결과 팝업 배경
   room: png('room/bg-room-pixel'),        // 기니 방 픽셀 배경(tools/build-room-bg.mjs로 탑뷰 조각을 합친 그림)
 };
