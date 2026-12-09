@@ -134,7 +134,7 @@ test('the full office route lets Guinea inspect the contract, accounts, diary an
   for (const id of ['diary', 'car']) {
     walkTo(context, spots[id].x, spots[id].y);
     interact(context);
-    if (id === 'diary') interact(context);
+    if (id === 'diary') { for (let i = 0; i < 5; i++) update(context, { commands: ['right'] }); interact(context); }
   }
   walkTo(context, spots.bookcase.x, spots.bookcase.y);
   interact(context);
@@ -278,6 +278,47 @@ test('the boss diary pages turn between dated entries with corner arrow buttons'
   assert.ok(context.rectCalls.some(({ fill, args }) =>
     fill === '#8b2f2f' && args[0] === 176 && args[1] === 177),
   'the diary should remain on the desk after closing its contents');
+});
+
+test('the diary keeps its exclamation mark until all six pages are read', () => {
+  const context = setup();
+  const { spots } = OFFICE_INVESTIGATION;
+  const diaryMarkShown = () => {
+    context.bangRects.length = 0; context.game.draw();
+    return context.bangRects.some(([bx, by]) => Math.abs(bx - spots.diary.mark.x) < 12 && Math.abs(by - spots.diary.mark.y) < 20);
+  };
+  walkTo(context, spots.memo.x, spots.memo.y);
+  interact(context); interact(context); // 메모 열고 닫기
+  walkTo(context, spots.diary.x, spots.diary.y);
+  assert.ok(diaryMarkShown(), 'the diary should start with an exclamation mark');
+  interact(context); // 일기 열기
+  update(context, { commands: ['right'] });
+  interact(context); // 2쪽에서 닫기
+  assert.ok(diaryMarkShown(), 'closing early should keep the exclamation mark');
+  interact(context); // 다시 열기
+  for (let i = 0; i < 5; i++) update(context, { commands: ['right'] });
+  interact(context); // 6쪽에서 닫기
+  assert.ok(!diaryMarkShown(), 'reading to the last page should clear the exclamation mark');
+});
+
+test('checked evidence can be opened again after its exclamation mark is gone', () => {
+  const context = setup({ spots: { calendar: [{ speaker: '기니', text: '달력 다시 보기' }] }, complete: [] });
+  const { spots } = OFFICE_INVESTIGATION;
+  walkTo(context, spots.memo.x, spots.memo.y);
+  interact(context); interact(context); // 메모 확인
+  interact(context); // 메모 다시 열기
+  assert.ok(context.textCalls.some(([value]) => value === '서랍 속 메모'), 'the memo should open again');
+  interact(context); // 닫기
+  walkTo(context, spots.diary.x, spots.diary.y);
+  interact(context); for (let i = 0; i < 5; i++) update(context, { commands: ['right'] }); interact(context);
+  context.textCalls.length = 0;
+  interact(context); // 다 읽은 일기 다시 열기
+  assert.ok(context.textCalls.some(([value]) => value === '2026/01/30'), 'the diary should reopen from the first page');
+  interact(context);
+  walkTo(context, spots.calendar.x, spots.calendar.y);
+  interact(context); interact(context); // 달력 확인(대사 1줄)
+  interact(context); // 다시 보기
+  assert.equal(context.reports.at(-1).talk?.text, '달력 다시 보기', 'the calendar line should play again');
 });
 
 test('the office investigation has a three-minute timer and flashing red lights in its final ten seconds', () => {

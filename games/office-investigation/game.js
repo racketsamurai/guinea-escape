@@ -67,7 +67,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
   let x, y, direction, seen, talk, near, done, disposed, clock = 0;
   const motion = createGuineaMotion();
   let shelfOffset = 0, shelfMoving = false, safeOpen = false, keypadOpen = false, memoOpen = false, diaryOpen = false;
-  let keypadIndex = 0, keypadDelay = 0, codeInput = '', diaryPage = 0;
+  let keypadIndex = 0, keypadDelay = 0, codeInput = '', diaryPage = 0, diaryRead = false;
 
   const say = (group, then) => {
     const lines = Array.isArray(group) ? group : group?.lines;
@@ -99,12 +99,20 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     });
   };
 
-  const nearest = () => targets().map((id) => ({
+  // 이미 확인해서 느낌표가 사라진 것도 가까이 가서 Space를 누르면 다시 볼 수 있음(서류는 집어 가서 제외)
+  const REVISIT = ['memo', 'calendar', 'trophy', 'diary', 'car'];
+  const revisitable = () => REVISIT.filter((id) => seen.has(id));
+  // 느낌표가 있는 것과 다시 보기 가능한 것 중 가장 가까운 것(바로 앞에 있는 물건이 열림)
+  const nearest = () => [...new Set([...targets(), ...revisitable()])].map((id) => ({
     id,
     distance: Math.hypot(O.spots[id].x - x, O.spots[id].y - y),
   })).filter(({ distance }) => distance < O.reach).sort((a, b) => a.distance - b.distance)[0]?.id ?? null;
 
-  const addSeen = (id) => seen.add(id);
+  // 증거를 확인했다고 표시하고, 모든 증거를 다 봤으면 마무리 대사 → 성공(어느 것을 마지막에 봐도 끝남)
+  const addSeen = (id) => {
+    seen.add(id);
+    if (!done && O.required.every((required) => seen.has(required))) say(step.complete, finish);
+  };
   const finish = () => {
     done = true;
     sound.play('game-clear');
@@ -112,7 +120,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
   };
 
   function interact(id) {
-    if (!targets().includes(id)) return;
+    if (!targets().includes(id) && !revisitable().includes(id)) return;
     motion.interact();
     if (id === 'memo') {
       sound.play('interact');
@@ -135,8 +143,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       codeInput = '';
       say(spotLines.safe, () => {});
     } else if (id === 'diary') {
-      sound.play('interact');
-      seen.add(id);
+      sound.play('interact'); // 마지막(6쪽)까지 넘겨 봐야 확인한 것으로 침(그 전에는 느낌표가 남음)
       diaryPage = 0;
       diaryOpen = true;
     } else if (id === 'car') {
@@ -144,12 +151,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       say(spotLines[id], () => addSeen(id));
     } else {
       sound.play('interact');
-      say(spotLines[id], () => {
-        addSeen(id);
-        if (O.required.every((required) => seen.has(required))) {
-          say(step.complete, finish);
-        }
-      });
+      say(spotLines[id], () => addSeen(id));
     }
   }
 
@@ -360,7 +362,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     p.triangle(508, 285, 486, 270, 486, 300);
     p.fill('#6c6255');
     p.textSize(11);
-    p.text(`${diaryPage + 1} / ${DIARY_ENTRIES.length}   ·   방향키 ← → 로 넘기기`, 320, 318);
+    p.text(`${diaryPage + 1} / ${DIARY_ENTRIES.length}`, 320, 318);
     p.textSize(11);
     p.text('Space를 눌러 닫기', 320, 338);
   }
@@ -385,6 +387,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       keypadIndex = keypadDelay = 0;
       codeInput = '';
       diaryPage = 0;
+      diaryRead = false;
       say(step.opening, () => say(step.guide));
       publish();
     },
@@ -409,7 +412,10 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
           else if (command === 'act') {
             diaryOpen = false;
             sound.play('interact');
+            if (diaryRead && !seen.has('diary')) addSeen('diary'); // 6쪽까지 읽고 닫으면 확인 완료
+            if (done) return;
           }
+          if (diaryPage === DIARY_ENTRIES.length - 1) diaryRead = true;
         } else if (command === 'act' && memoOpen) {
           memoOpen = false;
           sound.play('interact');
@@ -444,7 +450,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       }
       motion.update(dt, moved);
       near = talk || keypadOpen || memoOpen || diaryOpen ? null : nearest();
-      if (near) sound.play('target-near');
+      if (near && targets().includes(near)) sound.play('target-near'); // 다시 보기만 가능한 것에서는 알림음 없음
       publish();
     },
     draw() {
