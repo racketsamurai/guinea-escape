@@ -63,9 +63,40 @@
 .home-title h1{margin:0;font-size:calc(var(--u)*var(--t-display));line-height:1.15;font-weight:700}
 .home-title .btn{width:100%}
 
-/* 과제전 전시 모드: 무입력 종료 안내 (기존 팝업 스타일 재사용) */
-.exhibition-notice{z-index:20}
-.exhibition-notice h1{color:var(--warn)}
-.exhibition-notice>p{margin:calc(var(--u)*12) 0 calc(var(--u)*20);line-height:1.7}
-.exhibition-notice .actions{margin:calc(var(--u)*20) 0}
-.exhibition-notice .exhibition-countdown{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);margin-bottom:0}
+/* 과제전 무입력 종료: 기존 게임의 픽셀 패널을 절제된 단일 카드로 구성 */
+.exhibition-dim{background:rgba(13,18,30,.78)}
+.exhibition-notice{
+  z-index:20;width:calc(var(--u)*490);max-width:92%;
+  padding:calc(var(--u)*34) calc(var(--u)*42) calc(var(--u)*28);
+  background:#f6f0df;color:#303443;border:calc(var(--u)*3) solid #6c5c4c;
+  box-shadow:calc(var(--u)*7) calc(var(--u)*7) 0 #161c2b;
+}
+.exhibition-notice .exhibition-eyebrow{
+  display:block;color:#827568;font-size:calc(var(--u)*11);
+  letter-spacing:.14em;font-weight:700;
+}
+.exhibition-notice .exhibition-rule{
+  width:calc(var(--u)*44);height:calc(var(--u)*3);
+  background:#b67d63;margin:calc(var(--u)*15) auto calc(var(--u)*17);
+}
+.exhibition-notice h1{
+  margin:0 0 calc(var(--u)*18);font-size:calc(var(--u)*31);
+  line-height:1.2;color:#9b4b42;letter-spacing:-.03em;
+}
+.exhibition-notice .exhibition-story{
+  margin:0;color:#343c4c;font-size:calc(var(--u)*17);
+  font-weight:700;line-height:1.85;
+}
+.exhibition-notice .exhibition-prompt{
+  margin:calc(var(--u)*14) 0 calc(var(--u)*24);
+  color:#6d6b68;font-size:calc(var(--u)*13);line-height:1.6;
+}
+.exhibition-notice .actions{margin:0;display:flex;justify-content:center}
+.exhibition-notice .btn{
+  min-width:calc(var(--u)*236);justify-content:center;
+  background:#745642;color:#fff8ea;box-shadow:0 calc(var(--u)*4) 0 #483528;
+}
+.exhibition-notice .exhibition-countdown{
+  margin:calc(var(--u)*19) 0 0;color:#85817b;
+  font-size:calc(var(--u)*11);line-height:1.5;
+}
