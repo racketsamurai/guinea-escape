@@ -16,28 +16,37 @@ export const OFFICE_INVESTIGATION = {
     memo: { x: 245, y: 246, mark: { x: 245, y: 170 } },
     calendar: { x: 594, y: 162, mark: { x: 594, y: 66 } },
     trophy: { x: 312, y: 152, mark: { x: 312, y: 82 } },
-    bookcase: { x: 469, y: 160, mark: { x: 469, y: 74 } },
-    safe: { x: 469, y: 158, mark: { x: 469, y: 92 } },
+    bookcase: { x: 492, y: 160, mark: { x: 492, y: 74 } },
+    safe: { x: 492, y: 158, mark: { x: 492, y: 92 } },
     settlement: { x: 436, y: 194, mark: { x: 436, y: 160 } },
     management: { x: 472, y: 194, mark: { x: 472, y: 160 } },
     contract: { x: 508, y: 194, mark: { x: 508, y: 160 } },
     diary: { x: 196, y: 246, mark: { x: 196, y: 174 } },
-    car: { x: 532, y: 162, mark: { x: 532, y: 58 } },
+    car: { x: 556, y: 154, mark: { x: 556, y: 58 } },
   },
 };
 
 // 그림 자리 [x, y, w, h]. w·h = 그림 크기 × 2/3. 그림이 없으면 같은 자리에 코드 색 상자를 그립니다.
 const PROPS = {
-  desk: [170, 168, 96, 64], note: [224, 177, 32, 21], diary: [180, 175, 32, 27],
-  trophy: [296, 79, 32, 32], shelf: [446, 66, 46, 80], safe: [445, 90, 48, 48],
-  carPhoto: [508, 58, 48, 32], cabinet: [516, 98, 32, 48], carKey: [522, 101, 21, 16],
-  calendar: [578, 66, 32, 48], plantL: [22, 106, 20, 38], plantR: [590, 112, 20, 38], sofa: [30, 270, 58, 31],
+  desk: [170, 168, 96, 64], note: [238, 208, 16, 11], diary: [174, 175, 32, 27],
+  trophy: [296, 79, 32, 32], shelf: [446, 66, 46, 80], shelf2: [492, 66, 46, 80], safe: [468, 90, 48, 48],
+  carPhoto: [536, 58, 40, 27], sofa: [30, 270, 58, 31],
+  calendar: [578, 66, 32, 48], plantL: [22, 106, 20, 38], plantR: [590, 112, 20, 38],
 };
 const DOCS = [['settlement', 420, '#9acb73'], ['management', 456, '#d9534f'], ['contract', 492, '#3d5a78']]; // 금고 앞 바닥 서류 3묶음(색 = 구분 띠)
-const SHELF_SLIDE = 58;
+const SHELF_SLIDE = 104;
+const TIME_LIMIT = 180;
+const DIARY_ENTRIES = [
+  { date: '2026/01/30', lines: ['요즘은 소속사 운영이 참 힘들다...', '어떤 수를 써서라도 난 부자가 될 거야'] },
+  { date: '2026/04/14', lines: ['스타성 있는 기니피그 한 마리를 발견했다', '지능이 그렇게 높은 것 같지도 않고..', '얘를 잘만 키우면 떼돈을 벌 것 같다'] },
+  { date: '2026/05/31', lines: ['기니를 초고속으로 데뷔시켰다', '미디어 반응은 꽤 나쁘지 않다', '역시 내 안목이란,,'] },
+  { date: '2026/11/07', lines: ['어느새 기니 광고비로만 수십억이 통장에 꽂힌다', '내 드림카였던 람보르기니도 한 대 뽑았다', '우하하'] },
+  { date: '2026/12/08', lines: ['누가 내 금고를 털어가는 악몽을 꿨다', '깨자마자 얼마나 식겁했는지...', '불법 침입이 감지되면 3분 안에 보안업체가 출동하도록 해야겠다'] },
+  { date: '2026/12/17', lines: ['얘는 아직도 정산이 이상한지 잘 모르는 것 같다 ㅋㅋ', '바보기니 ㅋ'] },
+];
 const FALLBACK = {
   desk: '#6d4937', deskOpen: '#6d4937', note: '#fff0d2', diary: '#8b2f2f', trophy: '#ffd23f', shelf: '#6c3e35',
-  safe: '#3d5a78', safeOpen: '#263a50', carPhoto: '#d9534f', cabinet: '#6c3e35', carKey: '#e8bc6c',
+  safe: '#3d5a78', safeOpen: '#263a50', carPhoto: '#d9534f',
   calendar: '#fff0d2', plant: '#5f8f4e', sofa: '#7a3a36', docs: '#fff0d2',
 };
 
@@ -50,16 +59,15 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
   // 바닥에 닿는 아랫부분만 막습니다(위에서 내려다보는 시점이라 가구 윗부분 뒤로는 지나갈 수 있음).
   const solids = [
     { x: 172, y: 182, w: 92, h: 48 }, // 책상
-    { x: 446, y: 128, w: 46, h: 18, shelf: true }, // 책장
-    { x: 516, y: 130, w: 32, h: 16 }, // 캐비닛
+    { x: 446, y: 128, w: 46, h: 18, shelf: true }, // 책장 왼쪽
+    { x: 492, y: 128, w: 46, h: 18, shelf: true }, // 책장 오른쪽
     { x: 22, y: 134, w: 20, h: 10 }, // 화분(왼쪽)
     { x: 590, y: 138, w: 20, h: 12 }, // 화분(오른쪽)
-    { x: 30, y: 278, w: 58, h: 22 }, // 소파
   ];
   let x, y, direction, seen, talk, near, done, disposed, clock = 0;
   const motion = createGuineaMotion();
-  let shelfOffset = 0, shelfMoving = false, safeOpen = false, keypadOpen = false;
-  let keypadIndex = 0, keypadDelay = 0, codeInput = '';
+  let shelfOffset = 0, shelfMoving = false, safeOpen = false, keypadOpen = false, memoOpen = false, diaryOpen = false;
+  let keypadIndex = 0, keypadDelay = 0, codeInput = '', diaryPage = 0, diaryRead = false;
 
   const say = (group, then) => {
     const lines = Array.isArray(group) ? group : group?.lines;
@@ -69,6 +77,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
 
   const clueCount = () => O.clues.filter((id) => seen.has(id)).length;
   const targets = () => {
+    if (!seen.has('memo')) return ['memo'];
     const available = O.clues.filter((id) => !seen.has(id));
     if (seen.has('memo') && seen.has('calendar') && seen.has('trophy')) {
       if (!seen.has('bookcase')) available.push('bookcase');
@@ -90,12 +99,20 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     });
   };
 
-  const nearest = () => targets().map((id) => ({
+  // 이미 확인해서 느낌표가 사라진 것도 가까이 가서 Space를 누르면 다시 볼 수 있음(서류는 집어 가서 제외)
+  const REVISIT = ['memo', 'calendar', 'trophy', 'diary', 'car'];
+  const revisitable = () => REVISIT.filter((id) => seen.has(id));
+  // 느낌표가 있는 것과 다시 보기 가능한 것 중 가장 가까운 것(바로 앞에 있는 물건이 열림)
+  const nearest = () => [...new Set([...targets(), ...revisitable()])].map((id) => ({
     id,
     distance: Math.hypot(O.spots[id].x - x, O.spots[id].y - y),
   })).filter(({ distance }) => distance < O.reach).sort((a, b) => a.distance - b.distance)[0]?.id ?? null;
 
-  const addSeen = (id) => seen.add(id);
+  // 증거를 확인했다고 표시하고, 모든 증거를 다 봤으면 마무리 대사 → 성공(어느 것을 마지막에 봐도 끝남)
+  const addSeen = (id) => {
+    seen.add(id);
+    if (!done && O.required.every((required) => seen.has(required))) say(step.complete, finish);
+  };
   const finish = () => {
     done = true;
     sound.play('game-clear');
@@ -103,9 +120,13 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
   };
 
   function interact(id) {
-    if (!targets().includes(id)) return;
+    if (!targets().includes(id) && !revisitable().includes(id)) return;
     motion.interact();
-    if (id === 'memo' || id === 'calendar' || id === 'trophy') {
+    if (id === 'memo') {
+      sound.play('interact');
+      seen.add(id);
+      memoOpen = true;
+    } else if (id === 'calendar' || id === 'trophy') {
       sound.play('interact');
       say(spotLines[id], () => addSeen(id));
     } else if (id === 'bookcase') {
@@ -121,17 +142,16 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       keypadIndex = 0;
       codeInput = '';
       say(spotLines.safe, () => {});
-    } else if (id === 'diary' || id === 'car') {
+    } else if (id === 'diary') {
+      sound.play('interact'); // 마지막(6쪽)까지 넘겨 봐야 확인한 것으로 침(그 전에는 느낌표가 남음)
+      diaryPage = 0;
+      diaryOpen = true;
+    } else if (id === 'car') {
       sound.play('interact');
       say(spotLines[id], () => addSeen(id));
     } else {
       sound.play('interact');
-      say(spotLines[id], () => {
-        addSeen(id);
-        if (O.required.every((required) => seen.has(required))) {
-          say(step.complete, finish);
-        }
-      });
+      say(spotLines[id], () => addSeen(id));
     }
   }
 
@@ -178,7 +198,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     report({
       label: '조사',
       value: objective,
-      seconds: 0,
+      seconds: Math.max(0, TIME_LIMIT - clock),
       progress: seen.size / O.required.length,
       talk: line ? {
         speaker: line.speaker,
@@ -242,17 +262,20 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     const layers = [
       [232, () => {
         pic(memoFound ? 'deskOpen' : 'desk', PROPS.desk);
-        if (!seen.has('diary')) pic('diary', PROPS.diary);
+        pic('diary', PROPS.diary);
         if (memoFound) pic('note', PROPS.note);
       }],
-      [146, () => pic('shelf', PROPS.shelf, -shelfOffset)],
-      [146, () => { pic('cabinet', PROPS.cabinet); pic('carKey', PROPS.carKey); }],
+      [146, () => {
+        pic('shelf', PROPS.shelf, -shelfOffset);
+        pic('shelf', PROPS.shelf2, -shelfOffset);
+      }],
       [144, () => pic('plant', PROPS.plantL)],
       [150, () => pic('plant', PROPS.plantR)],
       [301, () => pic('sofa', PROPS.sofa)],
       [y + 10, () => drawGuinea(p, x, y, direction, 32, motion.pose)],
     ];
     layers.sort((a, b) => a[0] - b[0]).forEach(([, paint]) => paint());
+    if (shelfOffset >= SHELF_SLIDE) pic(safeOpen ? 'safeOpen' : 'safe', PROPS.safe);
   }
 
   // 위쪽 게이지와 '처음으로' 사이 빈 띠에 단서 3개
@@ -285,6 +308,72 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     text('방향키로 선택 · Space로 입력', 320, 284, 10, '#bac1c9');
   }
 
+  function drawMemo() {
+    p.fill(8, 10, 13, 205);
+    p.rect(0, 0, 640, 360);
+    rect(120, 36, 400, 266, '#fffdf5');
+    p.stroke('#b7a98f');
+    p.noFill();
+    p.rect(120, 36, 400, 266);
+    p.noStroke();
+
+    p.fill('#33251a');
+    p.textAlign(p.CENTER, p.CENTER);
+    p.textSize(21);
+    p.text('서랍 속 메모', 320, 88);
+    const memoGroup = spotLines.memo;
+    const memoLine = Array.isArray(memoGroup) ? memoGroup[0] : memoGroup?.lines?.[0];
+    p.textSize(18);
+    p.text(
+      memoLine?.text ?? '금고 비밀번호는 기니의 데뷔일 네 자리다. 달력과 트로피에서 날짜를 찾아라.',
+      160, 126, 320, 100,
+    );
+    p.textSize(12);
+    p.text('Space를 눌러 닫기', 320, 270);
+  }
+
+  function drawDiary() {
+    p.fill(8, 10, 13, 205);
+    p.rect(0, 0, 640, 360);
+    rect(88, 20, 464, 330, '#fffdf5');
+    p.stroke('#b7a98f');
+    p.noFill();
+    p.rect(88, 20, 464, 330);
+    p.noStroke();
+
+    const entry = DIARY_ENTRIES[diaryPage];
+    p.fill('#33251a');
+    p.textAlign(p.CENTER, p.CENTER);
+    p.textSize(20);
+    p.text(entry.date, 320, 82);
+    p.stroke('#d5c7ac');
+    p.line(128, 112, 512, 112);
+    p.noStroke();
+    p.textAlign(p.CENTER, p.CENTER);
+    p.textSize(14);
+    entry.lines.forEach((line, index) => {
+      const lineY = 140 + index * 40;
+      p.text(line, 120, lineY, 400, 44);
+    });
+
+    p.fill(diaryPage > 0 ? '#9a5d36' : '#c9c4b8');
+    p.triangle(132, 285, 154, 270, 154, 300);
+    p.fill(diaryPage < DIARY_ENTRIES.length - 1 ? '#9a5d36' : '#c9c4b8');
+    p.triangle(508, 285, 486, 270, 486, 300);
+    p.fill('#6c6255');
+    p.textSize(11);
+    p.text(`${diaryPage + 1} / ${DIARY_ENTRIES.length}`, 320, 318);
+    p.textSize(11);
+    p.text('Space를 눌러 닫기', 320, 338);
+  }
+
+  function drawEmergencyLight() {
+    if (TIME_LIMIT - clock > 10 || Math.floor(clock * 2) % 2 !== 0) return;
+    p.noStroke();
+    p.fill(255, 0, 0, 80);
+    p.rect(0, 0, 640, 360);
+  }
+
   return {
     start() {
       ({ x, y } = O.start);
@@ -294,22 +383,43 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       near = null;
       done = disposed = false;
       shelfOffset = 0;
-      shelfMoving = safeOpen = keypadOpen = false;
+      shelfMoving = safeOpen = keypadOpen = memoOpen = diaryOpen = false;
       keypadIndex = keypadDelay = 0;
       codeInput = '';
+      diaryPage = 0;
+      diaryRead = false;
       say(step.opening, () => say(step.guide));
       publish();
     },
     update(dt, input = {}) {
       if (disposed || done) return;
-      clock += dt;
+      clock += Number.isFinite(dt) ? Math.max(0, dt) : 0;
+      if (clock >= TIME_LIMIT) {
+        clock = TIME_LIMIT;
+        publish();
+        done = true;
+        onFinish({ success: false, score: 0, reason: '보안업체가 출동했어요!' });
+        return;
+      }
       if (shelfMoving) {
         shelfOffset = Math.min(SHELF_SLIDE, shelfOffset + 100 * dt);
         if (shelfOffset >= SHELF_SLIDE) shelfMoving = false;
       }
       for (const command of input.commands ?? []) {
-        if (command !== 'act') continue;
-        if (talk) {
+        if (diaryOpen) {
+          if (command === 'left') diaryPage = Math.max(0, diaryPage - 1);
+          else if (command === 'right') diaryPage = Math.min(DIARY_ENTRIES.length - 1, diaryPage + 1);
+          else if (command === 'act') {
+            diaryOpen = false;
+            sound.play('interact');
+            if (diaryRead && !seen.has('diary')) addSeen('diary'); // 6쪽까지 읽고 닫으면 확인 완료
+            if (done) return;
+          }
+          if (diaryPage === DIARY_ENTRIES.length - 1) diaryRead = true;
+        } else if (command === 'act' && memoOpen) {
+          memoOpen = false;
+          sound.play('interact');
+        } else if (command === 'act' && talk) {
           talk.i++;
           if (talk.i >= talk.lines.length) {
             const then = talk.then;
@@ -317,8 +427,8 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
             then?.();
             if (done) return;
           }
-        } else if (keypadOpen) pressKeypad();
-        else if (near) interact(near);
+        } else if (command === 'act' && keypadOpen) pressKeypad();
+        else if (command === 'act' && near) interact(near);
       }
       if (!talk && keypadOpen) {
         keypadDelay -= dt;
@@ -328,7 +438,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
         }
       }
       let moved = false;
-      if (!talk && !keypadOpen) {
+      if (!talk && !keypadOpen && !memoOpen && !diaryOpen) {
         const length = Math.hypot(input.x ?? 0, input.y ?? 0) || 1;
         const nx = x + (input.x ?? 0) / length * 110 * dt;
         const ny = y + (input.y ?? 0) / length * 110 * dt;
@@ -339,8 +449,8 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
         direction = guineaFacing(input.x, input.y, direction);
       }
       motion.update(dt, moved);
-      near = talk || keypadOpen ? null : nearest();
-      if (near) sound.play('target-near');
+      near = talk || keypadOpen || memoOpen || diaryOpen ? null : nearest();
+      if (near && targets().includes(near)) sound.play('target-near'); // 다시 보기만 가능한 것에서는 알림음 없음
       publish();
     },
     draw() {
@@ -348,13 +458,16 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       drawWall();
       drawFloor();
       drawClueSummary();
-      if (!talk && !keypadOpen) {
+      if (!talk && !keypadOpen && !memoOpen && !diaryOpen) {
         targets().forEach((id) => {
           const mark = O.spots[id].mark;
           drawBang(p, mark.x, mark.y, clock);
         });
       }
       if (keypadOpen) drawKeypad();
+      if (memoOpen) drawMemo();
+      if (diaryOpen) drawDiary();
+      drawEmergencyLight();
     },
     dispose() { disposed = true; talk = null; },
   };
