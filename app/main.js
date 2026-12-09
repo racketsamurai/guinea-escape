@@ -377,7 +377,7 @@ async function boot() {
           }
           const pet=homePet.snapshot();
           backdrop(p,pictures.homeEmpty??pictures.home);
-          drawHomePet(p,pet,pictures,{reduced:homeReduced});
+          drawHomePet(p,pet,{reduced:homeReduced});
           syncHomePetButton($('home-pet'),pet);
           Object.assign($('stage').dataset,{petPhase:pet.phase,petOwner:pet.owner,petX:String(Math.round(pet.x)),petY:String(Math.round(pet.y)),petMode:pet.pose.mode});
         } else backdrop(p,pictures.home);

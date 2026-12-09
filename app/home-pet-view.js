@@ -1,7 +1,6 @@
 import { drawGuinea } from './draw.js';
-import { HOME_PET } from './home-pet.js';
 
-// 같은 프로젝트의 픽셀 느낌표처럼 작은 UI 아이콘을 정수 격자로 그립니다.
+// 같은 프로젝트의 픽셀 느낌표처럼 작은 UI 아이콘을 정수 격자로 그립니다. 커서 끝(왼쪽 위 K)이 누르는 지점입니다.
 const CURSOR=[
   'K.............','KK............','KWK...........','KWWK..........',
   'KWWWK.........','KWWWWK........','KWWWWWK.......','KWWWWWWK......',
@@ -17,30 +16,24 @@ export function syncHomePetButton(button,snapshot) {
   button.setAttribute?.('aria-pressed',String(snapshot.owner==='guinea'));
 }
 
-export function drawHomePet(p,snapshot,pictures,{reduced=false}={}) {
-  const {hero,sprite}=snapshot;
+function drawCursor(p,{x,y,pressed},blink) {
+  const cell=pressed?2.6:3,ink={K:'#17161b',W:'#fff8e4'};
+  const ox=Math.round(x),oy=Math.round(y);
+  p.fill('#e8bc6c'); // 금색 테두리
+  CURSOR.forEach((row,j)=>[...row].forEach((pixel,i)=>{if(ink[pixel])p.rect(ox+i*cell-1,oy+j*cell-1,cell+2,cell+2);}));
+  CURSOR.forEach((row,j)=>[...row].forEach((pixel,i)=>{if(ink[pixel]){p.fill(ink[pixel]);p.rect(ox+i*cell,oy+j*cell,cell,cell);}}));
+  if(pressed||blink) { // 클릭 빛
+    p.fill('#ffe29a');p.rect(ox-12,oy-2,7,3);p.rect(ox-6,oy-12,3,7);p.rect(ox+4,oy-10,3,6);
+  }
+}
+
+export function drawHomePet(p,snapshot,{reduced=false}={}) {
+  const {sprite,cursor}=snapshot;
+  const air=Math.max(0,-snapshot.lift); // 위로 떠오를수록 그림자가 작아짐
   p.noStroke();p.fill(9,14,24,90);
-  p.ellipse(snapshot.x,snapshot.y+58,58,8);
-  if(hero.visible) {
-    p.push();p.translate(hero.x,hero.y);p.rotate(hero.rotation);p.scale(hero.sx,hero.sy);
-    if(pictures.homeHero)p.image(pictures.homeHero,-hero.w/2,-hero.h/2,hero.w,hero.h);
-    else drawGuinea(p,0,0,'down',HOME_PET.size);
-    p.pop();
-  }
-  if(sprite.visible) {
-    p.push();p.translate(sprite.x,sprite.y);p.scale(sprite.sx,sprite.sy);
-    drawGuinea(p,0,0,snapshot.direction,sprite.size,reduced?{mode:snapshot.pose.mode,t:0}:snapshot.pose);
-    p.pop();
-  }
-  if(snapshot.showHint) {
-    // 화살표 끝은 몸통 오른쪽 불투명 픽셀에 고정합니다. 얼굴 위로 흔들려 올라가지 않습니다.
-    const x=HOME_PET.hero.x+41,y=HOME_PET.hero.y+32,cell=3;
-    const ink={K:'#17161b',W:'#fff8e4'};
-    p.fill('#e8bc6c');
-    CURSOR.forEach((row,j)=>[...row].forEach((pixel,i)=>{if(ink[pixel])p.rect(x+i*cell-1,y+j*cell-1,cell+2,cell+2);}));
-    CURSOR.forEach((row,j)=>[...row].forEach((pixel,i)=>{if(ink[pixel]){p.fill(ink[pixel]);p.rect(x+i*cell,y+j*cell,cell,cell);}}));
-    if(reduced||Math.floor(snapshot.clock*3)%2===0) {
-      p.fill('#ffe29a');p.rect(x-10,y-2,6,3);p.rect(x-6,y-10,3,6);p.rect(x+3,y-9,3,5);
-    }
-  }
+  p.ellipse(snapshot.x,snapshot.y+58,58-air*1.6,8-air*.2);
+  p.push();p.translate(sprite.x,sprite.y);p.scale(sprite.sx,sprite.sy);
+  drawGuinea(p,0,0,snapshot.direction,sprite.size,reduced?{mode:snapshot.pose.mode,t:0}:snapshot.pose);
+  p.pop();
+  if(cursor.visible)drawCursor(p,cursor,reduced&&Math.floor(snapshot.clock*3)%2===0);
 }
