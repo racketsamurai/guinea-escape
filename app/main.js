@@ -15,6 +15,7 @@ import { SCREEN, CODE_SCALE, FONT } from './game-theme.js';
 import { applyTheme } from './apply-theme.js';
 import { sound } from './sound.js';
 import { screenSounds, withSound } from './sound-hooks.js';
+import { bgmFor, THEME_KEY } from '../assets/sound/bgm.js';
 import { drawHud } from './gauge.js';
 import { BANG, BANG_COLORS } from './draw.js';
 import { randomName } from './names.js';
@@ -31,8 +32,8 @@ let resumed = false;
 let homeMode = 'title';
 let playerName = '기니';
 // 전시 모드: 35초 동안 입력이 없으면 게임을 멈추고 '이어서 하기 / 처음부터'를 묻습니다.
-// 아무도 고르지 않으면 10초 뒤 처음 화면으로 돌아갑니다(다음 관람객용). 정상 엔딩은 20초 보여준 뒤 홈으로 돌아갑니다.
-const EXHIBITION = { idleMs: 35000, noticeMs: 10000, endingMs: 20000 };
+// 안내창은 누군가 고를 때까지 그대로 둡니다(자동으로 넘어가지 않음). 정상 엔딩은 20초 보여준 뒤 홈으로 돌아갑니다.
+const EXHIBITION = { idleMs: 35000, endingMs: 20000 };
 let lastActivityAt = Date.now();
 let exhibitionNoticeAt = null;
 let endingStartedAt = null;
@@ -57,7 +58,7 @@ function exhibitionNotice() {
   clearInput();
   $('overlay').hidden = false;
   $('home-button').hidden = true;
-  $('overlay').innerHTML = '<div class="dim-back exhibition-dim"></div><section class="popup panel exhibition-notice" role="dialog" aria-modal="true" aria-labelledby="exhibition-title"><span class="exhibition-eyebrow">기니의 탈출 작전</span><div class="exhibition-body"><img class="exhibition-guinea" src="' + LOOKS.hungry.portrait + '" alt="기다리고 있는 기니"><div class="exhibition-copy"><h1 id="exhibition-title">아직 하고 있나요?</h1><p class="exhibition-story">기니가 잠깐 멈춰서 기다리고 있어요.<br>이어서 할까요, 처음부터 할까요?</p></div></div><div class="actions">' + button('exhibition-continue','이어서 하기',false,{mark:false}) + button('exhibition-restart','처음부터',false,{alt:true,mark:false}) + '</div><p class="exhibition-countdown" aria-live="off">10초 후 자동으로 처음 화면으로 돌아갑니다.</p></section>';
+  $('overlay').innerHTML = '<div class="dim-back exhibition-dim"></div><section class="popup panel exhibition-notice" role="dialog" aria-modal="true" aria-labelledby="exhibition-title"><span class="exhibition-eyebrow">기니의 탈출 작전</span><div class="exhibition-body"><img class="exhibition-guinea" src="' + LOOKS.hungry.portrait + '" alt="기다리고 있는 기니"><div class="exhibition-copy"><h1 id="exhibition-title">아직 하고 있나요?</h1><p class="exhibition-story">기니가 잠깐 멈춰서 기다리고 있어요.<br>이어서 할까요, 처음부터 할까요?</p></div></div><div class="actions">' + button('exhibition-continue','이어서 하기',false,{mark:false}) + button('exhibition-restart','처음부터',false,{alt:true,mark:false}) + '</div></section>';
 }
 function exhibitionContinue() {
   exhibitionNoticeAt = null;
@@ -69,13 +70,7 @@ function exhibitionContinue() {
 function exhibitionTick() {
   if (!flow || !state) return;
   const now = Date.now();
-  if (exhibitionNoticeAt !== null) {
-    const remaining = Math.max(0, Math.ceil((EXHIBITION.noticeMs - (now - exhibitionNoticeAt)) / 1000));
-    const label = $('overlay').querySelector('.exhibition-countdown');
-    if (label) label.textContent = remaining + '초 후 자동으로 처음 화면으로 돌아갑니다.';
-    if (remaining === 0) exhibitionHome();
-    return;
-  }
+  if (exhibitionNoticeAt !== null) return; // 안내창이 떠 있으면 누군가 고를 때까지 기다림
   if (state.screen === 'ending') {
     if (endingStartedAt === null) endingStartedAt = now;
     if (now - endingStartedAt >= EXHIBITION.endingMs) exhibitionHome();
@@ -182,11 +177,14 @@ function leaveWithFade() {
   if (leaving) return;
   leaving = true;
   const from = `${state.screen}:${state.index}`;
+  // 배경음악도 화면과 같이: 어두워지는 동안 앞 곡을 줄이고, 다시 밝아질 때 새 곡을 키움(같은 곡이면 그대로 이어짐)
+  const dark = Math.max(.8, fade.out + fade.hold);
+  sound.music(bgmFor(nextId ?? 'ending', themePick()), { out: dark, gap: dark, fadeIn: fade.in + 1 });
   veil.style.setProperty('--fade-out', `${fade.out}s`);
   veil.classList.remove('play'); veil.classList.add('cover');
   setTimeout(() => {
     leaving = false;
-    if (`${state?.screen}:${state?.index}` !== from) { veil.classList.remove('cover'); return; } // 그 사이 처음으로 등을 눌렀으면 취소
+    if (`${state?.screen}:${state?.index}` !== from) { veil.classList.remove('cover'); sceneMusic(); return; } // 그 사이 처음으로 등을 눌렀으면 취소
     fadeIn = fade.in; flow.next();
   }, (fade.out + fade.hold) * 1000);
 }
@@ -214,6 +212,10 @@ function report({ seconds, progress, food, combo, completed, phase, reaction, pr
   if (satiety !== undefined) $('stage').dataset.satiety = String(satiety); // 포만도(%) — 흐름 값은 flow.getState().satiety
 }
 
+// 메인 테마 후보 중 고른 것(/tools/sound-board.html에서 고르면 이 브라우저에 저장). 없으면 기본 테마
+// 지금 장면의 배경음악(assets/sound/bgm.js)
+const sceneMusic = () => sound.music(bgmFor(state?.screen === 'home' ? 'home' : state?.step?.id ?? 'ending', themePick()));
+const themePick = () => { try { return localStorage.getItem(THEME_KEY) ?? undefined; } catch { return undefined; } };
 function render(next) {
   for (const cue of screenSounds(state, next)) sound.play(cue.name, cue); // 대사 넘김·팝업·결과 소리
   // 게임 → 실패 결과: 캔버스에 남아 있는 마지막 장면을 찍어 두고 결과 창 뒤에 그대로 보여 줍니다.
@@ -221,6 +223,7 @@ function render(next) {
   else if (next.screen !== 'result') lastFrame = null;
   if(state?.screen==='home'&&next.screen!=='home'){homePet.release();homeControls.clear();}
   state = next;
+  if (!leaving) sceneMusic(); // 화면이 어두워지는 중엔 leaveWithFade가 이미 다음 곡을 정함
   if (exhibitionNoticeAt !== null) return;
   if (state.screen === 'home') lastActivityAt = Date.now();
   const step = state.step;
@@ -304,7 +307,7 @@ function syncPreview() {
   preview?.dispose?.(); preview = null; previewKey = key;
   if (!key || !pInst) return;
   try {
-    const game = factories[state.step.id]({ p: pInst, onFinish() {}, report() {}, satiety: state.satiety, assets: pictures, width: 640, height: 360, step: state.step });
+    const game = factories[state.step.id]({ p: pInst, onFinish() {}, report() {}, satiety: state.satiety, assets: pictures, width: 640, height: 360, step: state.step, scene: state.screen }); // scene: 'brief' | 'result'(길찾기는 끝난 모습 그대로)
     if (typeof game.drawScene !== 'function') { game.dispose?.(); return; }
     game.start(); preview = game;
   } catch (error) { console.warn('안내 배경 장면을 못 그렸어요', error); preview = null; }
@@ -426,7 +429,7 @@ $('overlay').addEventListener('click', (event) => {
 });
 $('overlay').addEventListener('click',(event)=>{
   if(state?.screen!=='home'||!event.target.closest('#home-pet'))return;
-  clearInput();homePet.click();sound.play('interact');
+  clearInput();homePet.click();sound.play('guinea-wheek'); // 기니를 누르면 '휘익 휘익'
   event.target.closest('#home-pet').focus?.({preventScroll:true});
 });
 document.addEventListener('focusin',(event)=>{

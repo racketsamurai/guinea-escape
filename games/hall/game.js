@@ -198,9 +198,7 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
         direction = guineaFacing(input.x, input.y, direction);
       }
       motion.update(dt, moved);
-      const wasNear = near;
       near = !talk && !opening && Math.hypot(D.stand.x - x, D.stand.y - y) < H.reach;
-      if (near && !wasNear && !talk) sound.play('target-near'); // 느낌표 문 앞에 도착
       publish();
     },
     draw() {

@@ -1,5 +1,6 @@
 import { drawGuinea, drawBang, facing, createGuineaMotion, guineaFacing } from '../../app/draw.js';
 import { art } from '../../app/art.js';
+import { sound } from '../../app/sound.js';
 
 // 사장실로 가는 길: 현서 사무실 탑뷰(빈 바닥 배경 + 가구 조각) 위에서 경비원 손전등을 피해 사장실 문까지 갑니다.
 // 좌표는 코드 640×360(화면 960×540의 2/3). 현서 그림(960 기준)은 2/3 크기로 그립니다.
@@ -27,6 +28,11 @@ export const FLOOR = { x: 24, y: 108, w: 588, h: 228 };
 export const START = { x: 44, y: 316 }; // 하단 입구에서 시작
 export const GOAL = { x: 572, y: 118 }; // 배경 오른쪽 위 사장실 문 앞
 const GOAL_MARK_Y = 98; // 느낌표 아래끝(문 그림 위)
+// 사장실 문짝 자리(코드 좌표). src = 배경 그림(960×540)에서 문짝 부분. 도착하면 이 문이 열리고 기니가 들어감
+const DOOR = { x: 560, y: 73, w: 27, h: 41, src: { x: 840, y: 110, w: 40, h: 61 } };
+const ENTER = { open: .45, speed: 60, hideY: 58, end: 1.75 }; // 문 열림(초), 걷는 빠르기, 이 높이 위로 가면 안 보임, 들어간 뒤 끝(초 이상)
+// 마지막 판이 끝난 모습(결과 화면 뒤 배경에 그대로 보여 줌: 경비원 자리·문 열림)
+let lastEnd = null;
 const USE_CODE_MAZE_ART = false; // 현서의 사무실 애셋 사용
 
 // 가구 종류별 크기(현서 그림 960 기준 크기 × 2/3)
@@ -110,7 +116,7 @@ export function lightFanIntersectsRect(lightFan, rect) {
 }
 
 export function createMazeGame({
-  p, width = GAME_WIDTH, height = GAME_HEIGHT, onFinish, report = () => {}, guardPatrols = GUARD_PATROLS,
+  p, width = GAME_WIDTH, height = GAME_HEIGHT, onFinish, report = () => {}, guardPatrols = GUARD_PATROLS, scene = 'game',
 }) {
   const furniture = OFFICE_LAYOUT.map((item) => ({ ...item, ...FURNITURE_SIZE[item.type] }));
   const blockers = [...WALLS, ...furniture];
@@ -129,6 +135,7 @@ export function createMazeGame({
   let x = START.x, y = START.y, elapsed = 0, direction = 'right', finished = false, disposed = false, previewLayout = false;
   const motion = createGuineaMotion();
   let caughtPhase = null, caughtGuard = null, caughtAngle = 0, caughtRendered = false, caughtSeconds = 0;
+  let entering = null, doorK = 0, hidden = false; // 문에 도착한 뒤 연출: { t }, 문 열린 정도 0~1, 기니가 문 안으로 사라짐
 
   const canOccupy = (cx, cy) => {
     const left = cx - PLAYER_HALF_WIDTH, top = cy - PLAYER_HALF_HEIGHT, w = PLAYER_HALF_WIDTH * 2, h = PLAYER_HALF_HEIGHT * 2;
@@ -289,12 +296,13 @@ export function createMazeGame({
   const publish = () => {
     const remaining = remainingAt(x, y);
     const progress = remaining < 0 ? 0 : Math.max(0, Math.min(1, 1 - remaining / totalSteps));
-    report({ label: '목적지', value: '사장실', seconds: Math.max(0, TIME_LIMIT - elapsed), progress });
+    report({ label: '목적지', value: '사장실', seconds: Math.max(0, TIME_LIMIT - elapsed), progress: entering ? 1 : progress, still: !!entering });
   };
 
   const finish = (success, reason) => {
     if (finished) return;
     finished = true;
+    lastEnd = { x, y, direction, doorK, hidden, guards: guards.map(({ x: gx, y: gy, angle }) => ({ x: gx, y: gy, angle })) };
     onFinish({
       success,
       score: success ? Math.max(0, Math.ceil(TIME_LIMIT - elapsed)) : 0,
@@ -402,6 +410,30 @@ export function createMazeGame({
     p.rect(0, 0, width, height);
   };
 
+  // 열리는 사장실 문: 안쪽 불빛 + 왼쪽 경첩 쪽으로 접히는 문짝 + 바닥에 번지는 빛
+  const drawDoor = () => {
+    if (doorK <= 0) return;
+    const { x: dx, y: dy, w, h, src } = DOOR, bg = USE_CODE_MAZE_ART ? null : art.maze.bgEmpty;
+    p.noStroke();
+    p.fill(255, 214, 140, 70 * doorK); p.rect(dx - 6, dy + h, w + 12, 6); p.rect(dx - 2, dy + h + 6, w + 4, 6);
+    p.fill('#f6c873'); p.rect(dx, dy, w, h);
+    p.fill('#fff3cf'); p.rect(dx + 4, dy + 4, w - 8, h - 4);
+    const leaf = Math.max(3, Math.round(w * (1 - doorK)));
+    if (bg) { const k = bg.width / 960; p.image(bg, dx, dy, leaf, h, src.x * k, src.y * k, src.w * k, src.h * k); }
+    else { p.fill('#6b4428'); p.rect(dx, dy, leaf, h); }
+  };
+  // 문으로 들어가는 기니: 문 구멍과 문 아래 바닥에서만 보이게(벽 위로 올라가면 가려짐)
+  const drawGuineaAtDoor = () => {
+    if (hidden) return;
+    const ctx = p.drawingContext;
+    if (!entering || !ctx) { drawGuinea(p, x, y, direction, 32, motion.pose); return; }
+    ctx.save(); ctx.beginPath();
+    ctx.rect(DOOR.x, DOOR.y, DOOR.w, DOOR.h); ctx.rect(0, DOOR.y + DOOR.h, width, height);
+    ctx.clip();
+    drawGuinea(p, x, y, direction, 32, motion.pose);
+    ctx.restore();
+  };
+
   // 어둠 위, 사장실 문 앞에 기니의 방과 같은 노란 느낌표를 띄웁니다.
   const drawGoalMarker = () => drawBang(p, GOAL.x, GOAL_MARK_Y, elapsed);
 
@@ -490,10 +522,11 @@ export function createMazeGame({
       drawMap();
       drawOfficeFurniture();
     });
-    drawPlayerLight();
+    drawDoor();
+    if (!hidden) drawPlayerLight();
     drawGuardLights();
     drawGuards();
-    drawGuinea(p, x, y, direction, 32, motion.pose);
+    drawGuineaAtDoor();
   }
 
   return {
@@ -511,6 +544,11 @@ export function createMazeGame({
       caughtAngle = 0;
       caughtRendered = false;
       caughtSeconds = 0;
+      entering = null; doorK = 0; hidden = false;
+      if (scene === 'result' && lastEnd) { // 결과 화면 뒤 배경: 끝난 순간 그대로(경비원은 그 자리, 성공이면 문이 열려 있음)
+        ({ x, y, direction, doorK, hidden } = lastEnd);
+        lastEnd.guards.forEach((g, i) => { if (guards[i]) Object.assign(guards[i], g); });
+      }
       publish();
     },
 
@@ -533,6 +571,20 @@ export function createMazeGame({
             finish(false, '경비원에게 들켰어요!');
           }
         }
+        return;
+      }
+      if (entering) { // 문 앞 도착: 경비원은 멈춘 채로, 문이 열리고 기니가 걸어 들어감
+        entering.t += step;
+        doorK = Math.min(1, entering.t / ENTER.open);
+        const walking = entering.t > ENTER.open && !hidden;
+        if (walking) {
+          direction = 'up';
+          x += (DOOR.x + DOOR.w / 2 - x) * Math.min(1, step * 8);
+          y -= ENTER.speed * step;
+          if (y <= ENTER.hideY) hidden = true;
+        }
+        motion.update(step, walking);
+        if (hidden && entering.t >= ENTER.end) finish(true); // 다 들어간 뒤에 성공
         return;
       }
       elapsed += step;
@@ -571,15 +623,18 @@ export function createMazeGame({
 
       motion.update(step, x !== fromX || y !== fromY);
       publish();
-      if (atGoal()) finish(true);
-      else if (elapsed >= TIME_LIMIT) finish(false);
+      if (atGoal()) { // 도착! 문 여는 연출 뒤에 성공
+        entering = { t: 0 };
+        sound.play('door-open'); sound.play('door-reach', { delay: .2 });
+        publish();
+      } else if (elapsed >= TIME_LIMIT) finish(false);
     },
 
     drawScene, // UI 없는 장면(안내 팝업 뒤 배경)
 
     draw() {
       drawScene();
-      drawGoalMarker();
+      if (!entering) drawGoalMarker();
       if (caughtPhase === 'turned') caughtRendered = true;
     },
 

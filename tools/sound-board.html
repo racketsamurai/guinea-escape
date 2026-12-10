@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- 모든 경로를 저장소 맨 위 기준으로(게임과 같은 ./assets/sound/... 경로를 그대로 씀) -->
+<base href="../" />
+<title>기니 사운드 보드</title>
+<!-- 효과음·배경음악을 한곳에서 들어 보는 페이지. 열기: npm run dev → http://127.0.0.1:4180/tools/sound-board.html
+     - 효과음: '새 소리'(assets/sound/*.mp3)와 '옛 임시 소리'(app/sound.js 합성음)를 비교
+     - 배경음악: 곡마다 재생/정지(게임과 같은 방식으로 끊김 없이 반복). 메인 테마 후보를 고르면 이 브라우저의 게임에도 적용
+     - 소리를 고치는 법: assets/sound/README.md -->
+<link rel="stylesheet" href="node_modules/galmuri/dist/galmuri.css" />
+<style>
+  :root{--bg:#f4ead7;--paper:#fffaf0;--ink:#3b2a1e;--sub:#7a6450;--wood:#b9773e;--wood-d:#8a5427;--line:#e2d3b8;--accent:#ff8fa3;--ok:#3d8b5a}
+  @media (prefers-color-scheme: dark){:root{--bg:#1d1712;--paper:#2a221b;--ink:#f3e6d3;--sub:#c4ad92;--line:#4a3d31;--wood:#c98a4f;--wood-d:#e0a46a}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Galmuri11","Malgun Gothic",system-ui,sans-serif;font-size:15px;line-height:1.5}
+  main{max-width:980px;margin:0 auto;padding:24px 16px 64px}
+  h1{font-size:30px;margin:0 0 4px}h2{font-size:21px;margin:36px 0 8px}h3{font-size:15px;margin:20px 0 6px;color:var(--sub)}
+  p{margin:4px 0;color:var(--sub)}a{color:var(--wood-d)}
+  button{font:inherit;cursor:pointer;border:2px solid var(--wood-d);background:var(--wood);color:#fff;padding:4px 10px;border-radius:4px;white-space:nowrap}
+  button.ghost{background:transparent;color:var(--wood-d)}button.on{background:var(--accent);border-color:#d8607a}
+  button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+  .tracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+  .track{background:var(--paper);border:2px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:6px}
+  .track.playing{border-color:var(--accent)}
+  .track b{font-size:15px}.track small{color:var(--sub)}
+  .track .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:auto}
+  .tag{display:inline-block;font-size:12px;padding:0 6px;border-radius:3px;background:var(--line);color:var(--ink);margin:0 4px 4px 0}
+  .tag.theme{background:var(--accent);color:#3b1020}
+  table{width:100%;border-collapse:collapse;background:var(--paper);border:2px solid var(--line)}
+  td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:middle}
+  td.name{font-family:ui-monospace,Consolas,monospace;font-size:13px;white-space:nowrap}
+  td.btns{white-space:nowrap;text-align:right}
+  .note{background:var(--paper);border-left:4px solid var(--wood);padding:8px 12px;margin:12px 0}
+  @media (max-width:640px){td.desc{display:block;border-top:0;padding-top:0}tr{display:block;border-top:1px solid var(--line)}td{border:0;display:inline-block}}
+</style>
+</head>
+<body>
+<main>
+  <h1>기니 사운드 보드</h1>
+  <p>효과음과 배경음악을 들어 보고 고르는 곳. 모든 소리는 <code>tools/sound/</code>의 코드가 숫자로 합성해 만들었어요(외부 소리 없음, 저작권 걱정 없음).</p>
+  <div class="bar">
+    <button id="stop-all" class="ghost" type="button">■ 음악 멈춤</button>
+    <a href="./">게임 열기 →</a>
+  </div>
+
+  <h2>배경음악</h2>
+  <p>메인 테마 후보 셋 중 하나를 고르면 이 브라우저에서 게임 홈·프롤로그에 그 곡이 나와요(저장됨).</p>
+  <div class="bar" id="theme-pick"></div>
+  <div class="tracks" id="tracks"></div>
+
+  <h2>효과음</h2>
+  <p>‘새 소리’는 이번에 만든 파일, ‘옛 소리’는 그전 임시 삐·톡 소리예요. 이름은 <code>assets/sound/sounds.js</code>와 같아요.</p>
+  <div id="sfx"></div>
+</main>
+<script type="module">
+import { createSound } from './app/sound.js';
+import { SOUND_FILES } from './assets/sound/sounds.js';
+import { BGM, THEMES, DEFAULT_THEME, THEME_KEY, SCENE_BGM } from './assets/sound/bgm.js';
+import { storySteps } from './story/script.js';
+
+const fresh = createSound();               // 새 소리(파일) + 배경음악
+const old = createSound({ files: {} });     // 옛 임시 합성음만
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const read = () => { try { return localStorage.getItem(THEME_KEY) || DEFAULT_THEME; } catch { return DEFAULT_THEME; } };
+let theme = read();
+
+// 장면 이름(어느 장면에 쓰이는지 보여 주기)
+const sceneName = { home: '홈', ending: '끝 화면' };
+for (const step of storySteps) sceneName[step.id] = `${step.chapter} ${step.title}`;
+const usedIn = (id) => Object.entries(SCENE_BGM).filter(([, v]) => v === id || (v === 'theme' && id === theme)).map(([k]) => sceneName[k] ?? k);
+
+function drawTracks() {
+  $('theme-pick').innerHTML = THEMES.map((id) => `<button type="button" data-theme="${id}" class="${id === theme ? 'on' : 'ghost'}" aria-pressed="${id === theme}">${id === theme ? '✓ ' : ''}${esc(BGM[id].title.split(' — ')[0])}</button>`).join('');
+  $('tracks').innerHTML = Object.entries(BGM).map(([id, t]) => {
+    const scenes = usedIn(id), playing = fresh.musicName === id;
+    return `<div class="track${playing ? ' playing' : ''}">
+      <b>${esc(t.title)}</b><small>${t.bpm}bpm · ${esc(t.mood)}</small>
+      <div>${THEMES.includes(id) ? '<span class="tag theme">메인 테마 후보</span>' : ''}${scenes.map((s) => `<span class="tag">${esc(s)}</span>`).join('')}</div>
+      <div class="row"><button type="button" data-music="${id}" class="${playing ? 'on' : ''}">${playing ? '■ 정지' : '▶ 재생'}</button><small>${id}.ogg</small></div>
+    </div>`;
+  }).join('');
+}
+
+// 효과음 표: sounds.js의 묶음 제목(// 공통 UI)과 줄 끝 설명(// 대화 넘김)을 그대로 읽어 씀
+async function drawSfx() {
+  const text = await (await fetch('./assets/sound/sounds.js')).text();
+  const groups = []; let group = null;
+  for (const line of text.split(/\r?\n/)) {
+    const head = /^\s*\/\/\s*(.+)$/.exec(line), item = /^\s*'([a-z-]+)':\s*[^,]+,\s*(?:\/\/\s*(.*))?$/.exec(line);
+    if (item && item[1] in SOUND_FILES) { if (!group) groups.push(group = { title: '기타', items: [] }); group.items.push({ name: item[1], desc: item[2] ?? '' }); }
+    else if (head && line.startsWith('  //')) groups.push(group = { title: head[1], items: [] });
+  }
+  $('sfx').innerHTML = groups.filter((g) => g.items.length).map((g) => `<h3>${esc(g.title)}</h3><table>${g.items.map(({ name, desc }) =>
+    `<tr><td class="name">${name}</td><td class="desc">${esc(desc)}</td><td class="btns"><button type="button" data-sfx="${name}">▶ 새 소리</button> <button type="button" class="ghost" data-old="${name}">옛 소리</button></td></tr>`).join('')}</table>`).join('');
+}
+
+document.addEventListener('click', (event) => {
+  const b = event.target.closest('button'); if (!b) return;
+  fresh.unlock(); old.unlock();
+  if (b.dataset.sfx) fresh.play(b.dataset.sfx);
+  else if (b.dataset.old) old.play(b.dataset.old);
+  else if (b.dataset.music) { fresh.music(fresh.musicName === b.dataset.music ? null : b.dataset.music); drawTracks(); }
+  else if (b.dataset.theme) { theme = b.dataset.theme; try { localStorage.setItem(THEME_KEY, theme); } catch {} fresh.music(theme); drawTracks(); }
+  else if (b.id === 'stop-all') { fresh.music(null); drawTracks(); }
+});
+// 게임에서 소리를 꺼 뒀으면(M 키) 여기서도 안 들리므로 알려 주기
+if (fresh.muted) {
+  $('stop-all').insertAdjacentHTML('beforebegin', '<span id="muted-note">게임에서 소리를 꺼 둬서 안 들려요 → <button type="button" id="unmute">소리 켜기</button></span>');
+  $('unmute').addEventListener('click', () => { fresh.setMuted(false); old.setMuted(false); $('muted-note').remove(); });
+}
+drawTracks(); drawSfx();
+</script>
+</body>
+</html>
