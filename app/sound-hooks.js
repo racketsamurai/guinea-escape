@@ -26,7 +26,7 @@ export function screenSounds(prev, next) {
 }
 
 // createGame을 감쌉니다: make({ onFinish, report })가 진짜 게임을 만들고, 돌려받은 게임에 발소리를 더합니다.
-// 게임이 onFinish에 sound: '이름'을 넣으면 그 소리를 냅니다(없으면 길찾기는 결과로 짐작).
+// 게임이 onFinish에 sound: '이름'을 넣으면 그 소리를 냅니다(없으면 길찾기 실패는 결과로 짐작. 성공 소리는 길찾기가 문 앞에서 직접 냄).
 // report 값으로 내는 소리: 대화창 넘김, 진행도가 한 번에 오름(progress-up), 남은 시간 경고. report에 still: true면 발소리를 멈춥니다(연출 중).
 export function withSound(id, { onFinish, report }, make, play = sound.play) {
   let talkKey = null, talking = false, still = false, lastProgress, lastSecond, stepLeft = 0, guardLeft = GUARD_GAP;
@@ -51,7 +51,7 @@ export function withSound(id, { onFinish, report }, make, play = sound.play) {
     },
     onFinish(result) {
       let name = result?.sound;
-      if (!name && id === 'maze') name = result?.success ? 'door-reach' : /들켰/.test(result?.reason ?? '') ? 'spotted' : null;
+      if (!name && id === 'maze' && !result?.success) name = /들켰/.test(result?.reason ?? '') ? 'spotted' : null;
       if (name) play(name);
       return onFinish(result);
     },
@@ -66,7 +66,7 @@ export function withSound(id, { onFinish, report }, make, play = sound.play) {
           if (stepLeft <= 0) { play('guinea-step'); stepLeft = STEP_GAP; }
         } else stepLeft = 0; // 멈췄다 다시 걸으면 바로 한 발
       }
-      if (id === 'maze') {
+      if (id === 'maze' && !still) { // 문 여는 연출 중엔 경비원도 멈춤
         guardLeft -= dt;
         if (guardLeft <= 0) { play('guard-step', { volume: .6 }); guardLeft = GUARD_GAP; }
       }

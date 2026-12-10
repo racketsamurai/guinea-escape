@@ -7,7 +7,8 @@ import { BGM, bgmPath } from '../assets/sound/bgm.js';
 
 const VOLUME = 0.6;          // 전체 효과음 크기(0~1)
 const MUSIC_VOLUME = 0.5;    // 배경음악 크기(VOLUME에 한 번 더 곱함 → 실제 약 0.3)
-const MUSIC_FADE = 0.7;      // 곡이 바뀔 때 줄어들고 커지는 시간(초)
+// 곡이 바뀔 때: 앞 곡을 out초 동안 줄이고, gap초 뒤 새 곡을 처음부터 in초 동안 키움(조성·빠르기가 다른 두 곡이 겹치지 않게)
+const MUSIC_FADE = { out: 1, gap: .6, in: 1.4 };
 // 이 효과음이 나는 동안 배경음악을 잠깐 줄임(초). 성공·실패·두둥 같은 큰 순간이 잘 들리게
 const DUCK = { 'game-clear': 1.5, 'game-fail': 1.5, 'mystery-sting': 2, 'satiety-full': 1, spotted: .8 };
 const MUTE_KEY = 'guinea-sound-muted';
@@ -36,6 +37,8 @@ export const SYNTH = {
   'key-correct': [T(0, 'square', 1046, null, .04, .07)],
   'key-wrong': [T(0, 'sawtooth', 180, 140, .15, .1)],
   'eat-munch': [...crunch(0, 3400, .5), ...crunch(.055, 4300, .42), ...crunch(.105, 3000, .48), ...crunch(.16, 3900, .4), ...crunch(.21, 3200, .36), ...crunch(.27, 4100, .28)],
+  'key-clack': [N(0, .012, .5, 5000), T(.01, 'square', 330, 220, .04, .12)],
+  'guinea-chirp': [T(0, 'sine', 2300, 3100, .08, .2), T(.12, 'sine', 2500, 3400, .09, .2)],
   'poison-hit': [T(0, 'sawtooth', 420, 80, .32, .11), N(0, .12, .08, 900)],
   'food-miss': [T(0, 'triangle', 420, 200, .16, .2)],
   'timer-warning': [T(0, 'square', 1568, null, .05, .06), T(.09, 'square', 1568, null, .05, .06)],
@@ -186,26 +189,28 @@ export function createSound({ files = SOUND_FILES, synth = SYNTH, music: tracks 
     return musicBuffers[name];
   }
 
-  // 배경음악 바꾸기. 같은 곡이면 그대로 이어서, 다른 곡이면 앞 곡을 줄이며 새 곡을 키움. null = 끄기.
+  // 배경음악 바꾸기. 같은 곡이면 그대로 이어서, 다른 곡이면 앞 곡을 줄인 뒤 새 곡을 키움. null = 끄기.
+  // out·gap·fadeIn(초)으로 화면 전환 길이에 맞출 수 있어요(app/main.js leaveWithFade).
   // 오디오가 켜지기 전(첫 입력 전)에 불러도 기억해 뒀다가 켜질 때 시작합니다.
-  function music(name = null) {
+  function music(name = null, { out = MUSIC_FADE.out, gap = MUSIC_FADE.gap, fadeIn = MUSIC_FADE.in } = {}) {
     if (name && !tracks[name]) console.warn(`모르는 배경음악 이름: ${name}`);
     wanted = name && tracks[name] ? name : null;
     if (!ctx || (current?.name ?? null) === wanted) return wanted;
+    let startAt = ctx.currentTime;
     if (current) {
       const { gain, source } = current, t = ctx.currentTime;
       gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(gain.gain.value, t);
-      gain.gain.linearRampToValueAtTime(0, t + MUSIC_FADE);
-      source.stop(t + MUSIC_FADE + .05);
-      current = null;
+      gain.gain.linearRampToValueAtTime(0, t + out);
+      source.stop(t + out + .05);
+      current = null; startAt = t + gap;
     }
     if (!wanted) return null;
     const want = wanted;
     loadMusic(want).then((buffer) => {
       if (!buffer || wanted !== want || current) return; // 불러오는 사이 다른 곡으로 바뀜
-      const source = ctx.createBufferSource(), gain = ctx.createGain(), t = ctx.currentTime;
+      const source = ctx.createBufferSource(), gain = ctx.createGain(), t = Math.max(startAt, ctx.currentTime);
       source.buffer = buffer; source.loop = true;
-      gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(1, t + MUSIC_FADE);
+      gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(1, t + fadeIn);
       source.connect(gain); gain.connect(musicBus); source.start(t);
       current = { name: want, source, gain };
     });

@@ -87,6 +87,8 @@ test('the maze route reaches the boss door', () => {
   assert.ok(GUARD_PATROLS.some(({ route }) => route.length >= 2));
   walk(context, SAFE_ROUTE);
   assert.equal(context.result()?.success, true);
+  assert.equal(context.reports.at(-1).still, true); // 문 여는 연출(경비원 멈춤) 뒤에 성공
+  assert.equal(context.reports.at(-1).progress, 1);
 });
 
 test('walking into a guard flashlight fails the attempt', () => {
