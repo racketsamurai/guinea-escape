@@ -10,6 +10,7 @@ const BG = {
   bossDoor: art('bg-boss-door-dialogue-night'),
   bedroom: art('bg-human-bedroom-night'),     // 픽셀(1배)
   mirror: art('bg-guinea-mirror'),            // 거울 장면 통합 일러스트(기니·거울·포스터 포함)
+  university: art('bg-guinea-university'),   // 픽셀(1배) 서울기니대학교 정문(현서 PR #48)
 };
 // 상반신 일러스트. 아래쪽은 대화창 뒤로 살짝 가려집니다(자리: app/game-theme.js ART.portrait)
 const FACE = {
@@ -28,7 +29,7 @@ const PROP = {
 const SNS = { ad: art('sns-ad'), fan: art('sns-fanmeeting'), variety: art('sns-variety'), award: art('sns-award') };
 export const PHONE_FRAME = art('phone-frame'); // 288×384, 화면 자리 (648, 120)
 
-const look = (bg, portrait, props = [], phone = null) => ({ bg, portrait, props, phone, pixel: bg === BG.bedroom });
+const look = (bg, portrait, props = [], phone = null) => ({ bg, portrait, props, phone, pixel: bg === BG.bedroom || bg === BG.university });
 
 export const LOOKS = {
   plain: look(BG.roomDay, FACE.neutral), // look을 안 정한 확대 대사의 기본값
@@ -48,6 +49,8 @@ export const LOOKS = {
   corridor: look(BG.officeEntry, FACE.neutral),
   corridorSneak: look(BG.officeEntry, FACE.suspicious),
   bossDoor: look(BG.bossDoor, FACE.neutral),
+  // 09 에필로그: 서울기니대학교 정문(픽셀)
+  university: look(BG.university, null),
   // 00 프롤로그(픽셀)
   snsAd: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.ad, likes: '9,842' }),
   snsFan: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.fan, likes: '2.3만' }),
