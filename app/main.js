@@ -31,8 +31,8 @@ let resumed = false;
 let homeMode = 'title';
 let playerName = '기니';
 // 전시 모드: 35초 동안 입력이 없으면 게임을 멈추고 '이어서 하기 / 처음부터'를 묻습니다.
-// 아무도 고르지 않으면 10초 뒤 처음 화면으로 돌아갑니다(다음 관람객용). 정상 엔딩은 20초 보여준 뒤 홈으로 돌아갑니다.
-const EXHIBITION = { idleMs: 35000, noticeMs: 10000, endingMs: 20000 };
+// 안내창은 누군가 고를 때까지 그대로 둡니다(자동으로 넘어가지 않음). 정상 엔딩은 20초 보여준 뒤 홈으로 돌아갑니다.
+const EXHIBITION = { idleMs: 35000, endingMs: 20000 };
 let lastActivityAt = Date.now();
 let exhibitionNoticeAt = null;
 let endingStartedAt = null;
@@ -57,7 +57,7 @@ function exhibitionNotice() {
   clearInput();
   $('overlay').hidden = false;
   $('home-button').hidden = true;
-  $('overlay').innerHTML = '<div class="dim-back exhibition-dim"></div><section class="popup panel exhibition-notice" role="dialog" aria-modal="true" aria-labelledby="exhibition-title"><span class="exhibition-eyebrow">기니의 탈출 작전</span><div class="exhibition-body"><img class="exhibition-guinea" src="' + LOOKS.hungry.portrait + '" alt="기다리고 있는 기니"><div class="exhibition-copy"><h1 id="exhibition-title">아직 하고 있나요?</h1><p class="exhibition-story">기니가 잠깐 멈춰서 기다리고 있어요.<br>이어서 할까요, 처음부터 할까요?</p></div></div><div class="actions">' + button('exhibition-continue','이어서 하기',false,{mark:false}) + button('exhibition-restart','처음부터',false,{alt:true,mark:false}) + '</div><p class="exhibition-countdown" aria-live="off">10초 후 자동으로 처음 화면으로 돌아갑니다.</p></section>';
+  $('overlay').innerHTML = '<div class="dim-back exhibition-dim"></div><section class="popup panel exhibition-notice" role="dialog" aria-modal="true" aria-labelledby="exhibition-title"><span class="exhibition-eyebrow">기니의 탈출 작전</span><div class="exhibition-body"><img class="exhibition-guinea" src="' + LOOKS.hungry.portrait + '" alt="기다리고 있는 기니"><div class="exhibition-copy"><h1 id="exhibition-title">아직 하고 있나요?</h1><p class="exhibition-story">기니가 잠깐 멈춰서 기다리고 있어요.<br>이어서 할까요, 처음부터 할까요?</p></div></div><div class="actions">' + button('exhibition-continue','이어서 하기',false,{mark:false}) + button('exhibition-restart','처음부터',false,{alt:true,mark:false}) + '</div></section>';
 }
 function exhibitionContinue() {
   exhibitionNoticeAt = null;
@@ -69,13 +69,7 @@ function exhibitionContinue() {
 function exhibitionTick() {
   if (!flow || !state) return;
   const now = Date.now();
-  if (exhibitionNoticeAt !== null) {
-    const remaining = Math.max(0, Math.ceil((EXHIBITION.noticeMs - (now - exhibitionNoticeAt)) / 1000));
-    const label = $('overlay').querySelector('.exhibition-countdown');
-    if (label) label.textContent = remaining + '초 후 자동으로 처음 화면으로 돌아갑니다.';
-    if (remaining === 0) exhibitionHome();
-    return;
-  }
+  if (exhibitionNoticeAt !== null) return; // 안내창이 떠 있으면 누군가 고를 때까지 기다림
   if (state.screen === 'ending') {
     if (endingStartedAt === null) endingStartedAt = now;
     if (now - endingStartedAt >= EXHIBITION.endingMs) exhibitionHome();
