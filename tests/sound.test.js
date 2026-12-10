@@ -86,3 +86,34 @@ test('eating one food and clearing the game use different sounds', () => {
   assert.ok(SYNTH['eat-munch'].every((part) => part.wave === 'noise'));
   assert.ok(SYNTH['game-clear'].every((part) => part.wave !== 'noise'));
 });
+
+test('sound files exist on disk for every listed name', async () => {
+  const { existsSync } = await import('node:fs');
+  for (const [name, file] of Object.entries(SOUND_FILES)) {
+    if (file) assert.ok(existsSync(new URL(`../assets/sound/${file}`, import.meta.url)), `${name} → assets/sound/${file} 없음`);
+  }
+});
+
+test('background music: every scene has a known track (or none) and files exist', async () => {
+  const { existsSync } = await import('node:fs');
+  const { BGM, SCENE_BGM, THEMES, DEFAULT_THEME, bgmFor } = await import('../assets/sound/bgm.js');
+  for (const { file } of Object.values(BGM)) assert.ok(existsSync(new URL(`../assets/sound/bgm/${file}`, import.meta.url)), `bgm/${file} 없음`);
+  for (const id of ['home', 'ending', ...storySteps.map((s) => s.id)]) {
+    assert.ok(id in SCENE_BGM, `${id} 장면의 배경음악이 정해지지 않음(SCENE_BGM)`);
+    const track = bgmFor(id);
+    assert.ok(track === null || track in BGM, `${id} → 모르는 곡 ${track}`);
+  }
+  assert.equal(bgmFor('home'), DEFAULT_THEME);
+  assert.equal(bgmFor('home', 'theme-b'), 'theme-b');
+  assert.equal(bgmFor('home', 'nope'), DEFAULT_THEME);
+  assert.equal(bgmFor('outro'), null);
+  assert.ok(THEMES.every((id) => id in BGM));
+});
+
+test('music() without AudioContext remembers the wanted track', () => {
+  const sound = createSound();
+  assert.equal(sound.music('cozy'), 'cozy');
+  assert.equal(sound.musicName, 'cozy');
+  assert.equal(sound.music(null), null);
+  assert.equal(sound.musicName, null);
+});

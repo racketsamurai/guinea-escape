@@ -15,6 +15,7 @@ import { SCREEN, CODE_SCALE, FONT } from './game-theme.js';
 import { applyTheme } from './apply-theme.js';
 import { sound } from './sound.js';
 import { screenSounds, withSound } from './sound-hooks.js';
+import { bgmFor, THEME_KEY } from '../assets/sound/bgm.js';
 import { drawHud } from './gauge.js';
 import { BANG, BANG_COLORS } from './draw.js';
 import { randomName } from './names.js';
@@ -208,6 +209,8 @@ function report({ seconds, progress, food, combo, completed, phase, reaction, pr
   if (satiety !== undefined) $('stage').dataset.satiety = String(satiety); // 포만도(%) — 흐름 값은 flow.getState().satiety
 }
 
+// 메인 테마 후보 중 고른 것(/tools/sound-board.html에서 고르면 이 브라우저에 저장). 없으면 기본 테마
+const themePick = () => { try { return localStorage.getItem(THEME_KEY) ?? undefined; } catch { return undefined; } };
 function render(next) {
   for (const cue of screenSounds(state, next)) sound.play(cue.name, cue); // 대사 넘김·팝업·결과 소리
   // 게임 → 실패 결과: 캔버스에 남아 있는 마지막 장면을 찍어 두고 결과 창 뒤에 그대로 보여 줍니다.
@@ -215,6 +218,7 @@ function render(next) {
   else if (next.screen !== 'result') lastFrame = null;
   if(state?.screen==='home'&&next.screen!=='home'){homePet.release();homeControls.clear();}
   state = next;
+  sound.music(bgmFor(state.screen === 'home' ? 'home' : state.step?.id ?? 'ending', themePick())); // 장면별 배경음악(assets/sound/bgm.js)
   if (exhibitionNoticeAt !== null) return;
   if (state.screen === 'home') lastActivityAt = Date.now();
   const step = state.step;
@@ -420,7 +424,7 @@ $('overlay').addEventListener('click', (event) => {
 });
 $('overlay').addEventListener('click',(event)=>{
   if(state?.screen!=='home'||!event.target.closest('#home-pet'))return;
-  clearInput();homePet.click();sound.play('interact');
+  clearInput();homePet.click();sound.play('guinea-wheek'); // 기니를 누르면 '휘익 휘익'
   event.target.closest('#home-pet').focus?.({preventScroll:true});
 });
 document.addEventListener('focusin',(event)=>{
