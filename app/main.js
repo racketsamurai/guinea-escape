@@ -177,11 +177,14 @@ function leaveWithFade() {
   if (leaving) return;
   leaving = true;
   const from = `${state.screen}:${state.index}`;
+  // 배경음악도 화면과 같이: 어두워지는 동안 앞 곡을 줄이고, 다시 밝아질 때 새 곡을 키움(같은 곡이면 그대로 이어짐)
+  const dark = Math.max(.8, fade.out + fade.hold);
+  sound.music(bgmFor(nextId ?? 'ending', themePick()), { out: dark, gap: dark, fadeIn: fade.in + 1 });
   veil.style.setProperty('--fade-out', `${fade.out}s`);
   veil.classList.remove('play'); veil.classList.add('cover');
   setTimeout(() => {
     leaving = false;
-    if (`${state?.screen}:${state?.index}` !== from) { veil.classList.remove('cover'); return; } // 그 사이 처음으로 등을 눌렀으면 취소
+    if (`${state?.screen}:${state?.index}` !== from) { veil.classList.remove('cover'); sceneMusic(); return; } // 그 사이 처음으로 등을 눌렀으면 취소
     fadeIn = fade.in; flow.next();
   }, (fade.out + fade.hold) * 1000);
 }
@@ -210,6 +213,8 @@ function report({ seconds, progress, food, combo, completed, phase, reaction, pr
 }
 
 // 메인 테마 후보 중 고른 것(/tools/sound-board.html에서 고르면 이 브라우저에 저장). 없으면 기본 테마
+// 지금 장면의 배경음악(assets/sound/bgm.js)
+const sceneMusic = () => sound.music(bgmFor(state?.screen === 'home' ? 'home' : state?.step?.id ?? 'ending', themePick()));
 const themePick = () => { try { return localStorage.getItem(THEME_KEY) ?? undefined; } catch { return undefined; } };
 function render(next) {
   for (const cue of screenSounds(state, next)) sound.play(cue.name, cue); // 대사 넘김·팝업·결과 소리
@@ -218,7 +223,7 @@ function render(next) {
   else if (next.screen !== 'result') lastFrame = null;
   if(state?.screen==='home'&&next.screen!=='home'){homePet.release();homeControls.clear();}
   state = next;
-  sound.music(bgmFor(state.screen === 'home' ? 'home' : state.step?.id ?? 'ending', themePick())); // 장면별 배경음악(assets/sound/bgm.js)
+  if (!leaving) sceneMusic(); // 화면이 어두워지는 중엔 leaveWithFade가 이미 다음 곡을 정함
   if (exhibitionNoticeAt !== null) return;
   if (state.screen === 'home') lastActivityAt = Date.now();
   const step = state.step;
@@ -302,7 +307,7 @@ function syncPreview() {
   preview?.dispose?.(); preview = null; previewKey = key;
   if (!key || !pInst) return;
   try {
-    const game = factories[state.step.id]({ p: pInst, onFinish() {}, report() {}, satiety: state.satiety, assets: pictures, width: 640, height: 360, step: state.step });
+    const game = factories[state.step.id]({ p: pInst, onFinish() {}, report() {}, satiety: state.satiety, assets: pictures, width: 640, height: 360, step: state.step, scene: state.screen }); // scene: 'brief' | 'result'(길찾기는 끝난 모습 그대로)
     if (typeof game.drawScene !== 'function') { game.dispose?.(); return; }
     game.start(); preview = game;
   } catch (error) { console.warn('안내 배경 장면을 못 그렸어요', error); preview = null; }

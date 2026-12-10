@@ -450,7 +450,6 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       }
       motion.update(dt, moved);
       near = talk || keypadOpen || memoOpen || diaryOpen ? null : nearest();
-      if (near && targets().includes(near)) sound.play('target-near'); // 다시 보기만 가능한 것에서는 알림음 없음
       publish();
     },
     draw() {

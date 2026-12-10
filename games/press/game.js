@@ -23,7 +23,7 @@ export function finalReason(opinion) {
 
 export function createPressGame({ p, onFinish, report, random = Math.random, document: doc = globalThis.document }) {
   let schedule, qi, phase, phaseT, clock, fx, flashes, flashLeft, back, front, disposed, finished;
-  let typing = null, choice = null, dodge = null, react = null, shake = 0, bursts = [];
+  let typing = null, choice = null, dodge = null, react = null, shake = 0, bursts = [], stepLeft = 0; // stepLeft: 글자 피하기 발소리 간격
   let follow = null; // 중립 꼬리 질문: { queue: 남은 꼬리 질문, step: 지금 몇 번째(0 = 첫 질문), current: 지금 꼬리 질문 }
   let guinea = { x: PRESS.seat.x, y: PRESS.seat.y, facing: 'down', front: false };
   const motion = createGuineaMotion(); // 앉아 있을 땐 숨쉬기, 책상 위에서 좌우로 걸을 땐 걷기, 외칠 땐 살펴보기 동작
@@ -44,7 +44,7 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
       const before = judgeTyping(typing.answer, typing.typed, typing.composing).wrong;
       typing.typed = el.value; typing.composing = composing;
       const after = judgeTyping(typing.answer, typing.typed, composing).wrong;
-      sound.play(after > before ? 'key-wrong' : 'ui-type');
+      sound.play(after > before ? 'key-wrong' : 'key-clack', { pitch: .9 + Math.random() * .2 }); // 기계식 키보드 '딸깍'(한 번씩 조금 다른 높이)
     };
     el.addEventListener('compositionstart', () => { if (typing) typing.composing = true; });
     el.addEventListener('compositionend', () => sync(false));
@@ -72,6 +72,9 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
     } else if (name === 'dodge') {
       const box = questionBox(item);
       dodge = createDodge({ text: item.question.ask, origin: { x: box.x + box.w / 2, y: box.y + box.h / 2 }, ground: { y: PRESS.standY, minX: PRESS.desk.x + 22, maxX: PRESS.desk.x + PRESS.desk.w - 22 }, startX: guinea.x, random });
+    } else if (name === 'react') {
+      const says = (item.kind === 'neutral' && choice?.picked) || (item.kind === 'favor' && react?.good); // 기니 말풍선이 뜰 때
+      if (says) sound.play('guinea-chirp', { delay: .05, pitch: .95 + Math.random() * .12 }); // 귀여운 '삐약삐약'
     } else if (name === 'shout') {
       sound.play('press-shout');
     } else if (name === 'end') {
@@ -378,8 +381,12 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
           }
         }
       } else if (phase === 'dodge') {
-        const launched = dodge.launched, hits = dodge.hits, air = dodge.guinea.air;
+        const launched = dodge.launched, hits = dodge.hits, air = dodge.guinea.air, fromX = dodge.guinea.x;
         dodge.tick(dt, { x: input.x ?? 0, jump: commands.includes('up') || commands.includes('act') });
+        if (dodge.guinea.x !== fromX && !dodge.guinea.air) { // 책상 위를 걸을 때 발소리
+          stepLeft -= dt;
+          if (stepLeft <= 0) { sound.play('guinea-step'); stepLeft = .24; }
+        } else stepLeft = 0;
         if (dodge.launched > launched) sound.play('letter-launch');
         if (!air && dodge.guinea.air) sound.play('guinea-jump');
         if (dodge.hits > hits) { sound.play('letter-hit'); shake = .25; }

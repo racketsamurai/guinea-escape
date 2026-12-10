@@ -54,8 +54,11 @@ test('game wrapper adds steps, talk clicks, timer warning and maze finish sounds
   game.hooked.onFinish({ success: false, reason: '경비원에게 들켰어요!' });
   assert.equal(played.at(-1), 'spotted');
   assert.equal(finished.success, false);
-  game.hooked.onFinish({ success: true });
-  assert.equal(played.at(-1), 'door-reach');
+  played.length = 0;
+  game.hooked.onFinish({ success: true }); // 성공 소리는 길찾기가 문 앞에서 직접 냄(문 열림 연출)
+  assert.deepEqual(played, []);
+  game.hooked.report({ still: true }); game.update(1, {});
+  assert.ok(!played.includes('guard-step')); // 연출 중엔 경비원 발소리 없음
 
   const room = withSound('room', { onFinish() {}, report() {} }, (hooked) => ({ start() {}, draw() {}, dispose() {}, update() {}, hooked }), play);
   played.length = 0;

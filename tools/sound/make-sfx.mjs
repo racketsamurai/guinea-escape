@@ -25,10 +25,11 @@ function chut(out, t, { f = 520, v = .35 } = {}) {
   tone(out, { t, d: .05, wave: 'sine', f, f2: f * .62, v, a: .002, r: .02, harm: [[2, .15]] });
   tone(out, { t, d: .012, wave: 'noise', f: 9000, v: v * .25, hp: 1500 });
 }
-// 사각: 이빨로 채소 끊기(높은 잡음 '삭' + 낮은 '톡')
-function crunch(out, t, { bright = 9000, v = .5 } = {}) {
-  tone(out, { t, d: .035, wave: 'noise', f: bright, v, a: .001, decay: .011, hp: 2200, lp: 9000 });
-  tone(out, { t, d: .02, wave: 'sine', f: 260, f2: 140, v: v * .45, a: .001, decay: .008 });
+// 갉작: 앞니로 당근을 갉는 아주 짧고 높은 '틱'(잡음 두 겹 + 이빨 울림). 기니피그가 먹을 때는 1초에 10번쯤 빠르게 갉아요
+function gnaw(out, t, { bright = 10000, v = .45, tooth = 3000 } = {}) {
+  tone(out, { t, d: .02, wave: 'noise', f: bright, v, a: .0008, decay: .0045, hp: 3200, lp: 12000 });
+  tone(out, { t: t + .005, d: .014, wave: 'noise', f: bright * .6, v: v * .55, a: .0008, decay: .004, hp: 1800, lp: 7000 });
+  tone(out, { t, d: .016, wave: 'sine', f: tooth, f2: tooth * .75, v: v * .16, a: .0008, decay: .004 });
 }
 // 짧은 음 하나(칩 소리)
 const blip = (out, t, note, { d = .06, wave = 'square', duty = .5, v = .25, decay = d / 2.5, lp = 7000, ...rest } = {}) =>
@@ -71,10 +72,12 @@ export const SFX = {
     tone(o, { d: .015, wave: 'noise', f: 15000, v: .2, hp: 2000 });
     wheek(o, .42, { f: 1900, top: 2100, end: 1250, d: .32, v: .16, peakAt: .2 });
   } },
-  'door-open': { len: .55, peak: .6, make(o) {
-    tone(o, { d: .03, wave: 'noise', f: 4000, v: .5, decay: .01, lp: 3000 }); // 철컥
-    blip(o, .01, 1200, { d: .03, decay: .008, v: .2 });
-    tone(o, { t: .06, d: .42, wave: 'saw', f: 110, f2: 170, v: .3, a: .04, r: .08, vib: 1.2, vibRate: 23, lp: 1400 }); // 끼이익
+  'door-open': { len: .5, peak: .5, make(o) {
+    // 찰칵(손잡이) + 툭 + 스윽(문이 밀리는 바람). 낮게 떨리는 '끼이익'은 '띠용' 같아서 뺐어요
+    tone(o, { d: .025, wave: 'noise', f: 12000, v: .5, decay: .005, hp: 2000 });
+    tone(o, { t: .03, d: .02, wave: 'noise', f: 7000, v: .35, decay: .005, hp: 1500, lp: 6000 });
+    tone(o, { t: .03, d: .06, wave: 'sine', f: 190, f2: 150, v: .22, decay: .018 });
+    tone(o, { t: .07, d: .4, wave: 'noise', fx: (s) => 2500 + s * 12000, v: .16, a: .1, r: .22, hp: 600, lp: 3800 });
   } },
   // 먹이 게임
   'food-drop': { len: .22, peak: .55, make(o) {
@@ -86,10 +89,10 @@ export const SFX = {
     tone(o, { d: .15, wave: 'square', f: 155, f2: 120, v: .3, decay: .08, lp: 1800 });
     tone(o, { d: .15, wave: 'square', f: 163, f2: 126, v: .25, decay: .08, lp: 1800 });
   } },
-  'eat-munch': { len: .36, peak: .65, make(o) {
-    // 사각사각 여섯 번(조금씩 다른 밝기·세기)
-    [[0, 9000, .55], [.055, 11000, .45], [.105, 8000, .5], [.16, 10000, .42], [.215, 8500, .36], [.275, 10500, .28]]
-      .forEach(([t, bright, v]) => crunch(o, t, { bright, v }));
+  'eat-munch': { len: .5, peak: .6, make(o) {
+    // 갉작갉작갉작: 빠른 '틱틱틱틱' 세 묶음(묶음 사이 아주 짧게 쉼), 끝으로 갈수록 작게
+    const bites = [0, .036, .07, .104, .17, .204, .238, .272, .34, .374, .408];
+    bites.forEach((t, i) => gnaw(o, t, { bright: 9000 + (i * 2731 % 5) * 900, v: .5 - i * .022, tooth: 2700 + (i * 1913 % 7) * 120 }));
   } },
   'poison-hit': { len: .62, peak: .7, make(o) {
     tone(o, { d: .32, wave: 'square', f: 420, f2: 85, v: .3, decay: .15, vib: 1.5, vibRate: 14, lp: 2000 }); // 우웩
@@ -182,6 +185,17 @@ export const SFX = {
     tone(o, { t: .32, d: 1.4, wave: 'tri', f: hz('F#3'), v: .2, a: .3, r: .4, vib: .2, vibRate: 4 });
     bell(o, .6, 'F#6', { d: 1.2, v: .1, decay: .5 }); bell(o, .9, 'C7', { d: 1.0, v: .07, decay: .4 });
     echo(o, .23, .4, .4);
+  } },
+  // 기자회견 타자: 기계식 키보드 한 번 '딸깍'(스위치 클릭 + 키캡 바닥 + 낮은 울림)
+  'key-clack': { len: .09, peak: .5, make(o) {
+    tone(o, { d: .008, wave: 'noise', f: SR, v: .7, a: .0005, decay: .0018, hp: 4000 });
+    tone(o, { t: .011, d: .05, wave: 'noise', f: 5000, v: .5, a: .0008, decay: .009, hp: 300, lp: 2600 });
+    tone(o, { t: .011, d: .05, wave: 'sine', f: 420, f2: 260, v: .3, a: .0008, decay: .012 });
+  } },
+  // 기니 말풍선(기자에게 답할 때·타자 성공): 짧고 귀여운 '삐약삐약'
+  'guinea-chirp': { len: .3, peak: .6, make(o) {
+    wheek(o, 0, { f: 2300, top: 3100, end: 2800, d: .075, v: .3, peakAt: .55 });
+    wheek(o, .12, { f: 2500, top: 3400, end: 3000, d: .09, v: .3, peakAt: .5 });
   } },
   // 새 소리: 홈 화면 기니를 눌렀을 때 '휘익 휘익'
   'guinea-wheek': { len: .5, peak: .7, make(o) { wheek(o, 0, { f: 1400, top: 2500, d: .15 }); wheek(o, .19, { f: 1600, top: 2900, d: .22 }); } },

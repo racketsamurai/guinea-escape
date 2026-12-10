@@ -51,6 +51,8 @@ export const SOUND_FILES = {
   'mystery-sting': 'mystery-sting.mp3', // 문 너머의 비밀(마무리 장면 시작)
   // 기니 목소리
   'guinea-wheek': 'guinea-wheek.mp3', // 홈 화면 기니를 눌렀을 때 '휘익 휘익'
+  'guinea-chirp': 'guinea-chirp.mp3', // 기니 말풍선(기자회견에서 답할 때·타자 성공) '삐약삐약'
+  'key-clack': 'key-clack.mp3', // 기자회견 타자 한 글자(기계식 키보드)
 };
 
 export const SOUND_NAMES = Object.keys(SOUND_FILES);

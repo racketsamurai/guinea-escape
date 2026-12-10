@@ -3,7 +3,7 @@
 **들어 보기:** `npm run dev` → http://127.0.0.1:4180/tools/sound-board.html (새 소리·옛 임시 소리 비교, BGM 재생, 메인 테마 고르기)
 
 모든 소리는 `tools/sound/`의 코드가 숫자로 합성해 만든 파일이에요(외부 소리·샘플 없음 → 저작권 걱정 없음).
-- 효과음 41개: `assets/sound/<이름>.mp3` ← `tools/sound/make-sfx.mjs`
+- 효과음 42개: `assets/sound/<이름>.mp3` ← `tools/sound/make-sfx.mjs`
 - 배경음악 8곡: `assets/sound/bgm/<곡>.ogg`(끊김 없이 반복) ← `tools/sound/make-bgm.mjs`, 목록·장면 배치 `bgm.js`
 - 다시 만들기에는 Node와 **ffmpeg**가 필요해요(게임 실행에는 필요 없음).
 
@@ -54,14 +54,14 @@
 | `phone-swipe` | 프롤로그 SNS 넘김 |
 | `phone-message` | 매니저 메시지 |
 | `guinea-step` | 기니 발소리(방·복도·길찾기에서 움직이는 동안 0.26초마다) |
-| `target-near` | 노란 느낌표 물건·문 앞에 도착 |
+| `target-near` | (지금은 안 씀) 노란 느낌표 앞 도착 알림. 상호작용할 때만 소리 나게 뺌 |
 | `interact` | 물건 살펴보기·복도 문 앞 Space |
 | `bowl-empty` | 빈 밥그릇 살펴보기 |
-| `door-open` | 문 열기(방 문 살펴보기, 복도 끝 문 열림) |
+| `door-open` | 문 열기(복도 끝 문, 길찾기 끝 사장실 문, 사장실 책장 밀림·금고 열림). 찰칵 + 스윽(낮은 '끼이익' 뺌). 방 문 Space에는 안 씀 |
 | `food-drop` | 먹이: 음식이 나옴 |
 | `key-correct` | 먹이: 맞는 방향키 |
 | `key-wrong` | 먹이: 틀린 방향키 |
-| `eat-munch` | 먹이: 음식 하나 다 먹음. **사각사각** 갉아먹는 짧은 소리 여러 번 |
+| `eat-munch` | 먹이: 음식 하나 다 먹음. 앞니로 **갉작갉작** 빠르게 갉는 소리(틱틱틱 세 묶음) |
 | `poison-hit` | 먹이: 금지 음식 실수(진행도 절반) |
 | `food-miss` | 먹이: 시간 초과로 놓침 |
 | `timer-warning` | 남은 시간 10초, 5·4·3·2·1초 |
@@ -84,6 +84,8 @@
 | `game-fail` | 실패 결과 팝업 |
 | `mystery-sting` | 마무리 장면 '문 너머의 비밀' 시작 |
 | `guinea-wheek` | 홈 화면 기니를 눌렀을 때 '휘익 휘익'(새로 추가) |
+| `guinea-chirp` | 기자회견: 기니 말풍선이 뜰 때(답 고르기·타자 성공) 짧은 '삐약삐약' |
+| `key-clack` | 기자회견 타자 한 글자: 기계식 키보드 '딸깍'(누를 때마다 높이 조금씩 다름) |
 
 ## 코드에서 쓰기
 

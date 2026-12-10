@@ -3,7 +3,7 @@ import { COLORS, TEXT } from '../../app/game-theme.js';
 import { lookAt } from '../../story/looks.js';
 import { sound } from '../../app/sound.js';
 
-const SPOT_SOUND = { phone: 'phone-open', bowl: 'bowl-empty', door: 'door-open' }; // 살펴보기 소리 뒤에 이어서
+const SPOT_SOUND = { phone: 'phone-open', bowl: 'bowl-empty' }; // 살펴보기 소리 뒤에 이어서(문은 Space 딸깍만)
 
 // 기니 방: 현재 목표를 하나씩 따라 거울 → 휴대폰 → 밥그릇 → 문 순서로 확인합니다.
 // 코드 좌표 640×360(화면 960×540), 위쪽 48(화면 72)px는 공통 HUD 자리입니다.
@@ -36,7 +36,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
   const spotLines = data.spots ?? {};
   const sequence = data.sequence ?? data.required ?? ['mirror', 'phone', 'bowl'];
   const objectives = data.objectives ?? {};
-  let x, y, direction, seen, talk, near, done, disposed, clock = 0, announced = null;
+  let x, y, direction, seen, talk, near, done, disposed, clock = 0;
   const motion = createGuineaMotion();
 
   const say = (group, then) => {
@@ -178,8 +178,6 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
       }
       motion.update(dt, moved);
       near = talk ? null : nearest();
-      if (near && near !== announced) sound.play('target-near'); // 느낌표 물건 앞에 도착
-      if (!talk) announced = near;
       publish();
     },
     draw() {
