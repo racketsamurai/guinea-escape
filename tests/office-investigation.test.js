@@ -290,7 +290,7 @@ test('calendar and car use the requested dialogue', () => {
   assert.deepEqual(spots.car, [
     { speaker: '기니', text: '람보르기니를 정말 갖고 싶었나보네. 사장에게 중요한 의미일 수 있겠어.' },
   ]);
-  assert.equal(OFFICE_INVESTIGATION.spots.trophy.mark.y, 136);
+  assert.deepEqual(OFFICE_INVESTIGATION.spots.trophy.mark, { x: 108, y: 73 }, 'the trophy marker should float above the two trophies');
 });
 
 test('calendar and car interactions do not increase progress', () => {
@@ -405,8 +405,11 @@ test('Guinea can approach the front of the desk more closely without passing thr
     `Guinea should stop close to the desk front: ${JSON.stringify(context.position)}`);
 });
 
-test('the full office route lets Guinea inspect the contract, accounts, diary and car', () => {
-  sound.history.length = 0;
+test('the full office route lets Guinea inspect the contract, accounts, diary and car', (t) => {
+  // sound.history는 같은 소리를 40ms 안에 다시 내면 빼므로, 빠른 테스트에서는 앞 테스트 영향을 받습니다.
+  // 그래서 play 호출을 직접 기록합니다(테스트가 끝나면 원래대로 돌아감).
+  const played = [];
+  t.mock.method(sound, 'play', (name) => { played.push(name); return true; });
   const context = setup();
   const { spots } = OFFICE_INVESTIGATION;
   for (const id of ['memo', 'calendar']) {
@@ -454,9 +457,9 @@ test('the full office route lets Guinea inspect the contract, accounts, diary an
   }
   assert.deepEqual(context.result(), { success: true, score: 7 }, JSON.stringify({ report: context.reports.at(-1), position: context.position }));
   for (const effect of ['interact', 'door-open', 'key-clack', 'progress-up', 'game-clear']) {
-    assert.ok(sound.history.includes(effect), `expected ${effect} sound`);
+    assert.ok(played.includes(effect), `expected ${effect} sound`);
   }
-  assert.ok(!sound.history.includes('target-near'), 'the exclamation mark should not play an alert sound');
+  assert.ok(!played.includes('target-near'), 'the exclamation mark should not play an alert sound');
 });
 
 test('the room uses the new assets, preserves clues in the drawer, and reveals the safe behind the curtain', () => {
@@ -787,3 +790,121 @@ test('the sofa blocks Guinea from walking underneath it', () => {
   assert.ok(context.position.y >= 221,
     `Guinea should stop below the sofa: ${JSON.stringify(context.position)}`);
 });
+
+// 대화창이 닫힐 때까지 Space
+function closeTalk(context) {
+  for (let i = 0; i < 20 && context.reports.at(-1).talk; i++) interact(context);
+  assert.equal(context.reports.at(-1).talk, null, 'the talk window should close');
+}
+
+test('documents stay in front of the safe after reading them, and can be read again', () => {
+  const step = storySteps.find(({ id }) => id === 'office-investigation');
+  const context = setup(step);
+  closeTalk(context);
+  const { spots } = OFFICE_INVESTIGATION;
+  walkTo(context, spots.curtain.x, spots.curtain.y);
+  interact(context);
+  walkTo(context, spots.safe.x, spots.safe.y);
+  interact(context); // 키패드 + '네 자리 비밀번호라…' 대사
+  closeTalk(context);
+  enterCode(context, '1004', false);
+  closeTalk(context);
+  walkAxis(context, 'y', spots.settlement.y);
+  walkAxis(context, 'x', spots.settlement.x);
+  interact(context);
+  closeTalk(context);
+  context.rectCalls.length = 0;
+  context.bangRects.length = 0;
+  context.game.draw();
+  assert.ok(context.rectCalls.some(({ args }) => args.join() === '194,163,10,3'),
+    'the settlement document should still be drawn after reading it');
+  assert.ok(!context.bangRects.some(([x, y]) => Math.abs(x - spots.settlement.mark.x) <= 8 && y <= spots.settlement.mark.y && y >= spots.settlement.mark.y - 30),
+    'only the settlement marker should disappear');
+  interact(context);
+  assert.equal(context.reports.at(-1).talk?.text, step.spots.settlement[0].text, 'the document can be read again');
+});
+
+test('after every marker is checked, Guinea wonders where the safe is, then hints at the floor 30 seconds later', () => {
+  const step = storySteps.find(({ id }) => id === 'office-investigation');
+  const context = setup(step);
+  closeTalk(context);
+  const { spots } = OFFICE_INVESTIGATION;
+  walkTo(context, spots.memo.x, spots.memo.y);
+  interact(context); // 메모 열기
+  interact(context); // 메모 닫기
+  closeTalk(context);
+  walkTo(context, spots.diary.x, spots.diary.y);
+  interact(context);
+  for (let page = 0; page < 5; page++) update(context, { commands: ['right'] });
+  interact(context);
+  closeTalk(context);
+  for (const id of ['calendar', 'car', 'trophy']) {
+    assert.notEqual(context.reports.at(-1).talk?.text, '금고가 과연 어디 있을까?', `no hint while ${id} still has a marker`);
+    walkTo(context, spots[id].x, spots[id].y);
+    interact(context);
+    while (context.reports.at(-1).talk && context.reports.at(-1).talk.text !== '금고가 과연 어디 있을까?') interact(context);
+  }
+  update(context);
+  assert.equal(context.reports.at(-1).talk?.text, '금고가 과연 어디 있을까?');
+  closeTalk(context);
+  for (let t = 0; t < 29; t += .5) { context.game.update(.5, {}); context.game.draw(); }
+  assert.equal(context.reports.at(-1).talk, null, 'the floor hint should wait 30 seconds');
+  for (let t = 0; t < 2; t += .5) { context.game.update(.5, {}); context.game.draw(); }
+  assert.equal(context.reports.at(-1).talk?.text, '뭔가 흔적이 있을 거야. 바닥을 자세히 보자.');
+  closeTalk(context);
+  for (let t = 0; t < 40; t += .5) { context.game.update(.5, {}); context.game.draw(); }
+  assert.equal(context.reports.at(-1).talk, null, 'each hint appears only once');
+});
+
+test('no safe hints appear once the curtain is already open', () => {
+  const step = storySteps.find(({ id }) => id === 'office-investigation');
+  const context = setup(step);
+  closeTalk(context);
+  const { spots } = OFFICE_INVESTIGATION;
+  walkTo(context, spots.curtain.x, spots.curtain.y);
+  interact(context);
+  for (let t = 0; t < 60; t += .5) { context.game.update(.5, {}); context.game.draw(); }
+  assert.ok(!context.reports.some(({ talk }) => talk?.text === '금고가 과연 어디 있을까?' || talk?.text?.startsWith('뭔가 흔적')));
+});
+
+test('the closed curtains hang still in straight folds and fold into the tied shape when opened', () => {
+  const previous = { ...art.office };
+  const curtainL = { width: 240, height: 168 }, curtainR = { width: 240, height: 168 }, curtainOpenL = { width: 240, height: 168 };
+  Object.assign(art.office, { curtainL, curtainR, curtainOpenL });
+  const rowsOf = (context, image) => context.imageCalls.filter(([img, , , , dh]) => img === image && dh === 1.5);
+  const redraw = (context) => { context.imageCalls.length = 0; context.game.draw(); };
+  try {
+    const context = setup();
+    const { spots } = OFFICE_INVESTIGATION;
+    redraw(context);
+    for (const image of [curtainL, curtainR]) {
+      const fabric = rowsOf(context, image).filter(([, , dy]) => dy < 143); // 밑단(아래 9px) 위의 천
+      assert.ok(fabric.length > 50, 'the fabric is drawn row by row');
+      assert.equal(new Set(fabric.map(([, , , , , , sy]) => sy)).size, 1, 'every fabric row uses the same source row, so the folds are straight');
+    }
+    assert.ok(rowsOf(context, curtainL).every(([, dx]) => dx === PROPS_CURTAIN_X), 'the curtain is still while Guinea is far away');
+
+    walkTo(context, spots.curtain.x, spots.curtain.y);
+    for (let i = 0; i < 20; i++) {
+      update(context);
+      redraw(context);
+      assert.ok(rowsOf(context, curtainL).every(([, dx]) => dx === PROPS_CURTAIN_X), 'the curtain does not sway even when Guinea is close(힌트가 너무 쉬워서 뺌)');
+    }
+    assert.ok(rowsOf(context, curtainR).every(([, dx]) => dx === 300), 'the right curtain stays still');
+
+    interact(context);
+    update(context); // 한 프레임 뒤(0.03초)
+    redraw(context);
+    assert.ok(!context.imageCalls.some(([image]) => image === curtainOpenL), 'the tied picture waits until the fold finishes');
+    const widths = rowsOf(context, curtainL).map(([, , , dw]) => dw);
+    assert.ok(Math.min(...widths) < 160, 'the curtain starts folding toward the tie');
+    for (let i = 0; i < 20; i++) update(context);
+    redraw(context);
+    assert.ok(context.imageCalls.some(([image]) => image === curtainOpenL), 'after the fold the tied picture is shown');
+    assert.equal(rowsOf(context, curtainL).length, 0);
+  } finally {
+    for (const key of Object.keys(art.office)) delete art.office[key];
+    Object.assign(art.office, previous);
+  }
+});
+const PROPS_CURTAIN_X = 140;

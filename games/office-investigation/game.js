@@ -14,7 +14,7 @@ export const OFFICE_INVESTIGATION = {
   spots: {
     memo: { x: 544, y: 300, mark: { x: 548, y: 246 } },
     calendar: { x: 516, y: 140, mark: { x: 516, y: 53 } },
-    trophy: { x: 96, y: 140, mark: { x: 96, y: 136 } },
+    trophy: { x: 96, y: 140, mark: { x: 108, y: 73 } }, // 트로피 2개 가운데 위(위쪽 HUD에 조금 가려질 수 있음)
     curtain: { x: 270, y: 154, interactionRange: 60, mark: { x: 270, y: 120 } },
     safe: { x: 244, y: 154, mark: { x: 244, y: 80 } },
     settlement: { x: 206, y: 200, interactionRange: 100, mark: { x: 206, y: 148 } },
@@ -71,6 +71,10 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
   const motion = createGuineaMotion();
   let curtainOpen = false, safeOpen = false, keypadOpen = false, memoOpen = false, memoHintShown = false, diaryOpen = false;
   let keypadIndex = 0, keypadDelay = 0, codeInput = '', diaryPage = 0, diaryRead = false;
+  // 금고 힌트: 느낌표를 다 확인해도 커튼을 못 열었으면 1단계 → 그 뒤로도 30초(대화 없이 움직인 시간) 못 찾으면 2단계
+  const SAFE_HINT_DELAY = 30;
+  let safeHint = 0, safeHintClock = 0;
+  let curtainOpenedAt = 0; // 커튼을 연 시각(접히는 움직임용)
 
   const say = (group, then) => {
     const lines = Array.isArray(group) ? group : group?.lines;
@@ -110,7 +114,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     );
   };
 
-  // 이미 확인해서 느낌표가 사라진 것도 가까이 가서 Space를 누르면 다시 볼 수 있음(서류는 집어 가서 제외)
+  // 이미 확인해서 느낌표가 사라진 것도 가까이 가서 Space를 누르면 다시 볼 수 있음(서류 3묶음은 repeatableTargets에서 다시 읽음)
   const REVISIT = ['memo', 'calendar', 'diary', 'car'];
   const revisitable = () => REVISIT.filter((id) => seen.has(id));
   // 느낌표가 있는 것과 다시 보기 가능한 것 중 가장 가까운 것(바로 앞에 있는 물건이 열림)
@@ -156,6 +160,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       sound.play('interact');
       addSeen(id);
       curtainOpen = true;
+      curtainOpenedAt = clock;
       sound.play('door-open');
     } else if (id === 'safe') {
       sound.play('interact');
@@ -178,6 +183,21 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       sound.play('interact');
       say(spotLines[id], () => addSeen(id));
     }
+  }
+
+  function updateSafeHint(dt) {
+    if (seen.has('curtain') || safeHint >= 2 || talk || keypadOpen || memoOpen || diaryOpen) return;
+    if (safeHint === 0) {
+      if (!seen.has('memo') || markerTargets().length) return; // 아직 느낌표가 남아 있음
+      safeHint = 1;
+      safeHintClock = 0;
+      say(spotLines.safeWhere ?? [{ speaker: '기니', text: '금고가 과연 어디 있을까?' }]);
+      return;
+    }
+    safeHintClock += Number.isFinite(dt) ? Math.max(0, dt) : 0;
+    if (safeHintClock < SAFE_HINT_DELAY) return;
+    safeHint = 2;
+    say(spotLines.safeFloor ?? [{ speaker: '기니', text: '뭔가 흔적이 있을 거야. 바닥을 자세히 보자.' }]);
   }
 
   function moveKeypad(dx, dy) {
@@ -287,15 +307,48 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       rect(226, 148, 36, 3, '#4b302d');
       rect(233, 151, 22, 2, '#4b302d');
     }
-    pic(curtainOpen ? 'curtainOpenL' : 'curtainL', PROPS.curtainL);
-    pic('curtainR', PROPS.curtainR);
+    drawCurtainL();
+    drawCurtain(art.office.curtainR, PROPS.curtainR, 'curtainR');
+  }
+
+  // 닫힌 커튼을 곧은 주름으로 그립니다. 원본 그림은 주름이 살짝 휘어 있어서, 봉·고리와 밑단은 원본 그대로 두고
+  // 그 사이 천은 밑단 바로 위 한 줄을 세로로 늘려 일자 주름으로 만듭니다.
+  // rowShape(f) → [dx, w]: 위(0)~아래(1) 각 줄의 위치·너비(걷힐 때 좁힘).
+  const ROD = 24 / 168, HEM = 14 / 168; // 원본 그림 높이 중 봉·고리, 밑단(물결 가장자리) 비율
+  function drawCurtain(image, [cx, cy, cw, ch], fallback, rowShape = () => [0, cw]) {
+    if (!(image?.width > 0 && image?.height > 0)) return pic(fallback, [cx, cy, cw, ch]); // 그림 없음·테스트
+    const scaleY = image.height / ch;
+    const rodH = Math.round(ch * ROD), hemH = Math.round(ch * HEM), rows = ch - rodH;
+    const bandY = image.height - (hemH + 2) * scaleY; // 밑단 바로 위 한 줄(주름 위치가 밑단과 맞음)
+    p.image(image, cx, cy, cw, rodH, 0, 0, image.width, rodH * scaleY);
+    for (let k = 0; k < rows; k++) {
+      const gy = rodH + k, hemRow = gy - (ch - hemH);
+      const srcY = hemRow >= 0 ? image.height - (hemH - hemRow) * scaleY : bandY;
+      const [dx, w] = rowShape(k / (rows - 1));
+      p.image(image, cx + dx, cy + gy, w, 1.5, 0, srcY, image.width, scaleY); // 1.5 = 줄 사이 틈이 안 보이게 살짝 겹침
+    }
+  }
+
+  // 왼쪽 커튼(금고 앞): 열면 묶인 모양으로 접힌 뒤 묶인 그림으로 바뀜
+  const CURTAIN_OPEN_TIME = .45;
+  function drawCurtainL() {
+    const box = PROPS.curtainL, cw = box[2], image = art.office.curtainL;
+    if (curtainOpen) {
+      const t = Math.min(1, (clock - curtainOpenedAt) / CURTAIN_OPEN_TIME);
+      if (t >= 1 || !(image?.width > 0)) return pic('curtainOpenL', box);
+      const ease = 1 - (1 - t) ** 3;
+      return drawCurtain(image, box, 'curtainL', (f) => {
+        const tied = f < .65 ? cw - (cw - 40) * (f / .65) : 40 + (f - .65) / .35 * 16; // 묶인 그림의 천 너비(위는 넓고 끈 자리에서 가장 좁음)
+        return [0, cw - (cw - tied) * ease];
+      });
+    }
+    drawCurtain(image, box, 'curtainL');
   }
 
   // 바닥에 놓인 것: 서류(바닥에 납작) → 발 위치 순서대로 가구와 기니
   function drawFloor() {
-    if (safeOpen) {
-      DOCS.forEach(([id, dx, color]) => {
-        if (seen.has(id)) return;
+    if (safeOpen) { // 서류는 확인한 뒤에도 그 자리에 남음(느낌표만 사라지고, 다시 Space로 읽을 수 있음)
+      DOCS.forEach(([, dx, color]) => {
         pic('docs', [dx, 160, 32, 21]);
         rect(dx + 4, 163, 10, 3, color);
       });
@@ -415,6 +468,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       codeInput = '';
       diaryPage = 0;
       diaryRead = false;
+      safeHint = safeHintClock = 0;
       say(step.opening, () => say(step.guide));
       publish();
     },
@@ -476,6 +530,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
         direction = guineaFacing(input.x, input.y, direction);
       }
       motion.update(dt, moved);
+      updateSafeHint(dt);
       near = talk || keypadOpen || memoOpen || diaryOpen ? null : nearest();
       publish();
     },
