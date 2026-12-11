@@ -47,16 +47,21 @@ export const pressArt = {
 };
 
 // 사장실 조사(현서 그림, assets/office-investigation/). 960 기준 크기 그대로, 코드에서 2/3로 그림.
-// 책장과 화분은 길찾기 그림을 다시 씁니다. 없으면 games/office-investigation/game.js의 코드 그림을 씁니다.
+// 화분은 길찾기 그림을 다시 씁니다. 없으면 games/office-investigation/game.js의 코드 그림을 씁니다.
 const office = (name) => png(`office-investigation/${name}`);
 export const officeArt = {
-  back: office('bg-boss-office-topview-empty'),
-  desk: office('boss-desk-top'), deskOpen: office('boss-desk-open'), note: office('code-clue-note-top'),
+  back: office('bg-boss-office-topview-empty-new'),
+  desk: office('boss-desk-large-top'), deskOpen: office('boss-desk-large-open'),
+  sofa: office('sofa-luxury-top'), table: office('coffee-table-top'),
+  rug: office('red-gold-rug'),
+  curtainL: office('curtain-closed-left-top'), curtainR: office('curtain-closed-right-top'),
+  curtainOpenL: office('curtain-open-left-top'),
+  note: office('code-clue-note-top'),
   calendar: office('calendar-topview'), trophy: office('debut-trophy-topview'),
   safe: office('wall-safe-closed'), safeOpen: office('wall-safe-open'),
   diary: office('diary-topview'), docs: office('document-stack-top'),
   carPhoto: office('sports-car-photo-top'),
-  shelf: png('maze/bookshelf-topview'), plant: png('maze/plant-topview'),
+  plant: png('maze/plant-topview'),
 };
 
 // 기니 움직임(현서, PR #35): 48×48 칸이 가로로 이어진 연속 그림. 가만히·걷기·살펴보기 × 4방향.

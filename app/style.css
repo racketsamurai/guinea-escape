@@ -33,8 +33,10 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .phone-screen .from{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft)}
 .phone-screen .bubble{background:var(--paperShade);padding:calc(var(--u)*10);font-size:calc(var(--u)*var(--t-body));line-height:1.5}
 .closeup .phone-screen .post{position:static;width:100%;height:auto;image-rendering:pixelated}
+.phone-screen .caption{font-size:calc(var(--u)*var(--t-small));line-height:1.45;margin:calc(var(--u)*6) 0;word-break:keep-all}
 .phone-screen .likes{font-size:calc(var(--u)*var(--t-small));color:var(--danger)}
 .stage[data-phone] .talk-box{width:calc(var(--u)*600)}
+.stage[data-phone] .talk-box .next{top:calc(var(--u)*10);bottom:auto} /* 좁은 대화창에서 두 줄 대사가 쪽 표시와 겹치지 않게 위로 */
 .overlay{position:absolute;inset:0;z-index:2}
 .overlay:empty{pointer-events:none}
 .dim-back{position:absolute;inset:0;background:var(--void);opacity:.55}

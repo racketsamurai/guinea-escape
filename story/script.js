@@ -94,10 +94,12 @@ export const storySteps = [
       me('일단 중요한 자료부터 챙기자.'),
     ],
     spots: {
-      memo: [{ speaker: '메모', text: '금고 비밀번호는 기니의 데뷔일 네 자리다. 달력과 트로피에서 데뷔 날짜를 찾아라.' }],
-      calendar: [{ speaker: '기니', text: '달력에 10월 4일 데뷔 기념 촬영이 있네.' }, me('이날이 기니의 데뷔일인가?')],
-      trophy: [{ speaker: '기니', text: '기니의 데뷔 기념 트로피네.' }, me('여기에도 10월 4일이라고 적혀 있어. 네 자리로 바꾸면 1004겠어.')],
-      bookcase: [{ speaker: '기니', text: '잠깐, 바닥에 끌린 자국이 있네.' }, me('이 책장, 움직이는 건가?')],
+      memo: [{ speaker: '메모', text: '금고 비밀번호는 까먹지 않게 중요한 날짜로 해둬야지. 일기에도 좀 특별하게 적어둘 거야.' }],
+      memoRead: [{ speaker: '기니', text: '일기에 금고 비밀번호 힌트가 있나보다.' }],
+      calendar: [{ speaker: '기니', text: '사장이 4월에 기니를 처음 봤다고 했지.' }],
+      trophy: [{ speaker: '기니', text: '올해의 신인상 트로피네. 기니 데뷔가 언제였더라?' }],
+      safeWhere: [{ speaker: '기니', text: '금고가 과연 어디 있을까?' }], // 느낌표를 다 확인해도 커튼을 못 열었을 때
+      safeFloor: [{ speaker: '기니', text: '뭔가 흔적이 있을 거야. 바닥을 자세히 보자.' }], // 그 뒤로 30초 더 못 찾았을 때
       safe: [{ speaker: '기니', text: '네 자리 비밀번호라… 단서를 떠올려 보자.' }],
       safeWrong: [{ speaker: '기니', text: '아닌가? 단서를 다시 확인해보자.' }],
       safeOpened: [{ speaker: '기니', text: '열렸다. 안에 서류가 있어.' }],
@@ -117,20 +119,17 @@ export const storySteps = [
         { speaker: '기니', text: '사장 일기네. 한번 볼까?' },
         me('뭐? 기니 돈으로 람보르기니를 샀다고?'),
       ],
-      car: [
-        { speaker: '기니', text: '벽에 걸린 사진 속 차가 일기에 적힌 람보르기니인가 봐.' },
-        me('기니는 밥도 제대로 못 먹는데 사장은 새 차라니…'),
-      ],
+      car: [{ speaker: '기니', text: '람보르기니를 정말 갖고 싶었나보네. 사장에게 중요한 의미일 수 있겠어.' }],
     },
   },
   {
     id: 'office-evidence', kind: 'story', chapter: '07', title: '증거를 손에 쥐다',
     lines: [
-      me('기니가 이런 일을 겪고 있었다니…'),
-      me('이대로 넘어갈 수는 없어.'),
-      me('사람들에게 알려야겠어.'),
-      { speaker: 'SNS', text: '화려해 보이는 제 삶의 진짜 모습은 달랐습니다. 수많은 활동 끝에 제가 받은 정산금은 단 20,260원이었습니다.' },
-      { speaker: '속보', text: '인기 스타 기니, 충격 폭로… “정산금 단 20,260원”' },
+      me('기니가 이런 일을 겪고 있었다니…', 'safeOpen'),
+      me('이대로 넘어갈 수는 없어.', 'safeOpenCalm'),
+      me('사람들에게 알려야겠어.', 'safeOpenCalm'),
+      { speaker: 'SNS', text: '화려해 보이는 제 삶의 진짜 모습은 달랐습니다. 수많은 활동 끝에 제가 받은 정산금은 단 20,260원이었습니다.', look: 'disclosurePhone' },
+      { speaker: '속보', text: '인기 스타 기니, 충격 폭로… “정산금 단 20,260원”', look: 'breakingNews' },
     ],
   },
   {
@@ -147,14 +146,19 @@ export const storySteps = [
     },
   },
   {
-    // 기자회견 후 뉴스 → 몇 달 후 → 기니의 다짐 → 기니대학교 정문 공개.
-    // 정문 전용 에셋이 준비되기 전까지 기존 배경을 임시 사용.
+    // 기자회견이 끝난 밤 뉴스·SNS → 몇 달 후 공부·모금 → 개교 연설 → 개교 SNS → 기니대학교 정문.
+    // 그림: 현서 PR #54(assets/requests.md '12/11 후반부 에셋 제작'). 새로 넣은 대사는 윤정이 다듬어도 됩니다.
     id: 'epilogue', kind: 'story', chapter: '09', title: '새로운 시작',
     lines: [
-      { speaker: '속보', text: '인기 스타 기니, 정산 자료 공개… 소속사 해명 요구 이어져', look: 'corridor' },
-      { speaker: '안내', text: '몇 달 후…', look: 'corridor' },
-      { speaker: '기니', text: '나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠어.', look: 'corridor' },
-      { speaker: '기니', text: '이제는 내가 다른 친구들을 도울 차례야.', look: 'corridor' },
+      { speaker: 'SNS', text: '기니의 정산 폭로 글, 하루 만에 공유 10만 회 돌파', aside: '기자회견이 끝난 밤', look: 'newsDisclosure' },
+      { speaker: '뉴스', text: '기니 긴급 기자회견… “제가 받은 정산금은 20,260원입니다”', look: 'newsPress' },
+      { speaker: '속보', text: '인기 스타 기니, 정산 자료 공개… 소속사 해명 요구 이어져', look: 'newsEvidence' },
+      { speaker: '속보', text: '기니 소속사 사장, 정산금 횡령 혐의로 체포', look: 'newsArrest' },
+      { speaker: '안내', text: '몇 달 후…', look: 'studyNight' },
+      { speaker: '기니', text: '나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠어.', look: 'studyNight' },
+      { speaker: '기니', text: '이제는 내가 다른 친구들을 도울 차례야.', look: 'fundraiser' },
+      { speaker: '기니', text: '적어도 자기 일은 자기가 확인할 수 있어야지.', look: 'speech' },
+      { speaker: 'SNS', text: '기니대학교, 오늘 개교합니다.', look: 'snsOpening' },
       { speaker: '안내', text: '기니대학교에 오신 것을 환영합니다!', look: 'university' },
     ],
   },
