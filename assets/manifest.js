@@ -11,6 +11,11 @@ export const assetManifest = {
   room: png('room/bg-room-pixel'),        // 기니 방 픽셀 배경(tools/build-room-bg.mjs로 탑뷰 조각을 합친 그림)
 };
 
+// 엔딩(작은 기니들이 모인 대학교 정문). 없으면 홈 배경으로 대신
+export const endingArt = {
+  university: png('story/bg-guinea-university'),
+};
+
 // 먹이 게임(960 기준 크기 그대로, 코드에서 2/3로 그림)
 const foods = ['hay', 'pepper', 'cucumber', 'vitamin', 'bokchoy', 'chocolate', 'seed'];
 export const foodArt = {

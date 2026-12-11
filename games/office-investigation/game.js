@@ -1,5 +1,5 @@
 import { art } from '../../app/art.js';
-import { drawBang, drawGuinea, createGuineaMotion, guineaFacing } from '../../app/draw.js';
+import { drawBang, drawGuinea, createGuineaMotion, guineaFacing, guineaHit } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { sound } from '../../app/sound.js';
 
@@ -548,6 +548,11 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       if (memoOpen) drawMemo();
       if (diaryOpen) drawDiary();
       drawEmergencyLight();
+    },
+    // 기니를 누르면 움찔(살펴보기 동작). 금고 숫자판·메모·일기가 열려 있으면 그 창이 기니를 가리므로 안 받음. 소리는 app/main.js가 냄
+    pet(px, py) {
+      if (disposed || done || keypadOpen || memoOpen || diaryOpen || !guineaHit(x, y, px, py)) return false;
+      motion.interact(); return true;
     },
     dispose() { disposed = true; talk = null; },
   };

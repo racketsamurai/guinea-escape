@@ -36,6 +36,13 @@ export function createGuineaMotion() {
   };
 }
 
+// 기니를 마우스·터치로 눌렀는지. (gx, gy) = 그림 가운데, (px, py) = 누른 곳(같은 좌표계). 손가락으로도 잘 눌리게 조금 넉넉히.
+export const PET_SLACK = 6;
+export function guineaHit(gx, gy, px, py, size = 32) {
+  const half = size / 2 + PET_SLACK;
+  return Math.abs(px - gx) <= half && Math.abs(py - gy) <= half;
+}
+
 // size: 코드 좌표 기준 크기(32 → 화면 48). (x, y)는 그림 가운데.
 // pose = { mode: 'idle'|'walk'|'interact', t: 초 }. 없으면 가만히 첫 장(= 예전 한 장 그림과 같은 그림).
 export function drawGuinea(p, x, y, direction = 'down', size = 32, pose) {
