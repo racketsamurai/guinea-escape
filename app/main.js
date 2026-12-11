@@ -116,7 +116,7 @@ const unit = (x, y, w, h) => `--x:${x};--y:${y};--w:${w};--h:${h}`;
 function phoneScreen(phone) {
   if (phone.kind === 'bank') return `<p class="app-name">기니 뱅크</p><p class="label">잔액</p><p class="money">${safe(phone.balance)}</p><p class="label">최근 정산</p><p class="money small">+${safe(phone.recent)}</p>`;
   if (phone.kind === 'message') return `<p class="app-name">메시지</p><p class="from">${safe(phone.from)}</p><p class="bubble">${safe(phone.text)}</p>`;
-  return `<p class="app-name">기니 ★ 공식</p><img class="post" alt="" src="${phone.image}"><p class="likes">♥ ${safe(phone.likes ?? '1.2만')}</p>`;
+  return `<p class="app-name">기니 ★ 공식</p><img class="post" alt="" src="${phone.image}">${phone.text ? `<p class="caption">${safe(phone.text)}</p>` : ''}<p class="likes">${phone.status ? safe(phone.status) : `♥ ${safe(phone.likes ?? '1.2만')}`}</p>`;
 }
 // 일러스트 층(#closeup)은 그림을 다 풀어 놓은(decode) 뒤에 한 번에 바꿉니다. 바로 바꾸면 큰 그림이 풀리는 동안
 // 2~3프레임 뒤의 방 화면이 비쳐 화면이 떨려 보였습니다. 켜고 끌 때는 .shown(ui: style.css)으로 0.2초 겹쳐 바뀝니다.

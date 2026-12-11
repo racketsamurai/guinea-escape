@@ -11,6 +11,12 @@ const BG = {
   bedroom: art('bg-human-bedroom-night'),     // 픽셀(1배)
   mirror: art('bg-guinea-mirror'),            // 거울 장면 통합 일러스트(기니·거울·포스터 포함)
   university: art('bg-guinea-university'),   // 픽셀(1배) 서울기니대학교 정문(현서 PR #48)
+  // 07 증거를 손에 쥐다 · 09 에필로그(현서 PR #54)
+  safeOpen: art('bg-boss-safe-open-dialogue-night'),
+  breakingNews: art('bg-guinea-breaking-news'),           // 속보 기사까지 그려진 완성 컷
+  studyNight: art('bg-guinea-study-night'),
+  fundraiser: art('bg-guinea-fundraiser-day'),
+  speech: art('bg-guinea-university-speech'),
 };
 // 상반신 일러스트. 아래쪽은 대화창 뒤로 살짝 가려집니다(자리: app/game-theme.js ART.portrait)
 const FACE = {
@@ -26,8 +32,15 @@ const PROP = {
   humanPhone: [art('human-phone'), 150, 130, 420, 320, 'pixel'],
   humanAsleep: [art('human-asleep'), 150, 130, 420, 320, 'pixel'],
 };
-const SNS = { ad: art('sns-ad'), fan: art('sns-fanmeeting'), variety: art('sns-variety'), award: art('sns-award') };
+const SNS = {
+  ad: art('sns-ad'), fan: art('sns-fanmeeting'), variety: art('sns-variety'), award: art('sns-award'),
+  // 09 에필로그 뉴스·SNS(현서 PR #54)
+  disclosure: art('sns-guinea-disclosure'), press: art('sns-guinea-press-conference'),
+  evidence: art('sns-settlement-evidence'), arrest: art('sns-agency-director-arrest'), opening: art('sns-university-opening'),
+};
 export const PHONE_FRAME = art('phone-frame'); // 288×384, 화면 자리 (648, 120)
+// 07 SNS 폭로 글(휴대폰 화면 내용)
+const DISCLOSURE_POST = { kind: 'sns', image: SNS.evidence, text: '수많은 활동 끝에 제가 받은 정산금은 단 20,260원이었습니다.', status: '업로드 중…' };
 
 const look = (bg, portrait, props = [], phone = null) => ({ bg, portrait, props, phone, pixel: bg === BG.bedroom || bg === BG.university });
 
@@ -49,6 +62,21 @@ export const LOOKS = {
   corridor: look(BG.officeEntry, FACE.neutral),
   corridorSneak: look(BG.officeEntry, FACE.suspicious),
   bossDoor: look(BG.bossDoor, FACE.neutral),
+  // 07 증거를 손에 쥐다: 열린 금고 앞 결심 → SNS 폭로 → 속보
+  safeOpen: look(BG.safeOpen, FACE.shocked),
+  safeOpenCalm: look(BG.safeOpen, FACE.neutral),
+  // SNS 폭로 글: 다른 SNS 장면처럼 왼쪽 기니 + 오른쪽 휴대폰(완성 컷 bg-guinea-sns-disclosure-phone은 팔이 길어 안 씀)
+  disclosurePhone: look(BG.safeOpen, FACE.neutral, [], DISCLOSURE_POST),
+  breakingNews: look(BG.breakingNews, null),
+  // 09 에필로그: 기자회견이 끝난 밤 뉴스·SNS(기니의 밤 방 + 휴대폰) → 몇 달 후 → 개교
+  newsDisclosure: look(BG.roomNight, null, [], { kind: 'sns', image: SNS.disclosure, likes: '25.6만' }),
+  newsPress: look(BG.roomNight, null, [], { kind: 'sns', image: SNS.press, likes: '31.2만' }),
+  newsEvidence: look(BG.roomNight, null, [], { kind: 'sns', image: SNS.evidence, likes: '18.4만' }),
+  newsArrest: look(BG.roomNight, null, [], { kind: 'sns', image: SNS.arrest, likes: '40.1만' }),
+  studyNight: look(BG.studyNight, null),
+  fundraiser: look(BG.fundraiser, null),
+  speech: look(BG.speech, null),
+  snsOpening: look(BG.university, null, [], { kind: 'sns', image: SNS.opening, likes: '52.3만' }),
   // 09 에필로그: 서울기니대학교 정문(픽셀)
   university: look(BG.university, null),
   // 00 프롤로그(픽셀)
