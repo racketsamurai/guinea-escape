@@ -27,5 +27,14 @@ export function endingCrowd(t, { reduced = false } = {}) {
   });
 }
 
+// 팝업 글의 줄 나눔. 이름이 짧으면(3글자까지) 두 줄, 길면 이름을 한 줄에 따로 둬서 세 줄.
+// 이름 칸은 최대 10글자(app/names.js)라 세 줄이면 원래 글자 크기로 들어갑니다.
+export const ENDING_SHORT_NAME = 3;
+export function endingLines(name) {
+  return [...name].length <= ENDING_SHORT_NAME
+    ? [`기니들이 모두 “${name}”에게`, '고마워하고 있습니다']
+    : ['기니들이 모두', `“${name}”에게`, '고마워하고 있습니다'];
+}
+
 // 팝업을 띄울 때인지(엔딩에 들어온 지 popupAt초가 지났는지)
 export const endingPopupDue = (seconds) => seconds >= ENDING.popupAt;

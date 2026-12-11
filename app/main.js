@@ -18,8 +18,8 @@ import { screenSounds, withSound } from './sound-hooks.js';
 import { bgmFor, THEME_KEY } from '../assets/sound/bgm.js';
 import { drawHud } from './gauge.js';
 import { BANG, BANG_COLORS, drawGuinea } from './draw.js';
-import { endingCrowd, endingPopupDue } from './ending-crowd.js';
-import { randomName } from './names.js';
+import { endingCrowd, endingPopupDue, endingLines } from './ending-crowd.js';
+import { randomName, NAME_MAX, clampName } from './names.js';
 import { createHomePet } from './home-pet.js';
 import { drawHomePet, homePetButton, syncHomePetButton } from './home-pet-view.js';
 
@@ -250,7 +250,7 @@ function render(next) {
   if (state.screen === 'home') {
     $('stage').dataset.homeMode=homeMode;
     $('overlay').innerHTML = homePetButton()+(homeMode === 'name'
-      ? `<section class="home-title panel name-panel"><span class="note">PLAYER</span><h1 class="name-title">어떻게 불러드릴까요?</h1><form id="name-form"><div class="name-row"><input id="player-name" name="playerName" maxlength="8" autocomplete="off" placeholder="이름을 입력하세요" aria-label="플레이어 이름" value="${nameSuggestion}"><button type="button" id="name-dice" class="name-dice" aria-label="랜덤 이름 바꾸기" title="랜덤 이름">랜덤</button></div><button type="submit" class="btn" data-primary>확인<span aria-hidden="true">▶</span></button></form></section>`
+      ? `<section class="home-title panel name-panel"><span class="note">PLAYER</span><h1 class="name-title">어떻게 불러드릴까요?</h1><form id="name-form"><div class="name-row"><input id="player-name" name="playerName" maxlength="${NAME_MAX}" autocomplete="off" placeholder="이름을 입력하세요" aria-label="플레이어 이름" value="${nameSuggestion}"><button type="button" id="name-dice" class="name-dice" aria-label="랜덤 이름 바꾸기" title="랜덤 이름">랜덤</button></div><button type="submit" class="btn" data-primary>확인<span aria-hidden="true">▶</span></button></form></section>`
       : `<section class="home-title panel home-menu"><div class="home-copy"><h1>기니의<br>탈출 작전</h1></div>${button('start','시작하기')}</section>`);
     syncHomePetButton($('home-pet'),homePet.snapshot());
   } else if (state.screen === 'story') {
@@ -266,15 +266,22 @@ function render(next) {
     $('overlay').innerHTML = resultCard(step, state.result);
   } else if (state.screen === 'ending') {
     $('overlay').innerHTML = endingPopupShown ? endingPopup() : ''; // 처음 3초는 기니들만(캔버스), 그 뒤 팝업
+    if (endingPopupShown) fitEndingTitle();
   }
 }
 // 엔딩 팝업: 기니들이 플레이어 이름에게 고마워함 → 처음(홈)으로
-const endingPopup = () => `<section class="popup panel ending-popup" role="dialog" aria-labelledby="ending-title"><h1 id="ending-title">기니들이 모두 “${safe(playerName)}”에게<br>고마워하고 있습니다</h1><div class="actions">${button('home','처음부터 다시 해보기',false,{mark:false})}</div></section>`;
+const endingPopup = () => `<section class="popup panel ending-popup" role="dialog" aria-labelledby="ending-title"><h1 id="ending-title">${endingLines(playerName).map((line) => `<span class="line">${safe(line)}</span>`).join('')}</h1><div class="actions">${button('home','처음부터 다시 해보기',false,{mark:false})}</div></section>`;
 function showEndingPopup() {
   if (endingPopupShown || state?.screen !== 'ending' || exhibitionNoticeAt !== null) return;
   endingPopupShown = true;
   sound.play('ui-popup');
   $('overlay').innerHTML = endingPopup();
+  fitEndingTitle();
+}
+// 혹시 글꼴 차이로 한 줄이 팝업보다 넓으면 글자를 한 단계 줄입니다(10글자 이름은 원래 크기로 들어감).
+function fitEndingTitle() {
+  const title = $('ending-title');
+  if (title && title.scrollWidth > title.clientWidth + 1) title.classList.add('tight');
 }
 // 엔딩 장면: 서울기니대학교 정문 + 작은 기니들이 총총총(960×540 그대로)
 function drawEnding(p) {
@@ -475,7 +482,7 @@ $('overlay').addEventListener('submit', (event) => {
   if (event.target.id !== 'name-form') return;
   event.preventDefault();
   sound.play('ui-button');
-  const value = $('player-name')?.value?.trim();
+  const value = clampName($('player-name')?.value).trim();
   playerName = value || '기니';
   homeMode = 'title';
   flow.start();

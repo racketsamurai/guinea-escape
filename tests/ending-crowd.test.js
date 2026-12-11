@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ENDING, endingCrowd, endingPopupDue } from '../app/ending-crowd.js';
+import { ENDING, endingCrowd, endingPopupDue, endingLines } from '../app/ending-crowd.js';
 
 test('the ending shows only the guineas for 3 seconds, then the thank-you popup', () => {
   assert.equal(ENDING.popupAt, 3);
@@ -25,4 +25,10 @@ test('small guineas gather on the plaza and hop a little, not all at once', () =
 
 test('with reduced motion the guineas stand still', () => {
   for (const g of endingCrowd(1.3, { reduced: true })) assert.equal(g.lift, 0);
+});
+
+test('the thank-you text splits by name length: short names on one line, longer names on their own line', () => {
+  assert.deepEqual(endingLines('기니'), ['기니들이 모두 “기니”에게', '고마워하고 있습니다']);
+  assert.deepEqual(endingLines('햄찌네집'), ['기니들이 모두', '“햄찌네집”에게', '고마워하고 있습니다']);
+  assert.deepEqual(endingLines('가나다라마바사아자차'), ['기니들이 모두', '“가나다라마바사아자차”에게', '고마워하고 있습니다']);
 });

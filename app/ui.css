@@ -56,6 +56,9 @@
 .popup .icon{display:block;width:calc(var(--u)*48);height:calc(var(--u)*48);margin:0 auto calc(var(--u)*12);background:var(--gold);box-shadow:0 calc(var(--u)*3) 0 var(--outline)}
 .popup .icon.fail{background:var(--warn)}
 .popup .actions{display:flex;gap:calc(var(--u)*12);justify-content:center}
+/* 엔딩 팝업 제목: 줄마다 끊기지 않게(줄 나눔은 app/ending-crowd.js endingLines). 넘치면 한 단계 작게 */
+.ending-popup h1 .line{display:block;white-space:nowrap}
+.ending-popup h1.tight{font-size:calc(var(--u)*var(--t-talk))}
 
 /* 홈 제목 판 */
 .home-title{position:absolute;left:calc(var(--u)*var(--title-x));top:calc(var(--u)*var(--title-y));width:calc(var(--u)*var(--title-w));height:calc(var(--u)*var(--title-h));
