@@ -1,4 +1,4 @@
-import { drawGuinea, createGuineaMotion, guineaFacing } from '../../app/draw.js';
+import { drawGuinea, createGuineaMotion, guineaFacing, guineaHit } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { HUD, hudRowY } from '../../app/gauge.js';
 import { SATIETY } from '../../app/satiety.js';
@@ -211,6 +211,11 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
       else if (!talk && !opening) near ? drawPrompt(cam) : drawMark(cam);
       const fadeIn = Math.max(0, 1 - clock / .35), fadeOut = opening ? Math.max(0, Math.min(1, (opening.t - 1.1) / .5)) : 0, f = Math.max(fadeIn, fadeOut);
       if (f > 0) { const ctx = p.drawingContext; ctx.save(); ctx.globalAlpha = f; ctx.fillStyle = COLORS.void; ctx.fillRect(0, 0, 640, 360); ctx.restore(); }
+    },
+    // 기니를 누르면 움찔(살펴보기 동작). 문으로 들어가는 중에는 안 받음. 소리는 app/main.js가 냄
+    pet(px, py) {
+      if (disposed || opening || !guineaHit(x - camera(), y, px, py)) return false;
+      motion.interact(); return true;
     },
     dispose() { disposed = true; talk = null; if (room !== art.hall.back) room?.remove?.(); room = null; },
   };

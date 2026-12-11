@@ -54,7 +54,7 @@ export const storySteps = [
     // 먹이 게임 직후의 탑뷰 복도(games/hall). 들어오면 먹이 게임 게이지가 포만도로 옮겨 가는 연출 → 끝의 문을 Space로 엽니다.
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
     satietyRush: true, // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출
-    opening: [me('후, 이제 좀 살겠다.'), { speaker: '안내', text: '방향키나 W·A·S·D로 움직이고, 복도 끝 문 앞에서 Space를 눌러 여세요.' }],
+    opening: [me('후, 이제 좀 살겠다.'), { speaker: '안내', text: '기니를 쓰다듬어 보세요.' }],
     door: [me('일단 여기가 어딘지부터 알아보자.')],
   },
   {

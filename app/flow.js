@@ -77,6 +77,8 @@ export function createFlow({ steps, createGame, clearInput = () => {}, onChange 
       Object.assign(state, satietyBefore(steps, index)); // 중간 장면부터 볼 때도 그 앞까지의 포만도로 맞춤
       enter(index);
     },
+    // 돌아다니는 장면(explore)에서 기니를 눌렀을 때: 게임이 pet(x, y)를 갖고 있고 기니를 맞혔으면 true(코드 좌표 640×360)
+    pet(x, y) { return state.screen === 'game' && steps[state.index]?.kind === 'explore' && !!active?.pet?.(x, y); },
     update(dt, input) { if (state.screen === 'game') active?.update(dt, input); },
     draw() { if (state.screen === 'game') active?.draw(); },
     dispose,

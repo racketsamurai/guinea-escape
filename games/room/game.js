@@ -1,4 +1,4 @@
-import { drawGuinea, drawBang, createGuineaMotion, guineaFacing } from '../../app/draw.js';
+import { drawGuinea, drawBang, createGuineaMotion, guineaFacing, guineaHit } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { lookAt } from '../../story/looks.js';
 import { sound } from '../../app/sound.js';
@@ -186,6 +186,11 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
       drawReflection();
       drawGuinea(p, x, y, direction, 32, motion.pose);
       if (!talk && !done) drawMarker(currentTarget());
+    },
+    // 기니를 누르면 움찔(살펴보기 동작). 소리는 app/main.js가 냄
+    pet(px, py) {
+      if (disposed || done || !guineaHit(x, y, px, py)) return false;
+      motion.interact(); return true;
     },
     dispose() { disposed = true; talk = null; },
   };

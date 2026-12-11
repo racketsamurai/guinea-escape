@@ -17,7 +17,7 @@ import { sound } from './sound.js';
 import { screenSounds, withSound } from './sound-hooks.js';
 import { bgmFor, THEME_KEY } from '../assets/sound/bgm.js';
 import { drawHud } from './gauge.js';
-import { BANG, BANG_COLORS, drawGuinea } from './draw.js';
+import { BANG, BANG_COLORS, drawGuinea, guineaHit } from './draw.js';
 import { endingCrowd, endingPopupDue, endingLines } from './ending-crowd.js';
 import { randomName, NAME_MAX, clampName } from './names.js';
 import { createHomePet } from './home-pet.js';
@@ -40,6 +40,8 @@ let exhibitionNoticeAt = null;
 let endingStartedAt = null;
 // 엔딩: 들어온 시각(ms)과 '고마워요' 팝업을 띄웠는지. 기니들이 3초 뛴 뒤 팝업(app/ending-crowd.js)
 let endingAt = null, endingPopupShown = false;
+const endingPets = new Map(); // 엔딩 기니 번호 → 누른 시각(ms). 누른 기니만 잠깐 움찔
+const ENDING_PET_MS = 700;
 let endingPictures = {};
 function markExhibitionActivity() {
   if (exhibitionNoticeAt === null && state?.screen !== 'ending') lastActivityAt = Date.now();
@@ -227,7 +229,7 @@ function render(next) {
   else if (next.screen !== 'result') lastFrame = null;
   if(state?.screen==='home'&&next.screen!=='home'){homePet.release();homeControls.clear();}
   if (next.screen !== 'ending') endingAt = null;
-  else if (state?.screen !== 'ending' || endingAt === null) { endingAt = Date.now(); endingPopupShown = false; }
+  else if (state?.screen !== 'ending' || endingAt === null) { endingAt = Date.now(); endingPopupShown = false; endingPets.clear(); }
   state = next;
   if (!leaving) sceneMusic(); // 화면이 어두워지는 중엔 leaveWithFade가 이미 다음 곡을 정함
   if (exhibitionNoticeAt !== null) return;
@@ -288,10 +290,12 @@ function drawEnding(p) {
   const seconds = endingAt === null ? 0 : (Date.now() - endingAt) / 1000;
   backdrop(p, endingPictures.university ?? pictures.home);
   p.noStroke();
-  for (const g of endingCrowd(seconds, { reduced: homeReduced })) {
+  endingCrowd(seconds, { reduced: homeReduced }).forEach((g, i) => {
+    const petted = Date.now() - (endingPets.get(i) ?? -Infinity);
+    if (petted < ENDING_PET_MS) Object.assign(g, { lift: 0, pose: { mode: 'interact', t: petted / 1000 } }); // 누른 기니: 멈춰서 움찔
     p.fill(9, 14, 24, 70); p.ellipse(g.x, g.y, g.size * .7 - g.lift * 1.2, g.size * .16); // 바닥 그림자(뛰면 작아짐)
     drawGuinea(p, g.x, g.y - g.size / 2 - g.lift, g.direction, g.size, g.pose);
-  }
+  });
   if (endingPopupDue(seconds)) showEndingPopup();
 }
 
@@ -497,6 +501,24 @@ sound.onChange((muted) => {
   toggle.textContent = muted ? '소리 끔' : '소리 켬';
   toggle.dataset.muted = String(muted);
   toggle.setAttribute?.('aria-pressed', String(muted));
+});
+// 기니 쓰다듬기: 돌아다니는 장면(방·복도·사장실 조사)과 엔딩에서 기니를 누르면 움찔 + 기니 소리.
+// 시간 싸움인 미니게임(먹이·길찾기·기자회견)에서는 받지 않습니다. 홈 기니는 home-pet이 따로 처리합니다.
+$('stage').addEventListener('pointerdown', (event) => {
+  if (!flow || exhibitionNoticeAt !== null || leaving) return;
+  if (event.target.closest?.('button,select,input,label,a,form,#talk,.popup')) return; // 버튼·대화창·팝업을 누른 건 제외
+  const box = $('stage').getBoundingClientRect(); if (!box.width) return;
+  const sx = (event.clientX - box.left) / box.width * SCREEN.width, sy = (event.clientY - box.top) / box.height * SCREEN.height; // 960×540
+  let hit = false;
+  if (state?.screen === 'game') hit = flow.pet(sx / CODE_SCALE, sy / CODE_SCALE);
+  else if (state?.screen === 'ending' && endingAt !== null) {
+    const crowd = endingCrowd((Date.now() - endingAt) / 1000, { reduced: homeReduced });
+    for (let i = crowd.length - 1; i >= 0; i--) { // 앞줄(나중에 그린 기니)부터
+      const g = crowd[i];
+      if (guineaHit(g.x, g.y - g.size / 2 - g.lift, sx, sy, g.size)) { endingPets.set(i, Date.now()); hit = true; break; }
+    }
+  }
+  if (hit) sound.play('guinea-wheek');
 });
 $('talk').addEventListener('click', (event) => { event.currentTarget.blur(); controls.press('act'); }); // 대화창을 눌러도 다음 줄
 
