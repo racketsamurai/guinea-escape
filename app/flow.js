@@ -70,7 +70,7 @@ export function createFlow({ steps, createGame, clearInput = () => {}, onChange 
     },
     play,
     retry() { if (state.screen === 'result') { state.screen = 'brief'; play(); } },
-    jump(id) { // 'ending' = 베타 끝 화면(테스트용 장면 이동)
+    jump(id) { // 'ending' = 엔딩 화면(테스트용 장면 이동)
       const index = id === 'ending' ? steps.length : steps.findIndex((step) => step.id === id);
       if (index < 0) return;
       state.results = {};
