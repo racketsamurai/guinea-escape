@@ -10,8 +10,8 @@ export const LAYOUT = {
   floor:{ y:114, belt:160 },          // 돌담 아래부터 고동색 나무 바닥, belt = 벨트 아래 끝
   food:{ size:24, arriveFrom:203, restY:224 },
   guinea:{ x:288, y:236, size:64 },
-  itemBar:{ x:260, y:304, w:120, h:3 },
-  keys:{ y:312, size:32, gap:8 },
+  itemBar:{ x:250, y:303, w:140, h:4 },   // 이 음식 남은 시간(음식이 나와 있는 동안만)
+  keys:{ y:311, size:40, gap:8 },         // 따라 누를 방향키(12/12: 32 → 40 크게)
   feedback:{ x:360, y:268 },
   face:{ x:16, y:244, size:100, border:2, inner:96 },
   gauge:{ x:124, y:244, w:16, h:100 },

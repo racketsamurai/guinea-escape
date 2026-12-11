@@ -65,7 +65,7 @@ test('going home or restarting resets satiety; jumping to the hall replays 20 ->
   flow.home();
   assert.equal(flow.getState().satiety, SATIETY.start);
   flow.jump('maze');
-  assert.equal(flow.getState().satiety, 100);
+  assert.equal(flow.getState().satiety, 80, 'the maze starts a little hungrier (satietyOnEnter)');
   flow.start();
   assert.equal(flow.getState().satiety, SATIETY.start);
   assert.deepEqual(satietyBefore(storySteps, 0), { satiety: 20, satietyFrom: 20 });

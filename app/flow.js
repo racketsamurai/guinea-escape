@@ -1,4 +1,4 @@
-import { SATIETY, clampSatiety, satietyBefore } from './satiety.js';
+import { SATIETY, clampSatiety, satietyBefore, satietyOnEnter } from './satiety.js';
 
 /** Shared lifecycle. Games report a result; only this controller changes scenes.
  *  kind: story(대사) | game(안내 → 게임 → 결과) | explore(조감도 이동 장면: 안내·결과 없이 바로 시작하고 끝나면 다음 장면)
@@ -26,6 +26,7 @@ export function createFlow({ steps, createGame, clearInput = () => {}, onChange 
     state.index = index;
     state.lineIndex = 0;
     state.result = null;
+    Object.assign(state, satietyOnEnter(steps[index], state)); // 단계마다 조금씩 배가 고파짐(story/script.js satietyOnEnter)
     const kind = steps[index]?.kind;
     state.screen = index >= steps.length ? 'ending' : kind === 'game' || kind === 'explore' ? 'brief' : 'story';
     if (kind === 'explore') { play(); return; } // 조감도 이동 장면은 안내 없이 바로 시작
@@ -69,6 +70,8 @@ export function createFlow({ steps, createGame, clearInput = () => {}, onChange 
       } else if (state.screen === 'result' && state.result.success) enter(state.index + 1);
     },
     play,
+    // 대사 화면에서 앞 대사로(← 키)
+    prev() { if (state.screen === 'story' && state.lineIndex > 0) { state.lineIndex--; clearInput(); notify(); } },
     retry() { if (state.screen === 'result') { state.screen = 'brief'; play(); } },
     jump(id) { // 'ending' = 엔딩 화면(테스트용 장면 이동)
       const index = id === 'ending' ? steps.length : steps.findIndex((step) => step.id === id);
@@ -79,6 +82,8 @@ export function createFlow({ steps, createGame, clearInput = () => {}, onChange 
     },
     // 돌아다니는 장면(explore)에서 기니를 눌렀을 때: 게임이 pet(x, y)를 갖고 있고 기니를 맞혔으면 true(코드 좌표 640×360)
     pet(x, y) { return state.screen === 'game' && steps[state.index]?.kind === 'explore' && !!active?.pet?.(x, y); },
+    // 마우스가 기니 위에 있는지만 확인(움찔 없음): 커서 모양·문지르기 하트용
+    guineaAt(x, y) { return state.screen === 'game' && steps[state.index]?.kind === 'explore' && !!active?.guineaAt?.(x, y); },
     update(dt, input) { if (state.screen === 'game') active?.update(dt, input); },
     draw() { if (state.screen === 'game') active?.draw(); },
     dispose,

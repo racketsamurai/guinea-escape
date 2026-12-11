@@ -1,6 +1,6 @@
 import { art } from '../../app/art.js';
 import { LAYOUT as L } from './layout.js';
-import { drawFood, drawCurtain } from './art.js';
+import { drawMenuFood, drawCurtain } from './art.js';
 import { servingPose } from './presentation.js';
 
 const box=(p,x,y,w,h,color)=>{p.noStroke();p.fill(color);p.rect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
@@ -94,18 +94,18 @@ export function drawServingMachine(p,view,{clock=0,reduced=false}={}) {
   trapdoor(p,pose.hatchOpen);
   // Queue is owned by round.js; rendering never draws a separate decorative food sequence.
   clip(p,0,L.belt.y,640,L.belt.h-3,()=>{
-    (view.upcoming??[]).forEach((food,i)=>drawFood(p,food.id,320-(i+2)*spacing+pose.queueAdvance*spacing,L.belt.foodY,L.food.size));
+    (view.upcoming??[]).forEach((food,i)=>drawMenuFood(p,food,320-(i+2)*spacing+pose.queueAdvance*spacing,L.belt.foodY,L.food.size));
     if(pose.beltVisible) {
       const drop=pose.dropProgress;
       const x=320-spacing+pose.queueAdvance*spacing;
       const size=L.food.size*(1-drop*.7);
-      drawFood(p,view.food.id,x,L.belt.foodY+drop*8,size);
+      drawMenuFood(p,view.food,x,L.belt.foodY+drop*8,size);
     }
   });
   const g=L.gate;
   if(art.food['gate-frame'])p.image(art.food['gate-frame'],g.x,g.y,g.w,g.h);
   else fallbackGate(p);
   frontBelt(p,reduced?0:clock*20);
-  if(pose.outletVisible)drawFood(p,view.food.id,320,L.food.arriveFrom+pose.outletProgress*(L.food.restY-L.food.arriveFrom),L.food.size);
+  if(pose.outletVisible)drawMenuFood(p,view.food,320,L.food.arriveFrom+pose.outletProgress*(L.food.restY-L.food.arriveFrom),L.food.size);
   drawCurtain(p,{clock:reduced?0:clock,open:pose.outletVisible&&view.phase==='arrival'?Math.sin(pose.outletProgress*Math.PI):0,reduced});
 }

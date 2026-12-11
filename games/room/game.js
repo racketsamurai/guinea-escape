@@ -1,4 +1,5 @@
 import { drawGuinea, drawBang, createGuineaMotion, guineaFacing, guineaHit } from '../../app/draw.js';
+import { talkKey } from '../../app/talk-keys.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { lookAt } from '../../story/looks.js';
 import { sound } from '../../app/sound.js';
@@ -16,6 +17,8 @@ export const ROOM = {
   solids: [
     { x: 146, y: 146, w: 70, h: 122 }, // 침대
     { x: 226, y: 150, w: 36, h: 36 },  // 협탁
+    { x: 107, y: 252, w: 20, h: 26 },  // 휴대폰(바닥) — 위로 지나가지 않게
+    { x: 398, y: 280, w: 36, h: 16 },  // 밥그릇(매트는 밟아도 됨)
   ],
   // mark = 느낌표 아래끝(물건 바로 위)
   spots: {
@@ -28,6 +31,13 @@ export const ROOM = {
   mirror: { left: 341.33, right: 370, bottom: 159.33, arch: { x: 355.67, y: 101.67, r: 14.33 }, base: 172, range: { dx: 30, dy: 62 } },
 };
 
+// 기니 발밑 상자가 방 밖이거나 가구(침대·협탁·휴대폰·밥그릇)와 겹치면 못 감
+export function roomBlocked(nx, ny) {
+  const box = { x: nx - 13, y: ny - 2, w: 26, h: 12 }, w = ROOM.walk;
+  if (box.x < w.x || box.y < w.y || box.x + box.w > w.x + w.w || box.y + box.h > w.y + w.h) return true;
+  return ROOM.solids.some((s) => box.x < s.x + s.w && box.x + box.w > s.x && box.y < s.y + s.h && box.y + box.h > s.y);
+}
+
 // 픽셀 느낌표(1칸 = 코드 2px = 화면 3px). K 외곽선, Y 노랑, W 밝은 곳, O 그늘
 const MIRRORED = { up: 'down', down: 'up', left: 'left', right: 'right' };
 
@@ -36,24 +46,20 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
   const spotLines = data.spots ?? {};
   const sequence = data.sequence ?? data.required ?? ['mirror', 'phone', 'bowl'];
   const objectives = data.objectives ?? {};
-  let x, y, direction, seen, talk, near, done, disposed, clock = 0;
+  let x, y, direction, seen, talk, near, done, disposed, card, clock = 0; // card = 처음 움직이기 전 안내 카드(Space·클릭으로 닫음)
   const motion = createGuineaMotion();
 
   const say = (group, then) => {
     const lines = Array.isArray(group) ? group : group?.lines;
     talk = lines?.length
-      ? { lines, i: 0, then, mode: group?.closeup ? 'closeup' : 'talk', look: group?.look }
+      ? { lines, i: 0, then, mode: group?.closeup ? 'closeup' : 'talk', look: group?.look, at: clock }
       : null;
     if (!talk) then?.();
   };
 
   const currentTarget = () => sequence.find((id) => !seen.has(id)) ?? 'door';
 
-  const blocked = (nx, ny) => {
-    const box = { x: nx - 13, y: ny - 2, w: 26, h: 12 }, w = R.walk;
-    if (box.x < w.x || box.y < w.y || box.x + box.w > w.x + w.w || box.y + box.h > w.y + w.h) return true;
-    return R.solids.some((s) => box.x < s.x + s.w && box.x + box.w > s.x && box.y < s.y + s.h && box.y + box.h > s.y);
-  };
+  const blocked = roomBlocked;
 
   const nearest = () => {
     const id = currentTarget();
@@ -86,6 +92,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
       door: '문으로 나가자',
     };
     report({
+      card: card ? data.guideCard : null,
       label: '할 일',
       value: objectives[target] ?? fallback[target] ?? '방을 둘러보자',
       seconds: 0,
@@ -150,14 +157,18 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
     start() {
       ({ x, y } = R.start);
       direction = 'up'; seen = new Set(); near = null; done = false; disposed = false; motion.reset();
-      say(data.opening, () => say(data.guide));
+      card = false;
+      say(data.opening, () => { if (data.guideCard) card = true; else say(data.guide); });
       publish();
     },
     update(dt, input) {
       if (disposed || done) return;
       clock += dt;
       for (const command of input.commands ?? []) {
-        if (command !== 'act') continue;
+        if (card) { if (command === 'act') { card = false; sound.play('ui-button'); } continue; }
+        const key = talkKey(command, talk, clock);
+        if (talk && key === 'prev') { talk.i = Math.max(0, talk.i - 1); continue; }
+        if (talk ? key !== 'next' : command !== 'act') continue;
         if (talk) {
           talk.i++;
           if (talk.i >= talk.lines.length) {
@@ -167,7 +178,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
         } else if (near) interact(near);
       }
       let moved = false;
-      if (!talk) {
+      if (!talk && !card) {
         const length = Math.hypot(input.x, input.y) || 1;
         const nx = x + input.x / length * 120 * dt, ny = y + input.y / length * 120 * dt;
         const [ox, oy] = [x, y];
@@ -177,7 +188,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
         direction = guineaFacing(input.x, input.y, direction);
       }
       motion.update(dt, moved);
-      near = talk ? null : nearest();
+      near = talk || card ? null : nearest();
       publish();
     },
     draw() {
@@ -185,11 +196,12 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
       else drawFallbackBackground();
       drawReflection();
       drawGuinea(p, x, y, direction, 32, motion.pose);
-      if (!talk && !done) drawMarker(currentTarget());
+      if (!talk && !card && !done) drawMarker(currentTarget());
     },
     // 기니를 누르면 움찔(살펴보기 동작). 소리는 app/main.js가 냄
+    guineaAt(px, py) { return !disposed && !done && guineaHit(x, y, px, py); }, // 마우스가 기니 위인지(커서·하트)
     pet(px, py) {
-      if (disposed || done || !guineaHit(x, y, px, py)) return false;
+      if (!this.guineaAt(px, py)) return false;
       motion.interact(); return true;
     },
     dispose() { disposed = true; talk = null; },

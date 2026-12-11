@@ -173,6 +173,18 @@ export function drawFood(p,id,x,y,size=20) {
   p.pop();
 }
 
+// 금지 음식 표시: 음식 둘레에 빨간 테두리(검은 외곽선 + 빨강 2px)
+export function drawForbiddenFrame(p, x, y, size) {
+  const s = Math.round(size + 6), a = Math.round(x - s / 2), b = Math.round(y - s / 2);
+  p.push(); p.noFill(); p.strokeWeight(1); p.stroke('#2a1013'); p.rect(a - .5, b - .5, s + 1, s + 1);
+  p.strokeWeight(2); p.stroke('#e0453a'); p.rect(a + 1, b + 1, s - 2, s - 2); p.pop();
+}
+// 음식 + (금지 음식이면) 빨간 테두리
+export function drawMenuFood(p, food, x, y, size) {
+  drawFood(p, food.id, x, y, size);
+  if (food.forbidden) drawForbiddenFrame(p, x, y, size);
+}
+
 const TURN = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 };
 export function drawKey(p,key,x,y,size,{done=false,active=false,wrong=false,forbidden=false}={}) {
   // 그림은 ↑ 하나만 있고 방향은 돌려서 씁니다. 작은 키(커맨드 표)는 기본·금지 두 가지.

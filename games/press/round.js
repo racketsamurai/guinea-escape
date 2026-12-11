@@ -1,9 +1,10 @@
 // 기자회견 게임 규칙(그림 없음). 그리기는 game.js·art.js가 합니다. 문구·점수는 여기서 바꿉니다.
-// 3라운드 × 기자 3명. 한 라운드에 유리(파랑)·중립(노랑)·불리(빨강) 질문이 하나씩 나오고, 누가 어떤 순서로 묻는지는 랜덤.
+// 2라운드 × 기자 3명(12/12: 3 → 2). 한 라운드에 유리(파랑)·중립(노랑)·불리(빨강) 질문이 하나씩 나오고, 누가 어떤 순서로 묻는지는 랜덤.
 // 중립 질문은 고른 답에 따라 꼬리 질문 2개가 더 이어집니다(5개 × 답 3개 × 꼬리 2개 = 꼬리 질문 30개).
-// 실패해도 처음으로 돌아가지 않고 여론(0~100)만 오르내립니다.
+// 질문 하나를 실패해도 계속 가고 여론(0~100)만 오르내립니다. 다 끝났을 때 여론이 PASS_OPINION(70) 아래면 기자회견 실패(다시 하기).
 
-export const ROUNDS = 3;
+export const ROUNDS = 2;
+export const PASS_OPINION = 70;
 export const KINDS = ['favor', 'neutral', 'attack']; // 유리 · 중립 · 불리
 export const KIND_INFO = {
   favor: { name: '유리', color: '#3f6fb0', light: '#d9e6f7' },   // 파랑: 답을 타이핑
@@ -11,14 +12,14 @@ export const KIND_INFO = {
   attack: { name: '불리', color: '#c23b3b', light: '#f8d6d2' },  // 빨강: 날아오는 글자 피하기
 };
 
-// 여론 점수(밸런스 12/03: 웬만큼 하면 70~100점이 나오게)
-//  · 시작 40
+// 여론 점수(밸런스 12/03, 12/12 2라운드로 줄이며 시작 40 → 50: 웬만큼 하면 70점을 넘게)
+//  · 시작 50
 //  · 유리: 다 치면 +12, 못 치면 -4
 //  · 중립: 첫 질문 답 +6 / +3 / -3, 꼬리 질문 답 +4 / +2 / -2 (중립 하나 = 질문 3개)
 //  · 불리: 0번 맞으면 +8, 한 번 맞을 때마다 -2, 아무리 많이 맞아도 -4까지
-// 예) 유리 2개 성공·1개 실패, 중립은 대부분 좋은 답, 불리는 질문마다 2~3번 맞음 → 약 85점
+// 예) 유리 1개 성공·1개 실패, 중립은 무난한 답, 불리는 질문마다 2~3번 맞음 → 약 75점 / 대부분 실패하면 20~40점
 export const OPINION = {
-  start: 40,
+  start: 50,
   favorWin: 12, favorLose: -4,
   dodgeClean: 8, dodgeHit: -2, dodgeFloor: -4,
 };
@@ -107,7 +108,7 @@ export function shuffle(list, random = Math.random) {
   return out;
 }
 
-// 질문 순서 9개: [{ round, reporter(0~2), kind, question }]. 라운드마다 세 종류가 하나씩, 같은 질문은 다시 안 나옴.
+// 질문 순서 6개(라운드 수 × 3): [{ round, reporter(0~2), kind, question }]. 라운드마다 세 종류가 하나씩, 같은 질문은 다시 안 나옴.
 // 중립 질문은 답을 고르면 그 답의 꼬리 질문 2개가 같은 기자에게서 이어집니다(followUps, game.js가 진행).
 export function buildSchedule({ random = Math.random, rounds = ROUNDS, questions = QUESTIONS } = {}) {
   const pools = Object.fromEntries(KINDS.map((kind) => [kind, shuffle(questions[kind], random)]));
@@ -145,22 +146,49 @@ export const dodgeScore = (hits) => Math.max(OPINION.dodgeFloor, OPINION.dodgeCl
 // 질문 글자(띄어쓰기 빼고)가 하나씩 말풍선에서 떨어져 나와 위로 솟았다가(rise, 판정 없음) 기니에게 날아옵니다.
 //  drop  = 위에서 그때 기니 자리로 떨어짐 → 좌우로 피함
 //  sweep = 옆에서 책상 높이로 가로질러 옴 → 점프로 넘음
-export const DODGE = { // 12/03 쉽게: 글자 간격 .3→.36초, 기니 몸 판정 15×17→12×14, 맞은 뒤 무적 .55→.8초(봇 측정 맞은 수 약 25% 줄어듦)
-  lead: .5, gap: .36, rise: .45, sweepChance: .4, sweepGap: .8,
-  dropTop: 58, dropSpeed: 165, dropSpread: 14, sweepSpeed: 200,
+// 12/03 쉽게: 기니 몸 판정 15×17→12×14, 맞은 뒤 무적 .55→.8초
+// 12/12 더 쉽게: 라운드마다 DODGE_LEVELS 값을 덮어씀(1라운드가 더 쉬움), 날아오는 글자 수에 상한(max),
+//   옆에서 오는 글자가 책상을 지나가는 동안에는 위에서 떨어지는 글자가 닿지 않게 간격을 벌림(점프하면서 동시에 피할 일 없음)
+export const DODGE = {
+  lead: .5, gap: .45, rise: .45, sweepChance: .3, sweepGap: 1.1, max: 14, clear: .3,
+  dropTop: 58, dropSpeed: 150, dropSpread: 14, sweepSpeed: 200,
   move: 160, jumpSpeed: 270, gravity: 900,
   guinea: { hw: 12, hh: 14 }, letter: 6, invuln: .8,
 };
 
-// origin = 말풍선 자리, ground = { y(서 있을 때 기니 가운데 y), minX, maxX }, startX = 시작 x
-export function createDodge({ text, origin, ground, startX = (ground.minX + ground.maxX) / 2, width = 640, height = 360, random = Math.random }) {
-  const D = DODGE, chars = [...text].filter((c) => c.trim());
-  let lastSweep = -Infinity;
+// 라운드별 난이도(0 = 1라운드). 글자 간격(gap)·옆 글자 확률·글자 수 상한·떨어지는 속도
+export const DODGE_LEVELS = [
+  { gap: .55, sweepChance: .22, max: 10, dropSpeed: 135 },
+  { gap: .45, sweepChance: .32, max: 14, dropSpeed: 150 },
+];
+// 글자가 많으면 고르게 max개만(첫 글자·마지막 글자는 남김)
+export function pickLetters(chars, max) {
+  if (chars.length <= max) return chars;
+  return Array.from({ length: max }, (_, i) => chars[Math.round(i * (chars.length - 1) / (max - 1))]);
+}
+
+// origin = 말풍선 자리, ground = { y(서 있을 때 기니 가운데 y), minX, maxX }, startX = 시작 x, level = 라운드(0부터)
+export function createDodge({ text, origin, ground, startX = (ground.minX + ground.maxX) / 2, width = 640, height = 360, random = Math.random, level = 0 }) {
+  const D = { ...DODGE, ...(DODGE_LEVELS[Math.min(level, DODGE_LEVELS.length - 1)] ?? {}) };
+  const chars = pickLetters([...text].filter((c) => c.trim()), D.max);
+  const reach = DODGE.guinea.hw + DODGE.letter;
+  const side = origin.x < width / 2 - 40 ? -1 : origin.x > width / 2 + 40 ? 1 : random() < .5 ? -1 : 1; // 기자 쪽에서(한 질문 안에서는 같은 쪽)
+  // 떨어지는 글자가 기니 높이에 닿는 때(출발 뒤 초), 옆 글자가 책상 위를 지나가는 동안(출발 뒤 [시작, 끝] 초)
+  const dropHit = D.rise + (ground.y - D.dropTop) / D.dropSpeed;
+  const enter = side < 0 ? ground.minX + 12 - reach : width + 12 - ground.maxX - reach, leave = side < 0 ? ground.maxX + 12 + reach : width + 12 - ground.minX + reach;
+  const sweepSpan = [D.rise + enter / D.sweepSpeed, D.rise + leave / D.sweepSpeed];
+  const busy = []; // 옆 글자가 책상 위에 있는 시간들(절대 시각)
+  let lastSweep = -Infinity, at = D.lead - D.gap, lastDrop = -Infinity;
   const letters = chars.map((ch, i) => {
-    const at = D.lead + i * D.gap;
+    at += D.gap;
     const sweep = i > 0 && at - lastSweep >= D.sweepGap && random() < D.sweepChance;
-    if (sweep) lastSweep = at;
-    const side = origin.x < width / 2 - 40 ? -1 : origin.x > width / 2 + 40 ? 1 : random() < .5 ? -1 : 1; // 기자 쪽에서
+    if (sweep) {
+      at = Math.max(at, lastDrop + D.clear - sweepSpan[0]); // 앞서 떨어진 글자가 닿은 뒤에 책상에 들어오게
+      lastSweep = at; busy.push([at + sweepSpan[0] - D.clear, at + sweepSpan[1] + D.clear]);
+    } else {
+      for (const [a, b] of busy) if (at + dropHit > a && at + dropHit < b) at = b - dropHit; // 옆 글자가 지나간 뒤에 닿게
+      lastDrop = at + dropHit;
+    }
     return { ch, at, kind: sweep ? 'sweep' : 'drop', side, spread: (random() - .5) * 2 * D.dropSpread, phase: 'wait', x: origin.x, y: origin.y, t: 0, hit: false };
   });
   const g = { x: startX, y: ground.y, vy: 0, air: false, facing: 'down', invuln: 0 };

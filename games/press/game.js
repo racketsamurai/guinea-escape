@@ -1,24 +1,25 @@
 import { drawGuinea, createGuineaMotion } from '../../app/draw.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
-import { HUD, hudRowY } from '../../app/gauge.js';
+import { HUD, HUD_ROW, hudRowY } from '../../app/gauge.js';
 import { sound } from '../../app/sound.js';
 import { PRESS, paintPressBack, paintPressFront, drawBannerText, drawNameplate, drawReporter, drawFlash, drawEmergency } from './art.js';
-import { buildSchedule, followUps, judgeTyping, favorScore, dodgeScore, createDodge, DODGE, OPINION, TYPE_SECONDS, KIND_INFO, SHOUT, ROUNDS } from './round.js';
+import { buildSchedule, followUps, judgeTyping, favorScore, dodgeScore, createDodge, DODGE, OPINION, TYPE_SECONDS, KIND_INFO, SHOUT, ROUNDS, PASS_OPINION } from './round.js';
 import { createOpinionFx } from './fx.js';
 
 // 기자회견(마지막 미니게임). 규칙·문구·점수 = round.js, 그림 = art.js, 여론 게이지 연출 = fx.js.
-// 진행: ROUND n 표시 → 질문 9개(라운드마다 유리·중립·불리 하나씩) → 끝. 실패해도 계속 가고 여론만 바뀝니다.
+// 진행: ROUND n 표시 → 질문 6개(2라운드, 라운드마다 유리·중립·불리 하나씩) → 끝. 질문을 실패해도 계속 가고 여론만 바뀝니다.
+// 끝났을 때 여론이 70점(PASS_OPINION) 아래면 기자회견 실패 → 결과 카드에서 다시 하기.
 //  유리(파랑) = 기니 머리 위 말풍선의 회색 글자를 키보드로 그대로 타이핑(15초). 맞게 친 글자는 검정, 틀린 글자는 빨강.
 //  중립(노랑) = 기니 옆 선택지를 ↑↓(←→)로 고르고 Space. 고른 답에 따라 같은 기자가 꼬리 질문 2개를 더 함.
-//  불리(빨강) = 비상 사태! 기니가 책상 위로 올라오고 질문 글자가 한 글자씩 날아옴 → ←→ 이동, ↑·Space 점프로 피하기 → "진짜 아닙니다!!!"
+//  불리(빨강) = 비상 사태! 기니가 책상 위로 올라오고 질문 글자가 한 글자씩 날아옴 → ←→ 이동, ↑ 점프로 피하기 → "진짜 아닙니다!!!" (Space도 점프되지만 안내는 ↑만)
 export const TIMING = { round: 1.4, ask: .9, askAttack: 1.6, react: 1.5, shout: 1.4, settle: .5, end: 2.2 };
-const OPINION_GAUGE = () => ({ x: HUD.x, y: hudRowY(2), w: HUD.w });
+const OPINION_GAUGE = () => ({ x: HUD.x, y: hudRowY(HUD_ROW.opinion), w: HUD.w }); // 왼쪽 위 상태표 4번째 줄(app/gauge.js)
 const INK = '#1d1a1c';
 
+export const pressPassed = (opinion) => opinion >= PASS_OPINION;
 export function finalReason(opinion) {
-  if (opinion >= 70) return `여론 ${opinion}점! 여론이 기니 편으로 확 돌아섰어요.`;
-  if (opinion >= 45) return `여론 ${opinion}점. 조금씩 기니 쪽으로 기울고 있어요.`;
-  return `여론 ${opinion}점. 아직 차갑지만, 진실은 전해졌어요.`;
+  if (pressPassed(opinion)) return `여론 ${opinion}점! 여론이 기니 편으로 확 돌아섰어요.`;
+  return `여론 ${opinion}점. ${PASS_OPINION}점이 안 돼서 아직 기니를 믿어 주지 않아요.`;
 }
 
 export function createPressGame({ p, onFinish, report, random = Math.random, document: doc = globalThis.document }) {
@@ -71,7 +72,7 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
       choice = { cursor: 0, picked: null };
     } else if (name === 'dodge') {
       const box = questionBox(item);
-      dodge = createDodge({ text: item.question.ask, origin: { x: box.x + box.w / 2, y: box.y + box.h / 2 }, ground: { y: PRESS.standY, minX: PRESS.desk.x + 22, maxX: PRESS.desk.x + PRESS.desk.w - 22 }, startX: guinea.x, random });
+      dodge = createDodge({ text: item.question.ask, origin: { x: box.x + box.w / 2, y: box.y + box.h / 2 }, ground: { y: PRESS.standY, minX: PRESS.desk.x + 22, maxX: PRESS.desk.x + PRESS.desk.w - 22 }, startX: guinea.x, random, level: item.round });
     } else if (name === 'react') {
       const says = (item.kind === 'neutral' && choice?.picked) || (item.kind === 'favor' && react?.good); // 기니 말풍선이 뜰 때
       if (says) sound.play('guinea-chirp', { delay: .05, pitch: .95 + Math.random() * .12 }); // 귀여운 '삐약삐약'
@@ -399,7 +400,7 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
       } else if (phase === 'react' && phaseT >= TIMING.react && !fx.busy) nextQuestion();
       else if (phase === 'end' && phaseT >= TIMING.end && !fx.busy) {
         finished = true; closeInput();
-        onFinish({ success: true, score: fx.target, reason: finalReason(fx.target) });
+        onFinish({ success: pressPassed(fx.target), score: fx.target, reason: finalReason(fx.target) });
         return;
       }
       const fromX = guinea.x;
@@ -433,11 +434,11 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
       if (phase === 'react' && item.kind === 'neutral' && choice?.picked) drawGuineaSays(choice.picked);
       if (phase === 'react' && item.kind === 'favor' && react.good) drawGuineaSays(item.question.answer, { color: KIND_INFO.favor.color });
       if (phase === 'shout') drawGuineaSays(SHOUT, { color: KIND_INFO.attack.color, size: 14, ink: '#a3262e', jitter: 3 });
-      if (phase === 'dodge' && dodge.clock < 1.6) hint('← → 피하기(그림자 자리를 피해요) · ↑ / Space 점프', 92);
+      if (phase === 'dodge' && dodge.clock < 3.2) hint('위에서 떨어지는 글자 ← → 피하기 · 옆에서 오는 글자 ↑ 점프', 92);
       if (phase === 'ask' && item.kind === 'attack') { const a = Math.floor(clock * 6) % 2; p.textAlign(p.CENTER, p.CENTER); p.textSize(20); p.fill(a ? '#ffe27a' : '#ff6a5a'); p.text('!! 비상 사태 !!', 320, 106); }
       drawCaption();
       if (phase === 'round') drawBand(`ROUND ${item.round + 1}`, `${ROUNDS}라운드 중 ${item.round + 1} · 기자 3명이 질문해요`);
-      if (phase === 'end') drawBand('기자회견 끝!', `최종 여론 ${fx.target}점`);
+      if (phase === 'end') drawBand('기자회견 끝!', `최종 여론 ${fx.target}점 · ${PASS_OPINION}점 이상이면 성공`);
       fx.draw(p);
     },
     drawScene,

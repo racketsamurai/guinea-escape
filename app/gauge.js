@@ -2,7 +2,7 @@ import { COLORS, TEXT, UI, CODE_SCALE } from './game-theme.js';
 
 // 캔버스용 가로 게이지 한 줄: [이름][막대][숫자]. 모든 이동 화면 왼쪽 위 공통 게이지(drawHud)가 씁니다.
 // 좌표는 게임 코드 기준(640×360). 자리·크기의 기준 값은 game-theme.js의 UI.hud(960 기준)입니다. value는 0~1.
-export const GAUGE = { h: UI.hud.row / CODE_SCALE, labelW: 40, valueW: 38 };
+export const GAUGE = { h: UI.hud.row / CODE_SCALE, labelW: 40, stageLabelW: 52, valueW: 38 };
 export const SATIETY_COLOR = '#f0a95a';
 export const OPINION_COLOR = '#e8789a'; // 여론(기자회견 games/press)
 
@@ -38,13 +38,37 @@ export function drawGauge(p, { x, y, w, label, value, color, text, glow = 0, glo
   p.pop();
 }
 
-// 모든 이동·게임 화면 왼쪽 위의 공통 게이지(옛 '할 일' 막대 대신). 진행도 → 포만도 → (기자회견만) 여론 → (시간 제한 장면만) 남은 시간.
+// 스테이지 칸 게이지: 전체 total칸 중 앞에서 stage칸을 색칠합니다(지금 몇 단계인지).
+export const STAGE_COLOR = '#e8bc6c';
+export function drawStageGauge(p, { x, y, w, stage = 0, total = 1 }) {
+  const h = GAUGE.h, r = (a, b, ww, hh, c) => { p.fill(c); p.rect(a, b, ww, hh); };
+  p.push();
+  p.translate(Math.round(x), Math.round(y)); p.noStroke();
+  r(0, 0, w, h, '#b6b5a9'); r(2, 2, w - 4, h - 4, '#1d2128');
+  p.textSize(TEXT.small); p.textAlign(p.LEFT, p.CENTER); p.fill(COLORS.light);
+  p.text('스테이지', 6, h / 2 + 1);
+  const bx = GAUGE.stageLabelW, bw = w - GAUGE.stageLabelW - GAUGE.valueW, by = 5, bh = h - 10, gap = 2;
+  const cell = (bw - gap * (total - 1)) / total;
+  for (let i = 0; i < total; i++) {
+    const cx = Math.round(bx + i * (cell + gap)), cw = Math.round(bx + (i + 1) * (cell + gap) - gap) - cx;
+    const on = i < stage;
+    r(cx, by, cw, bh, on ? STAGE_COLOR : '#30363f');
+    if (on) { r(cx, by, cw, 2, 'rgba(255,255,255,.35)'); r(cx, by + bh - 2, cw, 2, 'rgba(0,0,0,.25)'); }
+  }
+  p.textAlign(p.RIGHT, p.CENTER); p.fill(COLORS.light);
+  p.text(`${stage}/${total}`, w - 6, h / 2 + 1);
+  p.pop();
+}
+
+// 이동·게임 화면 왼쪽 위의 공통 상태표(모든 스테이지가 같은 모양):
+//  0 스테이지(전체 중 몇 단계) → 1 포만도 → 2 시간(제한시간이 없는 스테이지는 빈 칸) → 3 여론(기자회견만)
 export const HUD = { x: UI.hud.x / CODE_SCALE, y: UI.hud.y / CODE_SCALE, w: UI.hud.w / CODE_SCALE, gap: UI.hud.gap / CODE_SCALE };
+export const HUD_ROW = { stage: 0, satiety: 1, time: 2, opinion: 3 };
 export const hudRowY = (row) => HUD.y + row * (GAUGE.h + HUD.gap);
-export function drawHud(p, { progress = 0, satiety = 0, seconds = 0, maxSeconds = 0, satietyGlow = 0, opinion = null, opinionGlow = 0, opinionTint }) {
-  drawGauge(p, { x: HUD.x, y: hudRowY(0), w: HUD.w, label: '진행도', value: progress, color: progressColor(p, progress) });
-  drawGauge(p, { x: HUD.x, y: hudRowY(1), w: HUD.w, label: '포만도', value: satiety / 100, color: SATIETY_COLOR, glow: satietyGlow });
-  let row = 2;
-  if (opinion != null) drawGauge(p, { x: HUD.x, y: hudRowY(row++), w: HUD.w, label: '여론', value: opinion / 100, color: OPINION_COLOR, glow: opinionGlow, glowColor: opinionTint, text: `${Math.round(opinion)}` });
-  if (seconds > 0) drawGauge(p, { x: HUD.x, y: hudRowY(row), w: HUD.w, label: '시간', value: maxSeconds ? seconds / maxSeconds : 1, color: '#8fb8de', text: `${Math.ceil(seconds)}초` });
+export function drawHud(p, { stage = 0, stageTotal = 1, satiety = 0, seconds = 0, maxSeconds = 0, satietyGlow = 0, satietyTint, opinion = null, opinionGlow = 0, opinionTint }) {
+  drawStageGauge(p, { x: HUD.x, y: hudRowY(HUD_ROW.stage), w: HUD.w, stage, total: stageTotal });
+  drawGauge(p, { x: HUD.x, y: hudRowY(HUD_ROW.satiety), w: HUD.w, label: '포만도', value: satiety / 100, color: SATIETY_COLOR, glow: satietyGlow, glowColor: satietyTint });
+  if (seconds > 0) drawGauge(p, { x: HUD.x, y: hudRowY(HUD_ROW.time), w: HUD.w, label: '시간', value: maxSeconds ? seconds / maxSeconds : 1, color: '#8fb8de', text: `${Math.ceil(seconds)}초` });
+  else drawGauge(p, { x: HUD.x, y: hudRowY(HUD_ROW.time), w: HUD.w, label: '시간', value: 0, color: '#8fb8de', text: '' }); // 제한시간 없는 스테이지: 빈 칸
+  if (opinion != null) drawGauge(p, { x: HUD.x, y: hudRowY(HUD_ROW.opinion), w: HUD.w, label: '여론', value: opinion / 100, color: OPINION_COLOR, glow: opinionGlow, glowColor: opinionTint, text: `${Math.round(opinion)}` });
 }
