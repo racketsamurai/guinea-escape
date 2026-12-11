@@ -510,7 +510,10 @@ $('stage').addEventListener('pointerdown', (event) => {
   const box = $('stage').getBoundingClientRect(); if (!box.width) return;
   const sx = (event.clientX - box.left) / box.width * SCREEN.width, sy = (event.clientY - box.top) / box.height * SCREEN.height; // 960×540
   let hit = false;
-  if (state?.screen === 'game') hit = flow.pet(sx / CODE_SCALE, sy / CODE_SCALE);
+  if (state?.screen === 'game') {
+    hit = flow.pointer(sx / CODE_SCALE, sy / CODE_SCALE);
+    if (!hit) hit = flow.pet(sx / CODE_SCALE, sy / CODE_SCALE);
+  }
   else if (state?.screen === 'ending' && endingAt !== null) {
     const crowd = endingCrowd((Date.now() - endingAt) / 1000, { reduced: homeReduced });
     for (let i = crowd.length - 1; i >= 0; i--) { // 앞줄(나중에 그린 기니)부터
@@ -534,7 +537,8 @@ document.addEventListener('keydown',(event) => {
     return;
   }
   if (state?.screen === 'game') {
-    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','KeyE','KeyP'].includes(event.code)) { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','Backspace','KeyE','KeyP'].includes(event.code)
+      || /^(?:Digit|Numpad)\d$/u.test(event.code)) { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
     return;
   }
   // 게임 밖(홈·대사·안내·결과): Enter·Space = 주 버튼(대사 넘기기 포함). 버튼에 포커스가 있으면 브라우저 기본 동작에 맡깁니다.

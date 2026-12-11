@@ -8,16 +8,18 @@ import { sound } from '../../app/sound.js';
 
 const GAME_WIDTH = 640;
 const GAME_HEIGHT = 360;
-const TIME_LIMIT = 20;
+const TIME_LIMIT = 25;
 const MOVE_SPEED = 150;
 const PLAYER_HALF_WIDTH = 14;
 const PLAYER_HALF_HEIGHT = 10;
 const FLASHLIGHT_RANGE = 72;
 const FLASHLIGHT_HALF_ANGLE = Math.PI / 7;
 const FLASHLIGHT_RAYS = 14;
-const DARKNESS_ALPHA = 248;
-const PLAYER_FLASHLIGHT_RANGE = 58;
-const PLAYER_FLASHLIGHT_HALF_ANGLE = Math.PI / 5;
+const DARKNESS_ALPHA = 232;
+const PLAYER_FLASHLIGHT_RANGE = 48;
+const PLAYER_FLASHLIGHT_HALF_ANGLE = Math.PI / 6;
+const FLASHLIGHT_COLOR = [255, 223, 142];
+const FLASHLIGHT_ALPHA = 118;
 const GOAL_REACH = 18;
 const CAUGHT_TURN_DELAY = 0.5;
 const CAUGHT_DELAY = 0.35;
@@ -48,9 +50,9 @@ export const FURNITURE_SIZE = {
 
 // 가구 배치(왼쪽 위 모서리 x, y)
 export const OFFICE_LAYOUT = [
-  { type: 'sofa', x: 30, y: 102 },
-  { type: 'sofa', x: 385, y: 130 },
-  { type: 'sofa', x: 435, y: 130 },
+  { type: 'sofa', x: 30, y: 105 },
+  { type: 'sofa', x: 385, y: 133 },
+  { type: 'sofa', x: 435, y: 133 },
   { type: 'printer', x: 150, y: 100 },
   { type: 'printer', x: 340, y: 305 },
   { type: 'bookshelf', x: 24, y: 175 },
@@ -75,8 +77,8 @@ export const OFFICE_LAYOUT = [
 
 // 경비원 순찰 지점(여러 통로를 이어 순찰)
 export const GUARD_PATROLS = [
-  { speed: 35, route: [{ x: 64, y: 160 }, { x: 64, y: 250 }, { x: 100, y: 250 }] }, // 하단 왼편 세로 통로 순찰
-  { speed: 20, route: [{ x: 580, y: 128 }, { x: 580, y: 168 }, { x: 480, y: 128 }] }, // 사장실 문 옆 고정 순찰
+  { speed: 35, route: [{ x: 100, y: 160 }, { x: 100, y: 270 }, { x: 44, y: 270 }, { x: 100, y: 270 }] }, // 책상과 왼쪽 책장 아래 통로를 돌아 순찰
+  { speed: 20, route: [{ x: 440, y: 118 }, { x: 480, y: 118 }] }, // 소파 위쪽 통로를 따라 순찰
 ];
 
 // 배경 벽(손전등이 벽 너머로 새지 않게)
@@ -345,7 +347,7 @@ export function createMazeGame({
         guard.waitSeconds = 0.35 + nextGuardRandom(guard) * 0.65;
       } else if (nextGuardRandom(guard) < 0.58) {
         guard.direction *= -1;
-        guard.targetIndex = (guard.targetIndex - guard.direction + guard.route.length) % guard.route.length;
+        guard.targetIndex = (guard.targetIndex + guard.direction + guard.route.length) % guard.route.length;
       }
     }
 
@@ -445,7 +447,7 @@ export function createMazeGame({
         const angle2 = guard.angle - FLASHLIGHT_HALF_ANGLE + ((ray + 1) / FLASHLIGHT_RAYS) * FLASHLIGHT_HALF_ANGLE * 2;
         const point1 = castLightRay(guard, angle1);
         const point2 = castLightRay(guard, angle2);
-        p.fill(232, 188, 108, 132);
+        p.fill(...FLASHLIGHT_COLOR, FLASHLIGHT_ALPHA);
         p.triangle(guard.x, guard.y, point1.x, point1.y, point2.x, point2.y);
       }
     }
@@ -471,7 +473,7 @@ export function createMazeGame({
       const angle2 = angle - PLAYER_FLASHLIGHT_HALF_ANGLE + ((ray + 1) / 12) * PLAYER_FLASHLIGHT_HALF_ANGLE * 2;
       const point1 = castPlayerLightRay(angle1);
       const point2 = castPlayerLightRay(angle2);
-      p.fill(255, 223, 142, 118);
+      p.fill(...FLASHLIGHT_COLOR, FLASHLIGHT_ALPHA);
       p.triangle(x, y, point1.x, point1.y, point2.x, point2.y);
     }
   };
