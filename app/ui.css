@@ -177,3 +177,16 @@
   font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);
   line-height:1.5;
 }
+
+/* 사람 엔딩 첫 장면: 잠든 모습은 대사 없이 보여주기 */
+.ending-silent-scene{
+  position:absolute;inset:0;width:100%;height:100%;
+  border:0;background:transparent;color:var(--paper);
+  font-family:var(--font);cursor:pointer;
+}
+.ending-silent-scene span{
+  position:absolute;right:calc(var(--u)*28);bottom:calc(var(--u)*22);
+  padding:calc(var(--u)*6) calc(var(--u)*10);
+  background:rgba(22,25,38,.68);
+  font-size:calc(var(--u)*var(--t-small));
+}
