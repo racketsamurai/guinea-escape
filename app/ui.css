@@ -146,8 +146,14 @@
   font-size:calc(var(--u)*13);cursor:pointer;
 }
 .final-choice .final-choice-option.selected{
-  outline:calc(var(--u)*2) solid #c7a65e;
-  outline-offset:calc(var(--u)*3);
+  outline:none;
+  filter:brightness(1.12);
+}
+.final-choice .final-choice-option:focus-visible{
+  outline:none;
+}
+.final-choice .final-choice-option:not(.selected){
+  filter:brightness(.87);
 }
 .final-choice .final-choice-help{
   margin:calc(var(--u)*17) 0 0;color:var(--inkSoft);
