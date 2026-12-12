@@ -56,7 +56,7 @@ export const storySteps = [
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
     satietyRush: true, // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출
     opening: [me('후, 이제 좀 살겠다.'), { speaker: '안내', text: '방향키로 복도 끝의 문을 향해 이동하세요.\n기니를 쓰다듬으면 특별한 반응을 볼 수 있어요!' }],
-    door: [me('좋아, 이제 밖으로 나가보자.')],
+    door: [me('일단 여기가 어딘지부터 알아보자.')],
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 사무실',
