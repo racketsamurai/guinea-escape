@@ -9,6 +9,7 @@ export const storySteps = [
     // 프롤로그: 현재 있는 SNS 사진 4장을 재사용합니다.
     id: 'prologue', kind: 'story', chapter: '00', title: '슈퍼스타 기니',
     lines: [
+      { speaker: '안내', text: '모두가 부러워하는 슈퍼스타, 기니.', look: 'humanRoom' },
       { speaker: 'SNS', text: '광고·예능·화보까지… 기니, 하루 6개 일정 소화', aside: '늦은 밤 — 침실', look: 'snsVariety' },
       { speaker: 'SNS', text: '기니, 인기 브랜드 새 광고 모델로 발탁!', look: 'snsAd' },
       { speaker: 'SNS', text: '기니, 동물 스타 브랜드평판 1위!', look: 'snsFan' },
@@ -48,7 +49,7 @@ export const storySteps = [
   },
   {
     id: 'seed', kind: 'game', chapter: '02', title: '한 입의 용기',
-    subtitle: '커맨드로 먹이를 먹고 진행도를 채워요.',
+    subtitle: '배고픈 기니를 위해 음식을 먹어주세요!',
     instruction: '음식 위 방향키를 그대로 따라 누르세요. 빨간 테두리 금지 음식은 ↓ 5번으로 버려요.',
     detail: '음식당 2.5초 · 제한시간 120초 · 정상 음식 +20 진행도 · 금지 음식 실수 시 진행도 -30 · 진행도 100이면 포만도 100%',
     // 안내 팝업 카드: goal(목표), keys(조작 키), rules([칩, 설명, 색]) — 색: good·bad·warn
@@ -65,7 +66,7 @@ export const storySteps = [
     // 먹이 게임 직후의 탑뷰 복도(games/hall). 들어오면 먹이 게임 게이지가 포만도로 옮겨 가는 연출 → 끝의 문을 Space로 엽니다.
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
     satietyRush: true, // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출
-    opening: [me('후, 이제 좀 살겠다.'), { speaker: '안내', text: '기니를 쓰다듬어 보세요.' }],
+    opening: [me('후, 이제 좀 살겠다.'), { speaker: '안내', text: '방향키로 복도 끝의 문을 향해 이동하세요.\n기니를 쓰다듬으면 특별한 반응을 볼 수 있어요!' }],
     door: [me('일단 여기가 어딘지부터 알아보자.')],
   },
   {
@@ -155,25 +156,44 @@ export const storySteps = [
     instruction: '파랑은 타이핑, 노랑은 골라서 Space, 빨강은 날아오는 글자 피하기!',
     detail: '2라운드 · 기자 3명 · 여론 50에서 시작 · 끝날 때 70점 이상이면 성공',
     brief: {
-      goal: '질문에 잘 답해서 여론을 기니 편으로!',
+      goal: '기자들의 질문에 답해 여론을 기니 편으로!',
       keys: ['left', 'up', 'down', 'right', 'Space'], keysNote: '고르기 · 이동',
-      rules: [['파랑', '말풍선 글자를 그대로 타이핑 · 15초', 'info'], ['노랑', '↑ ↓로 답을 고르고 Space', 'warn'], ['빨강', '떨어지는 글자는 ← →, 옆에서 오는 글자는 ↑ 점프', 'bad'], ['70점', '끝날 때 여론 70점 이상이면 성공 · 못 넘기면 다시 해요']],
+      rules: [['타이핑', '파란 질문 · 말풍선 글자를 15초 안에 그대로 입력', 'info'], ['답변선택', '노란 질문 · ↑ ↓로 답을 고르고 Space', 'warn'], ['피하기', '빨간 질문 · 떨어지는 글자 ← →, 옆 글자 ↑ 점프', 'bad'], ['70점', '끝날 때 여론 70점 이상이면 성공 · 못 넘기면 다시 해요']],
       result: { score: ['최종 여론', '{n}점'], tip: '노랑 질문은 차분하고 솔직한 답이 좋아요' },
     },
   },
   {
-    // 기자회견이 끝난 밤 뉴스·SNS → 몇 달 후 공부·모금 → 개교 연설 → 개교 SNS → 기니대학교 정문.
-    // 그림: 현서 PR #54(assets/requests.md '12/11 후반부 에셋 제작'). 새로 넣은 대사는 윤정이 다듬어도 됩니다.
+    // 기자회견 후 공통 뉴스 → 마지막 선택. 기존 에셋을 재사용합니다.
     id: 'epilogue', kind: 'story', chapter: '09', title: '새로운 시작',
     lines: [
       { speaker: 'SNS', text: '기니의 정산 폭로 글, 하루 만에 공유 10만 회 돌파', aside: '기자회견이 끝난 밤', look: 'newsDisclosure' },
-      { speaker: '뉴스', text: '기니 긴급 기자회견… “제가 받은 정산금은 20,260원입니다”', look: 'newsPress' },
-      { speaker: '속보', text: '인기 스타 기니, 정산 자료 공개… 소속사 해명 요구 이어져', look: 'newsEvidence' },
+      { speaker: '뉴스', text: '기니 기자회견… “정산금은 20,260원”', look: 'newsPress' },
+      { speaker: '속보', text: '기니, 정산 자료 공개… 소속사 해명 요구', look: 'newsEvidence' },
       { speaker: '속보', text: '기니 소속사 사장, 정산금 횡령 혐의로 체포', look: 'newsArrest' },
+      me('드디어 다 끝났네.', 'studyNight'),
+      me('근데… 이제 난 어떻게 하지?', 'studyNight'),
+    ],
+  },
+  {
+    id: 'final-choice', kind: 'choice', chapter: '09', title: '기니의 마지막 고민',
+  },
+  {
+    id: 'human-ending', kind: 'story', chapter: '09', title: '돌아온 일상',
+    lines: [
+      { silent: true, look: 'asleep' },
+      { speaker: '나', text: '…진짜 돌아왔네.', look: 'scroll' },
+      { speaker: '나', text: '기니는 잘 지내고 있으려나?', look: 'scroll' },
+      { speaker: 'SNS', text: '기니대학교, 오늘 개교합니다.', look: 'humanOpening' },
+      { speaker: '나', text: '잘 지내고 있네. 다행이다.', look: 'scroll' },
+    ],
+  },
+  {
+    id: 'guinea-ending', kind: 'story', chapter: '09', title: '새로운 시작',
+    lines: [
       { speaker: '안내', text: '몇 달 후…', look: 'studyNight' },
-      { speaker: '기니', text: '나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠어.', look: 'studyNight' },
-      { speaker: '기니', text: '이제는 내가 다른 친구들을 도울 차례야.', look: 'fundraiser' },
-      { speaker: '기니', text: '적어도 자기 일은 자기가 확인할 수 있어야지.', look: 'speech' },
+      me('나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠어.', 'studyNight'),
+      me('이제는 내가 다른 친구들을 도울 차례야.', 'fundraiser'),
+      me('누구나 자신의 권리를 지킬 수 있어야 해.', 'speech'),
       { speaker: 'SNS', text: '기니대학교, 오늘 개교합니다.', look: 'snsOpening' },
       { speaker: '안내', text: '기니대학교에 오신 것을 환영합니다!', look: 'university' },
     ],

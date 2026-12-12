@@ -107,3 +107,110 @@
   font-size:calc(var(--u)*14);box-shadow:0 calc(var(--u)*3) 0 #4c382b;
 }
 .exhibition-notice .btn.alt{background:var(--alt);box-shadow:0 calc(var(--u)*3) 0 var(--altDark)} /* 처음부터 = 같은 모양·다른 색 */
+
+/* 프롤로그: 기존 밤 침실 배경 위에 짧은 챕터 타이틀 */
+.prologue-shade{position:absolute;inset:0;background:rgba(14,18,32,.55);pointer-events:none}
+.prologue-title{
+  position:absolute;inset:0;width:100%;height:100%;border:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:calc(var(--u)*19);background:transparent;color:#fff4df;
+  font-family:var(--font);text-align:center;cursor:pointer;
+}
+.prologue-kicker{font-size:calc(var(--u)*14);letter-spacing:.14em;color:#e5c58b}
+.prologue-headline{font-size:calc(var(--u)*30);font-weight:700;line-height:1.6;text-shadow:0 calc(var(--u)*2) calc(var(--u)*5) #141824}
+.prologue-hint{position:absolute;bottom:calc(var(--u)*28);right:calc(var(--u)*38);font-size:calc(var(--u)*12);color:#e4ddce}
+.prologue-title:focus-visible{outline:calc(var(--u)*3) solid #e5c58b;outline-offset:calc(var(--u)*-7)}
+
+/* 엔딩 선택: 메인 게임의 크림/갈색 팔레트와 픽셀 폰트, 간결한 기념 카드 */
+.final-choice-screen{
+  position:absolute;inset:0;z-index:5;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(rgba(20,19,29,.55),rgba(20,19,29,.62)),
+    url('../assets/story/bg-guinea-study-night.png') center/cover no-repeat;
+  font-family:var(--font);-webkit-font-smoothing:none;
+}
+.final-choice-panel{
+  position:relative;box-sizing:border-box;
+  width:calc(var(--u)*540);max-width:91%;
+  padding:calc(var(--u)*30) calc(var(--u)*37) calc(var(--u)*27);
+  background:var(--paper);color:var(--ink);
+  border:calc(var(--u)*var(--bd)) solid var(--frame);
+  box-shadow:calc(var(--u)*var(--bd)) calc(var(--u)*var(--bd)) 0 var(--outline);
+  text-align:center;
+}
+.final-choice-panel::before{
+  content:'';position:absolute;inset:calc(var(--u)*6);
+  border:calc(var(--u)*1) solid rgba(122,95,71,.24);
+  pointer-events:none;
+}
+.final-choice-kicker{
+  display:table;margin:0 auto calc(var(--u)*14);
+  padding:calc(var(--u)*5) calc(var(--u)*18);
+  background:var(--wood);color:var(--paper);
+  font-size:calc(var(--u)*var(--t-small));font-weight:400;
+  letter-spacing:0;
+}
+.final-choice-title{
+  margin:0;color:var(--ink);
+  font-size:calc(var(--u)*var(--t-title));line-height:1.35;
+  font-weight:700;white-space:nowrap;
+}
+.final-choice-portrait{
+  display:flex;align-items:center;justify-content:center;
+  height:calc(var(--u)*82);margin:calc(var(--u)*10) auto 0;
+  overflow:hidden;
+}
+.final-choice-portrait img{
+  display:block;width:calc(var(--u)*105);height:calc(var(--u)*105);
+  object-fit:contain;object-position:center center;
+  image-rendering:pixelated;
+}
+.final-choice-question{
+  margin:calc(var(--u)*7) 0 calc(var(--u)*23);
+  padding-top:calc(var(--u)*14);
+  border-top:calc(var(--u)*1) solid rgba(122,95,71,.3);
+  color:var(--ink);font-size:calc(var(--u)*var(--t-body));
+  font-weight:500;line-height:1.5;
+}
+.final-choice-options{
+  display:flex;gap:calc(var(--u)*16);width:100%;
+}
+.final-choice-option{
+  flex:1;min-width:0;min-height:calc(var(--u)*var(--btn-h));
+  padding:calc(var(--u)*8) calc(var(--u)*10);
+  border:calc(var(--u)*2) solid var(--wood);
+  background:var(--wood);color:var(--paper);
+  font-family:var(--font);font-size:calc(var(--u)*var(--t-body));
+  font-weight:700;line-height:1.4;cursor:pointer;
+  box-shadow:0 calc(var(--u)*var(--btn-s)) 0 var(--woodDark);
+  outline:none;
+}
+.final-choice-option.selected{
+  background:var(--wood);color:var(--paper);
+  border-color:var(--wood);
+  box-shadow:inset 0 0 0 calc(var(--u)*2) var(--paper),
+    0 calc(var(--u)*var(--btn-s)) 0 var(--woodDark);
+}
+.final-choice-option.selected::before,.final-choice-option.selected::after{content:none}
+.final-choice-option:focus-visible{
+  outline:calc(var(--u)*2) solid var(--frame);
+  outline-offset:calc(var(--u)*2);
+}
+.final-choice-help{
+  margin:calc(var(--u)*25) 0 0;
+  font-size:calc(var(--u)*var(--t-small));
+  color:var(--inkSoft);line-height:1.5;
+}
+
+/* 사람 엔딩 첫 장면: 잠든 모습은 대사 없이 보여주기 */
+.ending-silent-scene{
+  position:absolute;inset:0;width:100%;height:100%;
+  border:0;background:transparent;color:var(--paper);
+  font-family:var(--font);cursor:pointer;
+}
+.ending-silent-scene span{
+  position:absolute;right:calc(var(--u)*28);bottom:calc(var(--u)*22);
+  padding:calc(var(--u)*6) calc(var(--u)*10);
+  background:rgba(22,25,38,.68);
+  font-size:calc(var(--u)*var(--t-small));
+}

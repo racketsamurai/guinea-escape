@@ -84,6 +84,7 @@ export const LOOKS = {
   snsFan: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.fan, likes: '2.3만' }),
   snsVariety: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.variety, likes: '5.1만' }),
   snsAward: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.award, likes: '12.8만' }),
+  humanOpening: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.opening, likes: '52.3만' }),
   humanRoom: look(BG.bedroom, null),
   scroll: look(BG.bedroom, null, [PROP.humanPhone]),
   asleep: look(BG.bedroom, null, [PROP.humanAsleep]),

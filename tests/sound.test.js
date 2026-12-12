@@ -27,8 +27,9 @@ test('story sounds: talk next, SNS swipe, popup and result', () => {
   const step = (id) => storySteps.findIndex((s) => s.id === id);
   const at = (id, screen, lineIndex = 0, result = null) => ({ screen, index: step(id), lineIndex, result, step: storySteps[step(id)] });
   const names = (a, b) => screenSounds(a, b).map((cue) => cue.name);
-  assert.deepEqual(names(at('prologue', 'story', 0), at('prologue', 'story', 1)), ['phone-swipe']);
-  assert.deepEqual(names({ screen: 'home', index: 0, lineIndex: 0 }, at('prologue', 'story', 0)), ['phone-open']);
+  // 프롤로그 첫 줄은 제목 카드(PR #59), 둘째 줄부터 SNS: 처음 SNS가 뜰 때 열림, 다음 SNS부터 넘기기
+  assert.deepEqual(names(at('prologue', 'story', 0), at('prologue', 'story', 1)), ['phone-open']);
+  assert.deepEqual(names(at('prologue', 'story', 1), at('prologue', 'story', 2)), ['phone-swipe']);
   assert.deepEqual(names(at('bridge', 'story', 0), at('bridge', 'story', 1)), ['ui-talk-next']);
   assert.deepEqual(names(at('bridge', 'story', 1), at('maze', 'brief')), ['ui-talk-next', 'ui-popup']);
   assert.deepEqual(names(at('maze', 'game'), at('maze', 'result', 0, { success: false })), ['game-fail']);

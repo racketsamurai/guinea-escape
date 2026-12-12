@@ -29,6 +29,9 @@ export const SCENE_BGM = {
   'office-evidence': 'sneak',     // 07 증거를 손에 쥐다
   press: 'press',                 // 08 긴급 기자회견
   epilogue: 'ending',             // 09 새로운 시작
+  'final-choice': 'ending',       // 09 기니의 마지막 고민(두 갈래 엔딩 선택)
+  'human-ending': 'ending',       // 09 돌아온 일상(인간 엔딩)
+  'guinea-ending': 'ending',      // 09 새로운 시작(기니 엔딩)
   ending: 'ending',               // 끝 화면
 };
 
