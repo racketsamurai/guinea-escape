@@ -469,7 +469,7 @@ function act(action) {
   }
   if (action === 'home') { exhibitionHome(); return; }
   if (state?.screen === 'choice') {
-    if (action === 'choose-human' || action === 'choose-guinea') { flow.chooseEnding(action === 'choose-human' ? 'human' : 'guinea'); return; }
+    if (action === 'choose-human' || action === 'choose-guinea') { endingSelection = action === 'choose-human' ? 'human' : 'guinea'; flow.chooseEnding(endingSelection); return; }
     if (action === 'choice-move') {
       endingSelection = endingSelection === 'human' ? 'guinea' : 'human';
       $('overlay').querySelectorAll('.final-choice-option').forEach((el) => (el.classList.toggle('selected', el.dataset.action === 'choose-' + endingSelection), el.setAttribute('aria-pressed', String(el.dataset.action === 'choose-' + endingSelection))));
@@ -484,6 +484,20 @@ document.addEventListener('pointerdown', markExhibitionActivity, true);
 document.addEventListener('keydown', markExhibitionActivity, true);
 document.addEventListener('pointermove', (event) => { if (event.buttons) markExhibitionActivity(); }, true);
 setInterval(exhibitionTick, 250).unref?.(); // unref: Node 테스트에서는 이 타이머 때문에 프로그램이 안 끝나지 않게(브라우저에는 영향 없음)
+// 마우스와 키보드가 동일한 선택 상태를 공유합니다.
+$('overlay').addEventListener('pointerover', (event) => {
+  if (state?.screen !== 'choice') return;
+  const option = event.target.closest?.('.final-choice-option');
+  if (!option || !option.dataset.action) return;
+  const choice = option.dataset.action === 'choose-human' ? 'human' : 'guinea';
+  if (endingSelection === choice) return;
+  endingSelection = choice;
+  $('overlay').querySelectorAll('.final-choice-option').forEach((el) => {
+    const active = el.dataset.action === 'choose-' + choice;
+    el.classList.toggle('selected', active);
+    el.setAttribute('aria-pressed', String(active));
+  });
+});
 $('overlay').addEventListener('click', (event) => {
   const target=event.target.closest('[data-action]'); if(!target) return;
   if (target.dataset.action === 'play') sound.play('ui-start'); // 안내 카드 '시작하기' = 출발 소리
