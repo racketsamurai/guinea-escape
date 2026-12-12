@@ -272,7 +272,7 @@ function render(next) {
     }
   } else if (state.screen === 'choice') {
     endingSelection = 'human';
-    $('overlay').innerHTML = '<section class="final-choice-screen" role="group" aria-label="마지막 선택"><span class="final-choice-kicker">LAST CHOICE</span><h1 class="final-choice-title">이제 어떻게 할까?</h1><div class="final-choice-options"><button type="button" data-action="choose-human" class="final-choice-option selected">다시 사람으로!</button><button type="button" data-action="choose-guinea" class="final-choice-option">이대로 기니로!</button></div><p class="final-choice-help">← → 선택　·　Space 결정</p></section>';
+    $('overlay').innerHTML = '<section class="final-choice-screen" role="group" aria-label="마지막 선택"><div class="final-choice-panel"><span class="final-choice-kicker">CHAPTER 09</span><h1 class="final-choice-title">마지막 선택</h1><p class="final-choice-question">이제 어떻게 할까?</p><div class="final-choice-options"><button type="button" data-action="choose-human" class="final-choice-option selected" aria-pressed="true">다시 사람으로!</button><button type="button" data-action="choose-guinea" class="final-choice-option" aria-pressed="false">이대로 기니로!</button></div><p class="final-choice-help">← → 선택 · Space 결정</p></div></section>';
   } else if (state.screen === 'brief') {
     $('overlay').innerHTML = briefCard(step);
   } else if (state.screen === 'game') {
@@ -472,7 +472,7 @@ function act(action) {
     if (action === 'choose-human' || action === 'choose-guinea') { flow.chooseEnding(action === 'choose-human' ? 'human' : 'guinea'); return; }
     if (action === 'choice-move') {
       endingSelection = endingSelection === 'human' ? 'guinea' : 'human';
-      $('overlay').querySelectorAll('.final-choice-option').forEach((el) => el.classList.toggle('selected', el.dataset.action === 'choose-' + endingSelection));
+      $('overlay').querySelectorAll('.final-choice-option').forEach((el) => (el.classList.toggle('selected', el.dataset.action === 'choose-' + endingSelection), el.setAttribute('aria-pressed', String(el.dataset.action === 'choose-' + endingSelection))));
       return;
     }
   }
