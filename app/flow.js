@@ -6,7 +6,7 @@ import { SATIETY, clampSatiety, satietyBefore } from './satiety.js';
  *  step.satietyOnSuccess: 숫자 → 성공하면 포만도(state.satiety, app/satiety.js)가 그 값이 됨 */
 export function createFlow({ steps, createGame, clearInput = () => {}, onChange = () => {} }) {
   if (!steps?.length) throw new Error('At least one story/game step is required.');
-  const fresh = () => ({ screen: 'home', index: 0, lineIndex: 0, result: null, results: {}, satiety: SATIETY.start, satietyFrom: SATIETY.start, endingChoice: null });
+  const fresh = () => ({ screen: 'home', index: 0, lineIndex: 0, result: null, results: {}, satiety: SATIETY.start, satietyFrom: SATIETY.start });
   let state = fresh();
   let active = null;
   let generation = 0;
@@ -27,7 +27,7 @@ export function createFlow({ steps, createGame, clearInput = () => {}, onChange 
     state.lineIndex = 0;
     state.result = null;
     const kind = steps[index]?.kind;
-    state.screen = index >= steps.length ? 'ending' : kind === 'choice' ? 'choice' : kind === 'game' || kind === 'explore' ? 'brief' : 'story';
+    state.screen = index >= steps.length ? 'ending' : kind === 'game' || kind === 'explore' ? 'brief' : 'story';
     if (kind === 'explore') { play(); return; } // 조감도 이동 장면은 안내 없이 바로 시작
     notify();
   }
@@ -65,15 +65,8 @@ export function createFlow({ steps, createGame, clearInput = () => {}, onChange 
       if (state.screen === 'story') {
         const lines = steps[state.index].lines ?? [];
         if (state.lineIndex + 1 < lines.length) { state.lineIndex++; clearInput(); notify(); }
-        else if (steps[state.index]?.id === 'human-ending') enter(steps.length);
         else enter(state.index + 1);
       } else if (state.screen === 'result' && state.result.success) enter(state.index + 1);
-    },
-    chooseEnding(choice) {
-      if (state.screen !== 'choice' || !['human','guinea'].includes(choice)) return;
-      state.endingChoice = choice;
-      const target = steps.findIndex((step) => step.id === (choice === 'human' ? 'human-ending' : 'guinea-ending'));
-      if (target >= 0) enter(target);
     },
     play,
     retry() { if (state.screen === 'result') { state.screen = 'brief'; play(); } },
