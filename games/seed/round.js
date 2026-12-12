@@ -1,5 +1,5 @@
 // 게임 규칙만 관리합니다. 그림은 art.js에서 교체합니다.
-export const DIFFICULTY = 1.69; // 1.3 × 1.3 (기존 3초 기준 1.69배 빠름)
+export const DIFFICULTY = 0.75; // 전시용: 기존 3초 기준으로 여유 있게 4초
 export const FOOD_SECONDS = 3 / DIFFICULTY;
 export const FOODS = {
   hay: { id:'hay', name:'건초', combo:['left','up','right'] },
@@ -15,7 +15,7 @@ export const SCORE = { eat: 20, miss: 10, poison: 30 };
 export const ARROWS ={left:'←', up:'↑', right:'→', down:'↓'};
 export const SERVING_SECONDS = .4;
 
-export function createFoodRound({nextFood, initialFullness=0, foodSeconds=FOOD_SECONDS, roundSeconds=60, random=Math.random}={}) {
+export function createFoodRound({nextFood, initialFullness=0, foodSeconds=FOOD_SECONDS, roundSeconds=90, random=Math.random}={}) {
   let bag = ['hay','pepper','cucumber','chocolate','vitamin','bokchoy','seed'];
   function drawFood() {
     if (!bag.length) bag = Object.keys(FOODS).sort(() => random()-.5);
