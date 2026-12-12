@@ -117,11 +117,39 @@
 .prologue-hint{position:absolute;bottom:calc(var(--u)*28);right:calc(var(--u)*38);font-size:calc(var(--u)*12);color:#e4ddce}
 .prologue-title:focus-visible{outline:calc(var(--u)*3) solid #e5c58b;outline-offset:calc(var(--u)*-7)}
 
-/* 마지막 선택: 기존 '아직 하고 있나요?' 팝업의 구성과 글꼴을 재사용 */
-.exhibition-notice.final-choice{width:calc(var(--u)*500);max-width:94%;text-align:center}
-.final-choice .exhibition-body{justify-content:center}
-.final-choice .exhibition-copy{text-align:left}
-.final-choice .actions.final-choice-options{display:flex;justify-content:center;gap:calc(var(--u)*12);margin-top:calc(var(--u)*15)}
-.final-choice .final-choice-option{min-width:calc(var(--u)*185);font-family:inherit;cursor:pointer}
-.final-choice .final-choice-option.selected{outline:calc(var(--u)*3) solid var(--gold);outline-offset:calc(var(--u)*3)}
-.final-choice .final-choice-help{margin:calc(var(--u)*16) 0 0;color:var(--inkSoft);font-size:calc(var(--u)*var(--t-small));text-align:center}
+/* 엔딩 선택: 전시 대기창의 차분한 구성, 작은 중립 표정 기니 에셋 */
+.exhibition-notice.final-choice{
+  width:calc(var(--u)*440);max-width:92%;
+  padding:calc(var(--u)*22) calc(var(--u)*25) calc(var(--u)*20);
+  text-align:center;
+}
+.final-choice .exhibition-body{
+  display:flex;align-items:center;justify-content:center;
+  gap:calc(var(--u)*19);margin:calc(var(--u)*17) auto calc(var(--u)*21);
+}
+.final-choice .exhibition-guinea{
+  width:calc(var(--u)*108);height:calc(var(--u)*108);
+}
+.final-choice .exhibition-copy{width:calc(var(--u)*225);text-align:left}
+.final-choice .exhibition-copy h1{
+  font-size:calc(var(--u)*22);line-height:1.35;
+  margin-bottom:calc(var(--u)*10);
+}
+.final-choice .exhibition-story{font-size:calc(var(--u)*12);line-height:1.6}
+.final-choice .actions.final-choice-options{
+  display:flex;justify-content:center;gap:calc(var(--u)*12);
+  margin:0;
+}
+.final-choice .final-choice-option{
+  flex:1;min-width:0;max-width:none;height:calc(var(--u)*43);
+  padding:0 calc(var(--u)*6);font-family:inherit;
+  font-size:calc(var(--u)*13);cursor:pointer;
+}
+.final-choice .final-choice-option.selected{
+  outline:calc(var(--u)*2) solid #c7a65e;
+  outline-offset:calc(var(--u)*3);
+}
+.final-choice .final-choice-help{
+  margin:calc(var(--u)*17) 0 0;color:var(--inkSoft);
+  font-size:calc(var(--u)*11);text-align:center;
+}
