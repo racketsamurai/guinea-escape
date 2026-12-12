@@ -40,7 +40,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .overlay{position:absolute;inset:0;z-index:2}
 .overlay:empty{pointer-events:none}
 .dim-back{position:absolute;inset:0;background:var(--void);opacity:.55}
-/* 테스트용 장면 이동 메뉴(왼쪽 아래, 대화창 아래 24px 띠) */
+/* 테스트용 장면 이동 메뉴(왼쪽 아래, 대화창 아래 24px 띠). 개발 중에만 쓰고 최종본에서 뺄 예정 */
 .dev-jump{position:absolute;z-index:5;left:calc(var(--u)*4);bottom:calc(var(--u)*2);display:flex;align-items:center;gap:calc(var(--u)*6);opacity:.7;
   font-size:calc(var(--u)*13);color:var(--light);font-family:var(--font)}
 .dev-jump:hover,.dev-jump:focus-within{opacity:1}
@@ -49,9 +49,9 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .sound-toggle{position:absolute;z-index:5;right:calc(var(--u)*4);bottom:calc(var(--u)*2);height:calc(var(--u)*20);padding:0 calc(var(--u)*8);opacity:.7;
   font-size:calc(var(--u)*13);font-family:var(--font);color:var(--light);background:var(--night);border:1px solid var(--nightLine)}
 .sound-toggle:hover,.sound-toggle:focus-visible{opacity:1}.sound-toggle[data-muted="true"]{color:var(--text);text-decoration:line-through}
-#home-button{z-index:4}#home-button.armed{white-space:nowrap;background:#8a3a37;border-color:#ffd9a8;color:#fff3e8}#talk{z-index:2}
-.loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*12);text-align:center}
-.loading h1{margin:0;font-size:calc(var(--u)*var(--t-title))}.loading p{margin:0;font-size:calc(var(--u)*var(--t-body))}
+#home-button{z-index:4;font-size:calc(var(--u)*11)}#talk{z-index:2} /* 처음으로: 버튼을 66×34로 줄인 만큼 글자도 15 → 11 */
+/* 알림 카드(전시 안내·'처음으로' 확인)가 떠 있을 때: 이동 장면의 대화창(#talk)보다 위에 */
+.stage[data-notice] .overlay{z-index:3}
 /* 터치 기기용 방향·말하기 버튼(마우스가 있는 기기에서는 숨김) */
 .touch-controls{position:absolute;z-index:4;bottom:calc(var(--u)*12);right:calc(var(--u)*24);display:grid;grid-template-columns:repeat(3,auto);gap:calc(var(--u)*6)}
 .touch-controls button{height:max(40px,calc(var(--u)*48));width:max(40px,calc(var(--u)*48));background:var(--night);color:var(--light);border:calc(var(--u)*var(--bd)) solid var(--nightLine);

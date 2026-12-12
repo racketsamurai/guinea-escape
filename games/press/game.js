@@ -186,14 +186,16 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
       rect(box.x + 6, box.y - 9, tw + 2, 13, COLORS.outline); rect(box.x + 7, box.y - 8, tw, 11, info.color);
       p.textAlign(p.CENTER, p.CENTER); p.fill(COLORS.outline); p.text(tag, box.x + 7 + tw / 2, box.y - 2);
     }
-    p.textAlign(p.LEFT, p.TOP); p.textSize(TEXT.body); p.fill(COLORS.ink);
-    if (item.kind !== 'attack' || !dodge) { box.lines.forEach((line, i) => p.text(line, box.x + 12, box.y + 7 + i * 15)); return; }
+    // 글줄 묶음을 말풍선 안쪽(테두리 4px 안) 세로 가운데에 맞춤. 줄마다 가운데 기준선(CENTER)으로 그려 글꼴 아래 여백 때문에 위로 쏠리지 않게
+    p.textAlign(p.LEFT, p.CENTER); p.textSize(TEXT.body); p.fill(COLORS.ink);
+    const lineY = (i) => box.y + box.h / 2 + (i - (box.lines.length - 1) / 2) * 15;
+    if (item.kind !== 'attack' || !dodge) { box.lines.forEach((line, i) => p.text(line, box.x + 12, lineY(i))); return; }
     // 불리: 이미 날아간 글자는 말풍선에서 빠짐
     let used = dodge.launched;
     box.lines.forEach((line, i) => {
       [...line].forEach((ch, j) => {
         if (ch.trim()) { if (used > 0) { used--; return; } }
-        p.text(ch, box.x + 12 + advance(line.slice(0, j)), box.y + 7 + i * 15);
+        p.text(ch, box.x + 12 + advance(line.slice(0, j)), lineY(i));
       });
     });
   }
@@ -396,7 +398,7 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
       } else if (phase === 'shout' && phaseT >= TIMING.shout) { guinea.fromX = guinea.x; go('settle'); }
       else if (phase === 'settle' && phaseT >= TIMING.settle) {
         const hits = dodge.hits;
-        finishQuestion(dodgeScore(hits), hits ? `글자 ${hits}개에 맞았어요` : '하나도 안 맞았어요!', hits ? false : true);
+        finishQuestion(dodgeScore(hits), !hits ? '하나도 안 맞았어요!' : hits <= OPINION.dodgeFree ? `글자 ${hits}개 · 이 정도는 괜찮아요!` : `글자 ${hits}개에 맞았어요`, hits <= OPINION.dodgeFree);
       } else if (phase === 'react' && phaseT >= TIMING.react && !fx.busy) nextQuestion();
       else if (phase === 'end' && phaseT >= TIMING.end && !fx.busy) {
         finished = true; closeInput();
@@ -434,7 +436,7 @@ export function createPressGame({ p, onFinish, report, random = Math.random, doc
       if (phase === 'react' && item.kind === 'neutral' && choice?.picked) drawGuineaSays(choice.picked);
       if (phase === 'react' && item.kind === 'favor' && react.good) drawGuineaSays(item.question.answer, { color: KIND_INFO.favor.color });
       if (phase === 'shout') drawGuineaSays(SHOUT, { color: KIND_INFO.attack.color, size: 14, ink: '#a3262e', jitter: 3 });
-      if (phase === 'dodge' && dodge.clock < 3.2) hint('위에서 떨어지는 글자 ← → 피하기 · 옆에서 오는 글자 ↑ 점프', 92);
+      if (phase === 'dodge' && dodge.clock < 3.2) { hint('위에서 떨어지는 글자 ← → 피하기 · 옆에서 오는 글자 ↑ 점프', 92); hint('글자를 조금 맞더라도 여론에 지장은 없어요!', 108); }
       if (phase === 'ask' && item.kind === 'attack') { const a = Math.floor(clock * 6) % 2; p.textAlign(p.CENTER, p.CENTER); p.textSize(20); p.fill(a ? '#ffe27a' : '#ff6a5a'); p.text('!! 비상 사태 !!', 320, 106); }
       drawCaption();
       if (phase === 'round') drawBand(`ROUND ${item.round + 1}`, `${ROUNDS}라운드 중 ${item.round + 1} · 기자 3명이 질문해요`);

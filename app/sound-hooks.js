@@ -39,7 +39,7 @@ export function withSound(id, { onFinish, report }, make, play = sound.play) {
         talkKey = key; talking = !!talk;
       }
       if (info.still !== undefined) still = !!info.still;
-      if (typeof info.progress === 'number' && !OWN_PROGRESS_SOUND.has(id)) { // 진행도 게이지가 한 번에 오름(방: 물건 확인, 먹이: +20). 이동으로 조금씩 오르는 건 소리 없음
+      if (typeof info.progress === 'number' && !OWN_PROGRESS_SOUND.has(id)) { // 진행도 게이지가 한 번에 오름(방: 물건 확인, 먹이: +10). 이동으로 조금씩 오르는 건 소리 없음
         if (lastProgress !== undefined && info.progress - lastProgress >= .09) play('progress-up', { delay: .2 });
         lastProgress = info.progress;
       }

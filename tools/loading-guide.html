@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>로딩 화면 시안</title>
+<!-- 로딩 화면 시안(960×540). 게임과 같은 파일(app/loading.js · app/ui.css)을 씁니다.
+     열기: npm run dev → http://127.0.0.1:4180/tools/loading-guide.html
+     ?tip=boot|seed|maze|office-investigation|press  한 화면만 크게 -->
+<link rel="stylesheet" href="../node_modules/galmuri/dist/galmuri.css" />
+<link rel="stylesheet" href="../app/ui.css" />
+<style>
+  html,body{margin:0;background:#05070a;color:#e6e9ee;font-family:"Malgun Gothic",system-ui,sans-serif}
+  .bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 16px;font-size:13px}.bar a{color:#ffd36b}
+  .bar button{font:inherit;padding:4px 10px;background:#2a2f38;color:#e6e9ee;border:1px solid #5b6475;cursor:pointer}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:20px;padding:0 16px 24px}
+  .card{container-type:inline-size;min-width:0}.card .frame{--u:calc(100cqw/960)}
+  .card h2{font-size:13px;font-weight:600;margin:0 0 6px;color:#aab3bf}.card h2 a{color:inherit}
+  .solo{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}
+  .frame{position:relative;width:calc(var(--u)*960);height:calc(var(--u)*540);overflow:hidden;background:var(--void)}
+  .solo .frame{--u:calc(min(100vw,100vh*16/9)/960)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+import { applyTheme } from '../app/apply-theme.js';
+import { loadingScreen, runLoading, LOADING_TIPS, LOADING_SECONDS } from '../app/loading.js';
+
+applyTheme(document.documentElement);
+const NAMES = { boot: '처음 켤 때', seed: '02 한 입의 용기 (먹이)', maze: '04 사장실로 가는 길 (길찾기)', 'office-investigation': '06 사장실 조사', press: '08 긴급 기자회견' };
+const only = new URLSearchParams(location.search).get('tip');
+const ids = only && LOADING_TIPS[only] ? [only] : Object.keys(LOADING_TIPS);
+const root = document.getElementById('root');
+root.innerHTML = only
+  ? `<div class="solo"><div class="frame" data-tip="${only}"></div></div>`
+  : `<div class="bar"><b>로딩 화면 시안</b><span>각 게임 안내 카드 직전 ${LOADING_SECONDS}초 · 처음 켤 때</span><button type="button" id="replay">다시 재생</button><a href="./screen-guide.html">화면 디자인 시안</a></div>
+     <div class="grid">${ids.map((id) => `<section class="card"><h2><a href="?tip=${id}">${NAMES[id]}</a></h2><div class="frame" data-tip="${id}"></div></section>`).join('')}</div>`;
+
+// 4초 채운 뒤 1초 쉬고 다시(시안 확인용 반복). '다시 재생'은 모든 화면을 처음부터
+let gen = 0;
+const stops = [];
+function loop(frame, g) {
+  if (g !== gen || !frame.isConnected) return;
+  frame.innerHTML = loadingScreen({ tip: LOADING_TIPS[frame.dataset.tip], base: '../' });
+  stops.push(runLoading(frame, { onDone: () => setTimeout(() => loop(frame, g), 1000) }));
+}
+function play() {
+  gen++; stops.splice(0).forEach((stop) => stop());
+  for (const frame of document.querySelectorAll('.frame')) loop(frame, gen);
+}
+document.getElementById('replay')?.addEventListener('click', play);
+play();
+</script>
+</body>
+</html>

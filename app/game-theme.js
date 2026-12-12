@@ -33,7 +33,7 @@ export const COLORS = {
 export const UI = {
   topBand: 72,                                          // 위쪽 72px = 상단 표시 자리
   hud: { x:24, y:9, w:300, h:60, row:27, gap:6 },      // 왼쪽 위 상태표 한 줄: 스테이지·포만도·시간(+기자회견 여론). app/gauge.js
-  system: { x:852, y:12, w:84, h:48 },                  // 처음으로
+  system: { x:870, y:12, w:66, h:34 },                  // 처음으로(12/12 2차: 84×48 → 66×34, 오른쪽 끝은 그대로)
   talk: { x:24, y:396, w:912, h:120, pad:20, name:{ x:42, y:378, h:30 } }, // 대화창(이동·대사 화면 공통)
   popup: { w:480, pad:24 },                             // 안내·결과 팝업(가운데)
   button: { h:36, padX:18, shadow:3 },
