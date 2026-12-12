@@ -265,7 +265,7 @@ function render(next) {
     const line = step.lines[state.lineIndex];
     if (step.id === 'prologue' && state.lineIndex === 0) {
       $('overlay').innerHTML = '<div class="prologue-shade"></div><button type="button" class="prologue-title" data-action="next" data-primary aria-label="프롤로그 넘기기"><span class="prologue-kicker">PROLOGUE</span><span class="prologue-headline">모두가 부러워하는<br>슈퍼스타, 기니.</span><span class="prologue-hint">SPACE · 다음</span></button>';
-      prologueTitleTimer = setTimeout(advancePrologueTitle, 2000);
+      prologueTitleTimer = setTimeout(advancePrologueTitle, 3000);
     } else {
     $('overlay').innerHTML = `<button type="button" class="talk-box panel" data-action="next" data-primary>${talkInner({ ...line, index: state.lineIndex, total: step.lines.length })}</button>`;
     }
