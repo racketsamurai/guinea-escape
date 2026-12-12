@@ -577,7 +577,10 @@ const guineaUnder = (pt) => !!pt && (state?.screen === 'game' ? flow.guineaAt(pt
 $('stage').addEventListener('pointerdown', (event) => {
   const pt = stagePoint(event); if (!pt) return;
   let hit = false;
-  if (state?.screen === 'game') hit = flow.pet(pt.x / CODE_SCALE, pt.y / CODE_SCALE);
+  if (state?.screen === 'game') {
+    if (flow.pointer(pt.x / CODE_SCALE, pt.y / CODE_SCALE)) return; // 사장실 숫자판 등 마우스로 누르는 UI(소리는 게임이 냄)
+    hit = flow.pet(pt.x / CODE_SCALE, pt.y / CODE_SCALE);
+  }
   else { const i = endingGuineaAt(pt.x, pt.y); if (i >= 0) { endingPets.set(i, Date.now()); hit = true; } }
   if (hit) { sound.play('guinea-wheek'); rub = { x: pt.x, y: pt.y, dist: 0 }; }
 });
@@ -625,7 +628,8 @@ document.addEventListener('keydown',(event) => {
     return;
   }
   if (state?.screen === 'game') {
-    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','KeyE','KeyP'].includes(event.code)) { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','Backspace','KeyE','KeyP'].includes(event.code)
+      || /^(?:Digit|Numpad)\d$/u.test(event.code)) { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
     return;
   }
   // 대사 화면: → ↓ 도 다음 대사, ← 는 앞 대사(안내에는 Space만 적지만 방향키·클릭도 됩니다)

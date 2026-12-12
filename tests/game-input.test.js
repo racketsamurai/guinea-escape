@@ -9,9 +9,9 @@ test('held keys move continuously but generate only one command per physical pre
   i.keyUp('ArrowLeft');i.keyDown('ArrowLeft');
   assert.deepEqual(i.read().commands,['left']);
 });
-test('rapid input order is preserved; clearing between scenes removes queued and held input',()=>{
+test('WASD movement does not queue action commands; clearing removes queued and held input',()=>{
   const i=input();for(const code of ['KeyA','KeyW','KeyD']){i.keyDown(code);i.keyUp(code);}
-  assert.deepEqual(i.read().commands,['left','up','right']);
+  assert.deepEqual(i.read().commands,[]);
   i.keyDown('ArrowDown');i.clear();assert.deepEqual(i.read(),{x:0,y:0,commands:[]});
 });
 test('touch controls provide one command per pointer press and release their held movement',()=>{
@@ -21,9 +21,19 @@ test('touch controls provide one command per pointer press and release their hel
 });
 test('WASD-only mode ignores arrow keys and touch movement',()=>{
   const i=input();i.keyDown('ArrowLeft');i.keyDown('KeyD');i.pointerDown(1,'up');
-  assert.deepEqual(i.read({wasdOnly:true}),{x:1,y:0,commands:['left','right','up']});
+  assert.deepEqual(i.read({wasdOnly:true}),{x:1,y:0,commands:['left','up']});
 });
 test('P toggles the maze layout preview command',()=>{
   const i=input();i.keyDown('KeyP');
   assert.deepEqual(i.read().commands,['preview']);
+});
+test('top-row and numpad digits become single keypad commands',()=>{
+  const i=input();
+  i.keyDown('Digit1');i.keyDown('Digit1',true);i.keyUp('Digit1');
+  i.keyDown('Numpad0');
+  assert.deepEqual(i.read().commands,['digit1','digit0']);
+});
+test('Backspace becomes a single command for deleting one keypad digit',()=>{
+  const i=input();i.keyDown('Backspace');
+  assert.deepEqual(i.read().commands,['backspace']);
 });

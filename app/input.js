@@ -1,11 +1,14 @@
 // act = 말하기·살펴보기(Space, Enter, E). 이동에는 영향을 주지 않고 단발 명령으로만 들어갑니다.
-const directions={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'act',Enter:'act',KeyE:'act',KeyP:'preview'};
+const directions={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'act',Enter:'act',Backspace:'backspace',KeyE:'act',KeyP:'preview'};
 export function createGameInput(){
   const held=new Map(),pointers=new Map(),commands=[];
   return {
     keyDown(code,repeat=false){
-      const key=directions[code];if(!key)return false;
-      if(!repeat&&!held.has(code))commands.push(key);
+      const digit=/^(?:Digit|Numpad)(\d)$/u.exec(code)?.[1];
+      const key=directions[code] ?? (digit ? `digit${digit}` : null);if(!key)return false;
+      // WASD only moves. Arrow presses also produce one-shot directions for
+      // screens such as the diary, where arrows turn pages.
+      if(!repeat&&!held.has(code)&&!['KeyW','KeyA','KeyS','KeyD'].includes(code))commands.push(key);
       held.set(code,key);return true;
     },
     keyUp(code){held.delete(code);},

@@ -84,6 +84,7 @@ export function createFlow({ steps, createGame, clearInput = () => {}, onChange 
     pet(x, y) { return state.screen === 'game' && steps[state.index]?.kind === 'explore' && !!active?.pet?.(x, y); },
     // 마우스가 기니 위에 있는지만 확인(움찔 없음): 커서 모양·문지르기 하트용
     guineaAt(x, y) { return state.screen === 'game' && steps[state.index]?.kind === 'explore' && !!active?.guineaAt?.(x, y); },
+    pointer(x, y) { return state.screen === 'game' && !!active?.pointer?.(x, y); },
     update(dt, input) { if (state.screen === 'game') active?.update(dt, input); },
     draw() { if (state.screen === 'game') active?.draw(); },
     dispose,
