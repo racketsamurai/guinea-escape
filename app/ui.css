@@ -117,24 +117,24 @@
 .prologue-hint{position:absolute;bottom:calc(var(--u)*28);right:calc(var(--u)*38);font-size:calc(var(--u)*12);color:#e4ddce}
 .prologue-title:focus-visible{outline:calc(var(--u)*3) solid #e5c58b;outline-offset:calc(var(--u)*-7)}
 
-/* 엔딩 전용 선택창: main 공통 폰트/타이포 토큰을 그대로 사용 */
+/* 엔딩 선택: main 타이포·팔레트 유지, 넓은 가로 비율과 명확한 선택 상태 */
 .final-choice-screen{
   position:absolute;inset:0;z-index:5;box-sizing:border-box;
   display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(rgba(20,19,29,.50),rgba(20,19,29,.59)),
+  background:linear-gradient(rgba(20,19,29,.49),rgba(20,19,29,.58)),
     url('../assets/story/bg-guinea-study-night.png') center/cover no-repeat;
   font-family:var(--font);-webkit-font-smoothing:none;
 }
 .final-choice-panel{
-  box-sizing:border-box;width:calc(var(--u)*420);max-width:86%;
+  box-sizing:border-box;width:calc(var(--u)*492);max-width:90%;
   background:var(--paper);color:var(--ink);
   border:calc(var(--u)*var(--bd)) solid var(--frame);
   box-shadow:calc(var(--u)*var(--bd)) calc(var(--u)*var(--bd)) 0 var(--outline);
-  padding:calc(var(--u)*19) calc(var(--u)*25) calc(var(--u)*20);
+  padding:calc(var(--u)*22) calc(var(--u)*32) calc(var(--u)*24);
   text-align:center;
 }
 .final-choice-kicker{
-  display:block;margin:0 0 calc(var(--u)*8);
+  display:block;margin:0 0 calc(var(--u)*9);
   color:var(--inkSoft);font-size:calc(var(--u)*var(--t-small));
   font-weight:400;letter-spacing:0;
 }
@@ -144,16 +144,16 @@
   font-weight:700;white-space:nowrap;
 }
 .final-choice-question{
-  margin:calc(var(--u)*13) 0 calc(var(--u)*19);
+  margin:calc(var(--u)*13) 0 calc(var(--u)*24);
   color:var(--inkSoft);font-size:calc(var(--u)*var(--t-body));
   font-weight:400;line-height:1.5;
 }
 .final-choice-options{
-  display:flex;gap:calc(var(--u)*12);width:100%;
+  display:flex;gap:calc(var(--u)*18);width:100%;
 }
 .final-choice-option{
   flex:1;min-width:0;min-height:calc(var(--u)*var(--btn-h));
-  padding:calc(var(--u)*8) calc(var(--u)*7);
+  padding:calc(var(--u)*8) calc(var(--u)*10);
   border:calc(var(--u)*2) solid var(--wood);
   background:var(--wood);color:var(--paper);
   font-family:var(--font);font-size:calc(var(--u)*var(--t-body));
@@ -173,7 +173,7 @@
   outline-offset:calc(var(--u)*2);
 }
 .final-choice-help{
-  margin:calc(var(--u)*20) 0 0;
+  margin:calc(var(--u)*23) 0 0;
   font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);
   line-height:1.5;
 }
