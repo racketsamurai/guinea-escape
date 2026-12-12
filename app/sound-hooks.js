@@ -15,7 +15,8 @@ export function screenSounds(prev, next) {
   const same = !!prev && prev.screen === next.screen && prev.index === next.index;
   if (next.screen === 'story' && !(same && prev.lineIndex === next.lineIndex)) {
     const phone = lookAt(step?.lines, next.lineIndex, step?.look)?.phone;
-    if (phone?.kind === 'sns') out.push({ name: same ? 'phone-swipe' : 'phone-open' });
+    const wasSns = same && lookAt(step?.lines, prev.lineIndex, step?.look)?.phone?.kind === 'sns'; // 바로 앞 줄도 SNS였으면 넘기기, 아니면 휴대폰 열기
+    if (phone?.kind === 'sns') out.push({ name: wasSns ? 'phone-swipe' : 'phone-open' });
     else if (phone?.kind === 'message') out.push({ name: 'phone-message' });
     else if (prev?.screen === 'story') out.push({ name: 'ui-talk-next' });
     if (!same && step?.id === 'outro') out.push({ name: 'mystery-sting', delay: .1 });

@@ -40,5 +40,5 @@ test('petting works in the walking scenes (room, hall, office investigation) but
 
 test('the hall tells the player to pet the guinea', () => {
   const hall = storySteps.find((s) => s.id === 'hall');
-  assert.ok(hall.opening.some((line) => line.text === '기니를 쓰다듬어 보세요.'));
+  assert.ok(hall.opening.some((line) => line.text.includes('기니를 쓰다듬')));
 });

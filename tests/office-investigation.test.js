@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createOfficeInvestigation, OFFICE_INVESTIGATION } from '../games/office-investigation/game.js';
 import { storySteps } from '../story/script.js';
 import { art } from '../app/art.js';
+import { createGameInput } from '../app/input.js';
 import { officeArt } from '../assets/manifest.js';
 import { sound } from '../app/sound.js';
 
@@ -244,53 +245,33 @@ test('checking both password clues does not trigger an extra safe-location line'
   'all password-clue exclamation marks should disappear');
 });
 
-test('the trophy can be inspected without affecting clue progress', () => {
+test('the trophies are decoration without an exclamation mark or interaction dialogue', () => {
   const step = storySteps.find(({ id }) => id === 'office-investigation');
   const context = setup(step);
-  interact(context);
-  interact(context);
+  closeTalk(context);
   const { spots } = OFFICE_INVESTIGATION;
-  walkTo(context, spots.memo.x, spots.memo.y);
-  interact(context);
-  interact(context);
-  interact(context);
-  walkTo(context, spots.diary.x, spots.diary.y);
-  interact(context);
-  for (let page = 0; page < 5; page++) update(context, { commands: ['right'] });
-  interact(context);
-  interact(context);
   context.bangRects.length = 0;
   context.game.draw();
-  const hasTrophyMarker = () => context.bangRects.some(([x, y]) =>
-    Math.abs(x - spots.trophy.mark.x) <= 8 && y <= spots.trophy.mark.y && y >= spots.trophy.mark.y - 30);
-  assert.ok(hasTrophyMarker(), 'the trophy should have a marker before it is inspected');
-  const before = context.reports.at(-1).progress;
+  assert.ok(!context.bangRects.some(([x, y]) => x >= 100 && x <= 116 && y >= 40 && y <= 100),
+    'no exclamation mark should appear above the trophies');
   walkTo(context, spots.trophy.x, spots.trophy.y);
   interact(context);
-  assert.ok(!OFFICE_INVESTIGATION.clues.includes('trophy'));
-  assert.equal(context.reports.at(-1).talk?.text, '올해의 신인상 트로피네. 기니 데뷔가 언제였더라?');
-  assert.equal(context.reports.at(-1).progress, before);
-  interact(context);
-  context.bangRects.length = 0;
-  context.game.draw();
-  assert.ok(!hasTrophyMarker(), 'the trophy marker should disappear after inspecting it');
+  assert.equal(context.reports.at(-1).talk, null, 'the trophies should not open a message');
 });
 
 test('calendar and car use the requested dialogue', () => {
   const spots = storySteps.find(({ id }) => id === 'office-investigation').spots;
   assert.deepEqual(spots.calendar, [
-    { speaker: '기니', text: '사장이 4월에 기니를 처음 봤다고 했지.' },
+    { speaker: '기니', text: '오늘도 돈이 들어오고, 늘 통장 잔고는 불어나네?' },
+    { speaker: '기니', text: '윽 이 노잼  2행시는 뭐야?' },
   ]);
   assert.deepEqual(spots.memo, [
-    { speaker: '메모', text: '금고 비밀번호는 까먹지 않게 중요한 날짜로 해둬야지. 일기에도 좀 특별하게 적어둘 거야.' },
-  ]);
-  assert.deepEqual(spots.trophy, [
-    { speaker: '기니', text: '올해의 신인상 트로피네. 기니 데뷔가 언제였더라?' },
+    { speaker: '메모', text: '금고 비밀번호는 까먹지 않게\n중요한 날짜 4자리로 해둬야겠어.\n일기에도 특별하게 적어두면\n고품격 아재개그는 나만 이해하겠지 ㅎㅎ' },
   ]);
   assert.deepEqual(spots.car, [
     { speaker: '기니', text: '람보르기니를 정말 갖고 싶었나보네. 사장에게 중요한 의미일 수 있겠어.' },
   ]);
-  assert.deepEqual(OFFICE_INVESTIGATION.spots.trophy.mark, { x: 108, y: 73 }, 'the trophy marker should float above the two trophies');
+  assert.equal(OFFICE_INVESTIGATION.spots.trophy.mark, undefined, 'trophies should not have a marker position');
 });
 
 test('calendar and car interactions do not increase progress', () => {
@@ -306,6 +287,7 @@ test('calendar and car interactions do not increase progress', () => {
   const progressAfterMemo = context.reports.at(-1).progress;
 
   walkTo(context, spots.calendar.x, spots.calendar.y);
+  interact(context);
   interact(context);
   interact(context);
   assert.equal(context.reports.at(-1).progress, progressAfterMemo,
@@ -369,25 +351,119 @@ test('the safe keypad is available without inspecting the clue exclamation marks
     'opening the keypad should not require the password clues to be checked');
 });
 
-test('the safe keypad cancel button closes the input and lets Guinea move away', () => {
-  const context = setup();
+test('the safe keypad accepts number keys and mouse clicks', () => {
+  const context = setup({
+    spots: {
+      safe: [{ speaker: '기니', text: '비밀번호를 입력하자.' }],
+      safeOpened: [{ speaker: '기니', text: '금고가 열렸다.' }],
+    },
+    complete: [],
+  });
   const { spots } = OFFICE_INVESTIGATION;
   walkTo(context, spots.curtain.x, spots.curtain.y);
   interact(context);
   walkTo(context, spots.safe.x, spots.safe.y);
   interact(context);
   interact(context);
-  for (let i = 0; i < 3; i++) navigate(context, { y: 1 });
+
+  update(context, { commands: ['digit1', 'digit0'] });
+  assert.ok(context.textCalls.some(([value]) => value === '1 0 _ _'),
+    'number keys should add digits to the code');
+  context.game.pointer(324, 261); // 0
+  context.game.pointer(266, 193); // 4
+  assert.ok(context.textCalls.some(([value]) => value === '1 0 _ _'));
+  context.game.draw();
+  assert.ok(context.textCalls.some(([value]) => value === '1 0 0 4'),
+    'clicking keypad buttons should add their digits');
+  context.game.pointer(382, 261); // 확인
+  assert.equal(context.reports.at(-1).talk?.text, '금고가 열렸다.');
+});
+
+test('Space and Enter confirm a code entered with number keys', () => {
+  const openKeypad = (context) => {
+    const { spots } = OFFICE_INVESTIGATION;
+    walkTo(context, spots.curtain.x, spots.curtain.y);
+    interact(context);
+    walkTo(context, spots.safe.x, spots.safe.y);
+    interact(context);
+    interact(context);
+  };
+  for (const confirm of ['Space', 'Enter']) {
+    const context = setup({
+      spots: {
+        safe: [{ speaker: '기니', text: '비밀번호를 입력하자.' }],
+        safeOpened: [{ speaker: '기니', text: '금고가 열렸다.' }],
+      },
+      complete: [],
+    });
+    openKeypad(context);
+    const controls = createGameInput();
+    for (const digit of ['Digit1', 'Digit0', 'Digit0', 'Digit4']) {
+      controls.keyDown(digit);
+      controls.keyUp(digit);
+    }
+    update(context, controls.read());
+    controls.keyDown(confirm);
+    update(context, controls.read());
+    assert.equal(context.reports.at(-1).talk?.text, '금고가 열렸다.');
+  }
+});
+
+test('Space and Enter confirm a code entered by clicking keypad digits', () => {
+  for (const confirm of ['Space', 'Enter']) {
+    const context = setup({
+      spots: {
+        safe: [{ speaker: '기니', text: '비밀번호를 입력하자.' }],
+        safeOpened: [{ speaker: '기니', text: '금고가 열렸다.' }],
+      },
+      complete: [],
+    });
+    const { spots } = OFFICE_INVESTIGATION;
+    walkTo(context, spots.curtain.x, spots.curtain.y);
+    interact(context);
+    walkTo(context, spots.safe.x, spots.safe.y);
+    interact(context);
+    interact(context);
+    for (const [px, py] of [[266, 159], [324, 261], [324, 261], [266, 193]]) {
+      context.game.pointer(px, py);
+    }
+
+    const controls = createGameInput();
+    controls.keyDown(confirm);
+    update(context, controls.read());
+    assert.equal(context.reports.at(-1).talk?.text, '금고가 열렸다.');
+  }
+});
+
+test('the keypad erase button and Backspace delete one digit, and X exits the keypad', () => {
+  const context = setup({
+    spots: { safe: [{ speaker: '기니', text: '비밀번호를 입력하자.' }] },
+    complete: [],
+  });
+  const { spots } = OFFICE_INVESTIGATION;
+  walkTo(context, spots.curtain.x, spots.curtain.y);
+  interact(context);
+  walkTo(context, spots.safe.x, spots.safe.y);
+  interact(context);
+  interact(context);
+  update(context, { commands: ['digit1', 'digit0'] });
+  const controls = createGameInput();
+  controls.keyDown('Backspace');
+  update(context, controls.read());
+  assert.ok(context.textCalls.some(([value]) => value === '1 _ _ _'),
+    'Backspace should remove only the last digit');
+
+  context.game.pointer(266, 261); // ⌫
   context.textCalls.length = 0;
   context.game.draw();
-  assert.ok(context.textCalls.some(([value]) => value === '취소'),
-    'the former delete button should be labeled 취소');
-  interact(context);
+  assert.ok(context.textCalls.some(([value]) => value === '_ _ _ _'),
+    'clicking ⌫ should remove one more digit without closing the keypad');
 
+  context.game.pointer(445, 91); // X
   context.textCalls.length = 0;
   context.game.draw();
   assert.ok(!context.textCalls.some(([value]) => value === '금고 비밀번호'),
-    'selecting 취소 should close the keypad');
+    'clicking X should close the keypad');
   const xBeforeMove = context.position.x;
   update(context, { x: 1, y: 0 });
   assert.ok(context.position.x > xBeforeMove,
@@ -434,6 +510,7 @@ test('the full office route lets Guinea inspect the contract, accounts, diary an
       interact(context);
     }
   }
+  closeTalk(context);
   walkAxis(context, 'x', 470);
   walkAxis(context, 'y', spots.curtain.y);
   walkAxis(context, 'x', spots.curtain.x);
@@ -456,7 +533,7 @@ test('the full office route lets Guinea inspect the contract, accounts, diary an
     interact(context);
   }
   assert.deepEqual(context.result(), { success: true, score: 7 }, JSON.stringify({ report: context.reports.at(-1), position: context.position }));
-  for (const effect of ['interact', 'door-open', 'key-clack', 'progress-up', 'game-clear']) {
+  for (const effect of ['interact', 'door-open', 'key-correct', 'key-clack', 'progress-up', 'game-clear']) {
     assert.ok(played.includes(effect), `expected ${effect} sound`);
   }
   assert.ok(!played.includes('target-near'), 'the exclamation mark should not play an alert sound');
@@ -538,8 +615,8 @@ test('the room uses the new assets, preserves clues in the drawer, and reveals t
       fill === '#fffdf5' && args[0] === 88 && args[1] === 20 && args[2] === 464 && args[3] === 330),
     'the memo should use the same page size as the diary');
     const memoLines = context.textCalls.filter(([value]) =>
-      ['금고 비밀번호는 까먹지 않게 중요한 날짜로 해둬야지.', '일기에도 좀 특별하게 적어둘 거야.'].includes(value));
-    assert.equal(memoLines.length, 2);
+      ['금고 비밀번호는 까먹지 않게', '중요한 날짜 4자리로 해둬야겠어.', '일기에도 특별하게 적어두면', '고품격 아재개그는 나만 이해하겠지 ㅎㅎ'].includes(value));
+    assert.equal(memoLines.length, 4);
     assert.ok(memoLines.every(([, x, , width, height, size]) =>
       x === 120 && width === 400 && height === 44 && size === 14),
     'the memo content should use the diary text size and line spacing');
@@ -623,13 +700,13 @@ test('the boss diary pages turn between dated entries with corner arrow buttons'
     ['소속사 운영이 힘들다...', '하지만 무슨 수를 써서라도', '반드시 난 부자가 될 거야.'],
     ['스타성 있는 기니피그 한 마리를 발견했다.', '지능이 그렇게 높은 것 같지도 않고..', '얘를 잘만 키우면 떼돈을 벌 것 같다.'],
     ['기니를 초고속으로 데뷔시켰다.', '미디어 반응은 꽤 나쁘지 않다.', '역시 내 안목이란.', '벌써부터 돈냄새가 솔솔 나는 기분~'],
-    ['일평생 본 적 없는 금액이 통장에 찍혀 있다.', '영원한 드림카였던 람보르기니도 계약했다.', '공부를 못 하니까 정산이 이상한 줄도 모르는 것 같다 ㅋㅋ', '사장하길 참 잘했다.'],
+    ['일평생 본 적 없는 금액이 통장에 찍혀 있다.', '영원한 드림카였던 람보르기니도 계약했다.', '공부를 못 하니까 정산이 이상한 줄도 모른다 ㅋㅋ', '사장의 삶이 이렇게 행복하다니..'],
     ['만약에 기니가 회사 나간다고 하면', '터뜨릴 이슈를 좀 모아야겠다.', '기자 인맥도 미리 좀 쌓아둬야겠다.'],
     ['갑자기 누가 내 금고를 털어가는 악몽을 꿨다.', '깨자마자 얼마나 식겁했는지..', '불법 침입이 감지되면 3분 안에', '보안업체가 출동하도록 해야겠다.'],
   ];
 
   assert.ok(renderedText().includes(dates[0]));
-  assert.ok(renderedText().includes('방향키로 넘기기 · Space를 눌러 닫기'));
+  assert.ok(renderedText().includes('방향키·Space·화면 클릭으로 넘기기 · 마지막 쪽에서 Space로 닫기'));
   assert.ok(entries[0].every((line) => renderedText().includes(line)), renderedText());
   const firstPageLines = context.textCalls.filter(([value]) => entries[0].includes(value));
   assert.equal(firstPageLines.length, entries[0].length);
@@ -682,6 +759,34 @@ test('the boss diary pages turn between dated entries with corner arrow buttons'
   }
 });
 
+test('Space and clicking either side of the diary turn pages', () => {
+  const context = setup();
+  const { spots } = OFFICE_INVESTIGATION;
+  walkTo(context, spots.memo.x, spots.memo.y);
+  interact(context);
+  interact(context);
+  interact(context);
+  walkTo(context, spots.diary.x, spots.diary.y);
+  interact(context);
+
+  context.game.update(.03, { commands: ['act'] });
+  context.game.draw();
+  assert.ok(context.textCalls.some(([value]) => value === '2026/04/14'),
+    'Space should advance to the next diary page');
+
+  assert.equal(context.game.pointer(500, 180), true, 'clicking the right page should be handled');
+  context.textCalls.length = 0;
+  context.game.draw();
+  assert.ok(context.textCalls.some(([value]) => value === '2026/05/31'),
+    'clicking the right page should advance the diary');
+
+  assert.equal(context.game.pointer(140, 180), true, 'clicking the left page should be handled');
+  context.textCalls.length = 0;
+  context.game.draw();
+  assert.ok(context.textCalls.some(([value]) => value === '2026/04/14'),
+    'clicking the left page should turn back');
+});
+
 test('the diary keeps its exclamation mark until all six pages are read', () => {
   const context = setup();
   const { spots } = OFFICE_INVESTIGATION;
@@ -696,7 +801,7 @@ test('the diary keeps its exclamation mark until all six pages are read', () => 
   assert.ok(diaryMarkShown(), 'the diary should start with an exclamation mark');
   interact(context); // 일기 열기
   update(context, { commands: ['right'] });
-  interact(context); // 2쪽에서 닫기
+  context.game.pointer(20, 20); // 일기 바깥을 눌러 2쪽에서 닫기
   assert.ok(diaryMarkShown(), 'closing early should keep the exclamation mark');
   interact(context); // 다시 열기
   for (let i = 0; i < 5; i++) update(context, { commands: ['right'] });
@@ -733,6 +838,24 @@ test('reading both the memo and diary prompts Guinea to find the safe and its co
     'the calendar clue mark should appear after the diary is read');
 });
 
+test('the memo displays the updated four lines', () => {
+  const context = setup(storySteps.find(({ id }) => id === 'office-investigation'));
+  closeTalk(context);
+  const { spots } = OFFICE_INVESTIGATION;
+  walkTo(context, spots.memo.x, spots.memo.y);
+  interact(context);
+  context.textCalls.length = 0;
+  context.game.draw();
+  for (const line of [
+    '금고 비밀번호는 까먹지 않게',
+    '중요한 날짜 4자리로 해둬야겠어.',
+    '일기에도 특별하게 적어두면',
+    '고품격 아재개그는 나만 이해하겠지 ㅎㅎ',
+  ]) {
+    assert.ok(context.textCalls.some(([value]) => value === line), `memo should show: ${line}`);
+  }
+});
+
 test('checked evidence can be opened again after its exclamation mark is gone', () => {
   const context = setup({ spots: { calendar: [{ speaker: '기니', text: '달력 다시 보기' }] }, complete: [] });
   const { spots } = OFFICE_INVESTIGATION;
@@ -748,20 +871,28 @@ test('checked evidence can be opened again after its exclamation mark is gone', 
   context.textCalls.length = 0;
   interact(context); // 다 읽은 일기 다시 열기
   assert.ok(context.textCalls.some(([value]) => value === '2026/01/30'), 'the diary should reopen from the first page');
-  interact(context);
+  context.game.pointer(20, 20); // 일기 바깥을 눌러 닫기
   walkTo(context, spots.calendar.x, spots.calendar.y);
   interact(context); interact(context); // 달력 확인(대사 1줄)
   interact(context); // 다시 보기
   assert.equal(context.reports.at(-1).talk?.text, '달력 다시 보기', 'the calendar line should play again');
 });
 
-test('the office investigation has a three-minute timer and flashing red lights in its final ten seconds', () => {
+test('the office investigation has a three-minute timer and flashing red lights in its final twenty seconds', () => {
   const context = setup();
   assert.equal(context.reports.at(-1).seconds, 180);
 
-  context.game.update(170, {});
+  context.game.update(159, {});
   context.game.draw();
-  assert.equal(context.reports.at(-1).seconds, 10);
+  assert.equal(context.reports.at(-1).seconds, 21);
+  assert.ok(!context.rectCalls.some(({ fill }) =>
+    Array.isArray(fill) && fill[0] === 255 && fill[1] === 0 && fill[2] === 0),
+  'the emergency light should stay off before the final twenty seconds');
+
+  context.rectCalls.length = 0;
+  context.game.update(1, {});
+  context.game.draw();
+  assert.equal(context.reports.at(-1).seconds, 20);
   assert.ok(context.rectCalls.some(({ fill, args }) =>
     Array.isArray(fill) && fill[0] === 255 && fill[1] === 0 && fill[2] === 0
       && args[0] === 0 && args[1] === 0 && args[2] === 640 && args[3] === 360),
@@ -770,12 +901,12 @@ test('the office investigation has a three-minute timer and flashing red lights 
   context.rectCalls.length = 0;
   context.game.update(.5, {});
   context.game.draw();
-  assert.equal(context.reports.at(-1).seconds, 9.5);
+  assert.equal(context.reports.at(-1).seconds, 19.5);
   assert.ok(!context.rectCalls.some(({ fill }) =>
     Array.isArray(fill) && fill[0] === 255 && fill[1] === 0 && fill[2] === 0),
   'the emergency light should switch off between flashes');
 
-  context.game.update(9.5, {});
+  context.game.update(19.5, {});
   assert.deepEqual(context.result(), {
     success: false,
     score: 0,
@@ -838,7 +969,7 @@ test('after every marker is checked, Guinea wonders where the safe is, then hint
   for (let page = 0; page < 5; page++) update(context, { commands: ['right'] });
   interact(context);
   closeTalk(context);
-  for (const id of ['calendar', 'car', 'trophy']) {
+  for (const id of ['calendar', 'car']) {
     assert.notEqual(context.reports.at(-1).talk?.text, '금고가 과연 어디 있을까?', `no hint while ${id} still has a marker`);
     walkTo(context, spots[id].x, spots[id].y);
     interact(context);

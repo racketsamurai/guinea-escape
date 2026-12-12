@@ -1,15 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMazeGame, GUARD_PATROLS, OFFICE_LAYOUT, FURNITURE_SIZE, lightFanIntersectsRect } from '../games/maze/game.js';
+import { storySteps } from '../story/script.js';
+
+test('the maze briefing explains that narrow furniture gaps are impassable', () => {
+  const maze = storySteps.find(({ id }) => id === 'maze');
+  assert.ok(maze.brief.rules.some(([, text]) => text === '좁은 가구 틈 사이로는 지나갈 수 없어요.'));
+});
 
 function setup(guardPatrols) {
   const position = {};
   let triangles = [];
+  const fills = [];
   let lastFrame;
   let finishFrame;
   const p = {
     background() {},
-    fill() {},
+    fill(...args) { fills.push(args); },
     noStroke() {},
     rect() {},
     image() {},
@@ -39,10 +46,37 @@ function setup(guardPatrols) {
   game.start();
   game.draw();
   return {
-    game, position, reports, result: () => result,
+    game, position, reports, fills, result: () => result,
     finishFrame: () => finishFrame, frame: () => lastFrame,
   };
 }
+
+test('guard flashlight cones are translucent', () => {
+  const context = setup();
+  assert.ok(context.fills.some((fill) => fill[0] === 255 && fill[1] === 223 && fill[2] === 142 && fill[3] === 118));
+});
+
+test('all office sofas are lowered by three pixels', () => {
+  assert.deepEqual(OFFICE_LAYOUT.filter(({ type }) => type === 'sofa').map(({ y }) => y), [105, 133, 133]);
+});
+
+test('guard patrol routes stay clear of furniture', () => {
+  const context = setup();
+  for (let frame = 0; frame < 900; frame++) {
+    context.game.update(0.016, {});
+    context.game.draw();
+    const guardLights = context.frame().triangles.slice(12);
+    for (const index of [0, 14]) {
+      const [x, y] = guardLights[index];
+      for (const item of OFFICE_LAYOUT) {
+        const size = FURNITURE_SIZE[item.type];
+        const overlapsFurniture = x - 14 < item.x + size.w && x + 14 > item.x
+          && y - 10 < item.y + size.h && y + 10 > item.y;
+        assert.equal(overlapsFurniture, false, `guard at (${x.toFixed(1)}, ${y.toFixed(1)}) entered ${item.type}`);
+      }
+    }
+  }
+});
 
 function playerWasInGuardLight(frame) {
   if (!frame) return false;
@@ -75,13 +109,12 @@ function walk(context, points) {
   }
 }
 
-// 사장실 문 앞 경비원(GUARD_PATROLS[1], 한 바퀴 약 12초)이 등을 돌릴 때까지 통로(450, 180)에서 기다렸다가 지나감.
-// 기다림 0.9~1.0초 또는 7~8초면 통과(0.1초 단위로 확인) → 넉넉한 쪽 가운데 7.5초.
-const SAFE_ROUTE = [[320, 316], [320, 276], [450, 276], [450, 180], { wait: 7.5 }, [572, 180], [572, 108], [572, 118]];
+// 사장실 문 앞 경비원(GUARD_PATROLS[1])이 등을 돌릴 때까지 통로(450, 180)에서 기다렸다가 지나감.
+const SAFE_ROUTE = [[320, 316], [320, 276], [450, 276], [450, 180], { wait: 0.9 }, [572, 180], [572, 108], [572, 118]];
 
 test('the maze route reaches the boss door', () => {
   const context = setup();
-  assert.equal(context.reports[0].seconds, 20);
+  assert.equal(context.reports[0].seconds, 25);
   assert.equal(context.reports[0].progress, 0);
   assert.equal(GUARD_PATROLS.length, 2);
   assert.ok(GUARD_PATROLS.some(({ route }) => route.length >= 2));
@@ -143,8 +176,12 @@ test('furniture blocks movement', () => {
   assert.equal(FURNITURE_SIZE['desk-quad'].w, 199 * 2 / 3);
 });
 
-test('time runs out after 20 seconds', () => {
-  const context = setup();
-  walk(context, [[100, 316], [100, 165], { wait: 25 }]);
+test('time runs out after 25 seconds', () => {
+  const context = setup([]);
+  assert.equal(context.reports[0].seconds, 25);
+  context.game.update(24, {});
+  assert.equal(context.result(), undefined);
+  assert.equal(context.reports.at(-1).seconds, 1);
+  context.game.update(1, {});
   assert.equal(context.result()?.success, false);
 });

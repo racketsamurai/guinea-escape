@@ -116,7 +116,7 @@ const displaySpeaker = (speaker) => (speaker === '기니' || speaker === '나' ?
 // 대사 속 기호: [!] = 방에서 쓰는 픽셀 느낌표, [Space] = 키보드 키 모양(크기는 ui.css .ico-bang·.key)
 const BANG_ICON = `<svg class="ico-bang" role="img" aria-label="느낌표" viewBox="0 0 ${BANG[0].length} ${BANG.length}" shape-rendering="crispEdges">${BANG.flatMap((row, y) => [...row].map((c, x) => (BANG_COLORS[c] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${BANG_COLORS[c]}"/>` : ''))).join('')}</svg>`;
 const lineText = (text) => safe(text).replaceAll('[!]', BANG_ICON).replace(/\[(Space|Enter|E)\]/g, '<kbd class="key">$1</kbd>');
-const talkInner = ({ speaker, text, aside, index, total }) => `<span class="name-tag">${safe(displaySpeaker(speaker))}</span>${aside ? `<span class="aside">${safe(aside)}</span>` : ''}<p class="line">${lineText(text)}</p><span class="next">${index+1} / ${total} · Space ▼</span>`;
+const talkInner = ({ speaker, text, aside, index, total }) => `<span class="name-tag">${safe(displaySpeaker(speaker))}</span>${aside ? `<span class="aside">${safe(aside)}</span>` : ''}<p class="line">${String(text).split("\n").map(lineText).join("<br>")}</p><span class="next">${index+1} / ${total} · Space ▼</span>`;
 
 function clearInput() { controls.clear();homeControls.clear(); }
 function focusNickname() {
@@ -245,7 +245,13 @@ function report({ seconds, progress, food, combo, completed, phase, reaction, pr
 // 지금 장면의 배경음악(assets/sound/bgm.js)
 const sceneMusic = () => sound.music(bgmFor(state?.screen === 'home' ? 'home' : state?.step?.id ?? 'ending', themePick()));
 const themePick = () => { try { return localStorage.getItem(THEME_KEY) ?? undefined; } catch { return undefined; } };
+let endingSelection = 'human';
+let prologueTitleTimer = null;
+function advancePrologueTitle() {
+  if (state?.screen === 'story' && state.step?.id === 'prologue' && state.lineIndex === 0 && !leaving) flow?.next();
+}
 function render(next) {
+  if (prologueTitleTimer !== null) { clearTimeout(prologueTitleTimer); prologueTitleTimer = null; }
   for (const cue of screenSounds(state, next)) sound.play(cue.name, cue); // 대사 넘김·팝업·결과 소리
   // 게임 → 실패 결과: 캔버스에 남아 있는 마지막 장면을 찍어 두고 결과 창 뒤에 그대로 보여 줍니다.
   if (next.screen === 'result' && !next.result?.success && state?.screen === 'game' && pInst) lastFrame = pInst.get();
@@ -282,7 +288,17 @@ function render(next) {
   } else if (state.screen === 'story') {
     // 대사 화면(확대 일러스트): 대화창을 누르거나 Enter·Space로 다음 줄
     const line = step.lines[state.lineIndex];
+    if (step.id === 'prologue' && state.lineIndex === 0) {
+      $('overlay').innerHTML = '<div class="prologue-shade"></div><button type="button" class="prologue-title" data-action="next" data-primary aria-label="프롤로그 넘기기"><span class="prologue-kicker">PROLOGUE</span><span class="prologue-headline">모두가 부러워하는<br>슈퍼스타, 기니.</span><span class="prologue-hint">Space · 다음</span></button>';
+      prologueTitleTimer = setTimeout(advancePrologueTitle, 3000);
+    } else if (line?.silent) {
+      $('overlay').innerHTML = '<button type="button" class="ending-silent-scene" data-action="next" data-primary aria-label="다음 장면"><span>Space · 다음</span></button>';
+    } else {
     $('overlay').innerHTML = `<button type="button" class="talk-box panel" data-action="next" data-primary>${talkInner({ ...line, index: state.lineIndex, total: step.lines.length })}</button>`;
+    }
+  } else if (state.screen === 'choice') {
+    endingSelection = 'human';
+    $('overlay').innerHTML = '<section class="final-choice-screen" role="group" aria-label="마지막 선택"><div class="final-choice-panel"><span class="final-choice-kicker">CHAPTER 09</span><h1 class="final-choice-title">마지막 선택</h1><div class="final-choice-portrait" aria-hidden="true"><img src="./assets/story/portrait-guinea-bust-neutral.png" alt=""></div><p class="final-choice-question">이제 어떤 길을 선택할까?</p><div class="final-choice-options"><button type="button" data-action="choose-human" class="final-choice-option selected" aria-pressed="true">다시 사람으로!</button><button type="button" data-action="choose-guinea" class="final-choice-option" aria-pressed="false">이대로 기니로!</button></div><p class="final-choice-help">← → 선택 · Space 결정</p></div></section>';
   } else if (state.screen === 'brief') {
     $('overlay').innerHTML = briefCard(step);
   } else if (state.screen === 'game') {
@@ -300,7 +316,9 @@ function render(next) {
   }
 }
 // 엔딩 팝업: 기니들이 플레이어 이름에게 고마워함 → 처음(홈)으로
-const endingPopup = () => `<section class="popup panel ending-popup" role="dialog" aria-labelledby="ending-title"><h1 id="ending-title">${endingLines(playerName).map((line) => `<span class="line">${safe(line)}</span>`).join('')}</h1><div class="actions">${button('home','처음부터 다시 해보기',false,{mark:false})}</div></section>`;
+const endingPopup = () => state?.endingChoice === 'human'
+  ? `<section class="popup panel ending-popup" role="dialog" aria-labelledby="ending-title"><h1 id="ending-title">다시 돌아온 일상</h1><p>기니의 새로운 시작을 응원해 주세요!</p><div class="actions">${button('home','처음부터 다시 해보기',false,{mark:false})}</div></section>`
+  : `<section class="popup panel ending-popup" role="dialog" aria-labelledby="ending-title"><h1 id="ending-title">${endingLines(playerName).map((line) => `<span class="line">${safe(line)}</span>`).join('')}</h1><div class="actions">${button('home','처음부터 다시 해보기',false,{mark:false})}</div></section>`;
 function showEndingPopup() {
   if (endingPopupShown || state?.screen !== 'ending' || exhibitionNoticeAt !== null) return;
   endingPopupShown = true;
@@ -316,6 +334,7 @@ function fitEndingTitle() {
 // 엔딩 장면: 서울기니대학교 정문 + 작은 기니들이 총총총(960×540 그대로)
 function drawEnding(p) {
   const seconds = endingAt === null ? 0 : (Date.now() - endingAt) / 1000;
+  // 두 분기 모두 같은 기니대학교 정문과 뛰어노는 기니들로 마무리합니다.
   backdrop(p, endingPictures.university ?? pictures.home);
   p.noStroke();
   endingCrowd(seconds, { reduced: homeReduced }).forEach((g, i) => {
@@ -494,6 +513,14 @@ function act(action) {
     return;
   }
   if (action === 'home') { exhibitionHome(); return; }
+  if (state?.screen === 'choice') {
+    if (action === 'choose-human' || action === 'choose-guinea') { endingSelection = action === 'choose-human' ? 'human' : 'guinea'; flow.chooseEnding(endingSelection); return; }
+    if (action === 'choice-move') {
+      endingSelection = endingSelection === 'human' ? 'guinea' : 'human';
+      $('overlay').querySelectorAll('.final-choice-option').forEach((el) => (el.classList.toggle('selected', el.dataset.action === 'choose-' + endingSelection), el.setAttribute('aria-pressed', String(el.dataset.action === 'choose-' + endingSelection))));
+      return;
+    }
+  }
   if (leaving) return; // 화면이 어두워지는 중에는 다른 입력을 받지 않음
   if (action === 'next' && leavesStep()) { leaveWithFade(); return; }
   if (typeof flow[action] === 'function') flow[action]();
@@ -502,6 +529,20 @@ document.addEventListener('pointerdown', markExhibitionActivity, true);
 document.addEventListener('keydown', markExhibitionActivity, true);
 document.addEventListener('pointermove', (event) => { if (event.buttons) markExhibitionActivity(); }, true);
 setInterval(exhibitionTick, 250).unref?.(); // unref: Node 테스트에서는 이 타이머 때문에 프로그램이 안 끝나지 않게(브라우저에는 영향 없음)
+// 마우스와 키보드가 동일한 선택 상태를 공유합니다.
+$('overlay').addEventListener('pointerover', (event) => {
+  if (state?.screen !== 'choice') return;
+  const option = event.target.closest?.('.final-choice-option');
+  if (!option || !option.dataset.action) return;
+  const choice = option.dataset.action === 'choose-human' ? 'human' : 'guinea';
+  if (endingSelection === choice) return;
+  endingSelection = choice;
+  $('overlay').querySelectorAll('.final-choice-option').forEach((el) => {
+    const active = el.dataset.action === 'choose-' + choice;
+    el.classList.toggle('selected', active);
+    el.setAttribute('aria-pressed', String(active));
+  });
+});
 $('overlay').addEventListener('click', (event) => {
   const target=event.target.closest('[data-action]'); if(!target) return;
   if (target.dataset.action === 'play') sound.play('ui-start'); // 안내 카드 '시작하기' = 출발 소리
@@ -577,7 +618,10 @@ const guineaUnder = (pt) => !!pt && (state?.screen === 'game' ? flow.guineaAt(pt
 $('stage').addEventListener('pointerdown', (event) => {
   const pt = stagePoint(event); if (!pt) return;
   let hit = false;
-  if (state?.screen === 'game') hit = flow.pet(pt.x / CODE_SCALE, pt.y / CODE_SCALE);
+  if (state?.screen === 'game') {
+    if (flow.pointer(pt.x / CODE_SCALE, pt.y / CODE_SCALE)) return; // 사장실 숫자판 등 마우스로 누르는 UI(소리는 게임이 냄)
+    hit = flow.pet(pt.x / CODE_SCALE, pt.y / CODE_SCALE);
+  }
   else { const i = endingGuineaAt(pt.x, pt.y); if (i >= 0) { endingPets.set(i, Date.now()); hit = true; } }
   if (hit) { sound.play('guinea-wheek'); rub = { x: pt.x, y: pt.y, dist: 0 }; }
 });
@@ -624,8 +668,18 @@ document.addEventListener('keydown',(event) => {
     if ((event.code==='Enter' || event.code==='Space') && !event.repeat && !event.target.closest?.('button,a')) { event.preventDefault(); $('overlay').querySelector('[data-primary]')?.click(); }
     return;
   }
+  if (state?.screen === 'choice') {
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code)) {
+      event.preventDefault(); if (!event.repeat) act('choice-move'); return;
+    }
+    if (['Space','Enter'].includes(event.code)) {
+      event.preventDefault(); if (!event.repeat) act('choose-' + endingSelection); return;
+    }
+    return;
+  }
   if (state?.screen === 'game') {
-    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','KeyE','KeyP'].includes(event.code)) { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','Backspace','KeyE','KeyP'].includes(event.code)
+      || /^(?:Digit|Numpad)\d$/u.test(event.code)) { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
     return;
   }
   // 대사 화면: → ↓ 도 다음 대사, ← 는 앞 대사(안내에는 Space만 적지만 방향키·클릭도 됩니다)
