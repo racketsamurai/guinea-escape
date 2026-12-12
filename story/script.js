@@ -158,7 +158,7 @@ export const storySteps = [
       { speaker: '안내', text: '몇 달 후…', look: 'studyNight' },
       { speaker: '기니', text: '나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠어.', look: 'studyNight' },
       { speaker: '기니', text: '이제는 내가 다른 친구들을 도울 차례야.', look: 'fundraiser' },
-      { speaker: '기니', text: '적어도 자기 일은 자기가 확인할 수 있어야지.', look: 'speech' },
+      { speaker: '기니', text: '누구나 자신의 권리를 지킬 수 있어야 해.', look: 'speech' },
       { speaker: 'SNS', text: '기니대학교, 오늘 개교합니다.', look: 'snsOpening' },
       { speaker: '안내', text: '기니대학교에 오신 것을 환영합니다!', look: 'university' },
     ],
