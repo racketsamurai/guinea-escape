@@ -121,8 +121,8 @@
 .final-choice-screen{
   position:absolute;inset:0;box-sizing:border-box;z-index:5;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:calc(var(--u)*25) calc(var(--u)*36);
-  background:linear-gradient(rgba(17,20,33,.76),rgba(17,20,33,.83)),url('../assets/story/bg-guinea-study-night.png') center/cover no-repeat;
+  padding:calc(var(--u)*22) calc(var(--u)*36);
+  background:linear-gradient(rgba(17,20,33,.68),rgba(17,20,33,.68)),url('../assets/story/bg-guinea-study-night.png') center/cover no-repeat;
   color:#f5ecdb;font-family:var(--font);text-align:center;
 }
 .final-choice-kicker{
@@ -130,14 +130,10 @@
   margin-bottom:calc(var(--u)*14);
 }
 .final-choice-title{
-  margin:0;font-size:calc(var(--u)*26);line-height:1.4;
+  margin:0 0 calc(var(--u)*145);font-size:calc(var(--u)*26);line-height:1.4;
   font-weight:700;white-space:nowrap;
 }
-.final-choice-character{
-  display:block;width:calc(var(--u)*108);height:calc(var(--u)*108);
-  object-fit:contain;image-rendering:pixelated;
-  margin:calc(var(--u)*20) 0 calc(var(--u)*24);
-}
+
 .final-choice-options{
   display:flex;align-items:stretch;justify-content:center;
   width:100%;max-width:calc(var(--u)*470);gap:calc(var(--u)*12);
