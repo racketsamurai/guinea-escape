@@ -1,4 +1,4 @@
-import { drawGuinea, createGuineaMotion, guineaFacing, guineaHit } from '../../app/draw.js';
+import { drawGuinea, drawBang, drawKeyCap, createGuineaMotion, guineaFacing, guineaHit } from '../../app/draw.js';
 import { talkKey } from '../../app/talk-keys.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { HUD, HUD_ROW, hudRowY } from '../../app/gauge.js';
@@ -141,17 +141,11 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
     const glow = k ? 1 : .5 + .5 * Math.sin(clock * 3);
     p.fill(255, 207, 122, (.35 + glow * .4) * 255); p.rect(dx + 2, D.y + D.h - 2, D.w - 4, 2); // 문 밑 빛줄기
   }
-  function drawPrompt(cam) {
-    const m = { x: D.x + D.w / 2 - cam, y: D.y - 34 };
-    p.noStroke(); p.fill(COLORS.outline); p.rect(m.x - 30, m.y - 8, 60, 17);
-    p.fill(COLORS.paper); p.rect(m.x - 29, m.y - 7, 58, 15);
-    p.fill(COLORS.ink); p.textAlign(p.CENTER, p.CENTER); p.textSize(TEXT.small); p.text('Space 열기', m.x, m.y + 1);
-  }
-  function drawMark(cam) { // 아직 멀 때: 문 위 ! 표시
-    const bx = D.x + D.w / 2 - cam - 7, by = D.y - 40 + Math.round(Math.sin(clock * 4) * 2);
-    p.noStroke(); p.fill(COLORS.outline); p.rect(bx - 1, by - 1, 16, 16);
-    p.fill(COLORS.paper); p.rect(bx, by, 14, 14);
-    p.fill(COLORS.ink); p.textAlign(p.CENTER, p.CENTER); p.textSize(TEXT.body); p.text('!', bx + 7, by + 7);
+  // 문 위 표시(비상구 표지판 위): 멀 때는 게임 공통 느낌표, 가까우면 느낌표 옆에 Space 키(공통 키 아이콘)
+  function drawMark(cam, near) {
+    const cx = D.x + D.w / 2 - cam, bottom = D.y - 12;
+    drawBang(p, near ? cx - 18 : cx, bottom, clock);
+    if (near) drawKeyCap(p, 'Space', cx + 10, bottom - 18);
   }
 
   return {
@@ -211,7 +205,7 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
       drawDoor(cam);
       drawGuinea(p, x - cam, y, direction, 32, motion.pose);
       if (rush && !rush.done) rush.draw(p);
-      else if (!talk && !opening) near ? drawPrompt(cam) : drawMark(cam);
+      else if (!talk && !opening) drawMark(cam, near);
       const fadeIn = Math.max(0, 1 - clock / .35), fadeOut = opening ? Math.max(0, Math.min(1, (opening.t - 1.1) / .5)) : 0, f = Math.max(fadeIn, fadeOut);
       if (f > 0) { const ctx = p.drawingContext; ctx.save(); ctx.globalAlpha = f; ctx.fillStyle = COLORS.void; ctx.fillRect(0, 0, 640, 360); ctx.restore(); }
     },

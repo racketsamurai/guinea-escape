@@ -2,7 +2,9 @@ import { COLORS, TEXT, UI, CODE_SCALE } from './game-theme.js';
 
 // 캔버스용 가로 게이지 한 줄: [이름][막대][숫자]. 모든 이동 화면 왼쪽 위 공통 게이지(drawHud)가 씁니다.
 // 좌표는 게임 코드 기준(640×360). 자리·크기의 기준 값은 game-theme.js의 UI.hud(960 기준)입니다. value는 0~1.
-export const GAUGE = { h: UI.hud.row / CODE_SCALE, labelW: 40, stageLabelW: 52, valueW: 38 };
+// 모든 줄이 같은 칸: [이름 labelW][막대][숫자 valueW]. 이름·숫자는 각 칸 가운데 정렬(줄마다 막대 시작·끝이 맞음)
+export const GAUGE = { h: UI.hud.row / CODE_SCALE, labelW: 52, valueW: 38 };
+const labelX = () => GAUGE.labelW / 2 + 1, valueX = (w) => w - GAUGE.valueW / 2 - 1;
 export const SATIETY_COLOR = '#f0a95a';
 export const OPINION_COLOR = '#e8789a'; // 여론(기자회견 games/press)
 
@@ -21,8 +23,8 @@ export function drawGauge(p, { x, y, w, label, value, color, text, glow = 0, glo
   p.translate(Math.round(x), Math.round(y)); p.noStroke();
   r(0, 0, w, h, glow > 0 ? p.lerpColor(p.color('#b6b5a9'), p.color(glowColor), glow) : '#b6b5a9');
   r(2, 2, w - 4, h - 4, '#1d2128');
-  p.textSize(TEXT.small); p.textAlign(p.LEFT, p.CENTER); p.fill(COLORS.light);
-  p.text(label, 6, h / 2 + 1);
+  p.textSize(TEXT.small); p.textAlign(p.CENTER, p.CENTER); p.fill(COLORS.light);
+  p.text(label, labelX(), h / 2 + 1);
   const bx = GAUGE.labelW, bw = w - GAUGE.labelW - GAUGE.valueW, by = 5, bh = h - 10;
   r(bx, by, bw, bh, '#30363f');
   const filled = Math.round(bw * n);
@@ -33,8 +35,8 @@ export function drawGauge(p, { x, y, w, label, value, color, text, glow = 0, glo
   }
   for (let i = 1; i < 10; i++) r(bx + Math.round(bw * i / 10), by, 1, bh, 'rgba(10,12,16,.55)'); // 10% 눈금
   if (glow > 0) r(bx, by, bw, bh, rgba(glowColor, glow * .45));
-  p.textAlign(p.RIGHT, p.CENTER); p.fill(glow > 0 ? glowColor : COLORS.light);
-  p.text(text ?? `${Math.round(n * 100)}%`, w - 6, h / 2 + 1);
+  p.textAlign(p.CENTER, p.CENTER); p.fill(glow > 0 ? glowColor : COLORS.light);
+  p.text(text ?? `${Math.round(n * 100)}%`, valueX(w), h / 2 + 1);
   p.pop();
 }
 
@@ -45,9 +47,9 @@ export function drawStageGauge(p, { x, y, w, stage = 0, total = 1 }) {
   p.push();
   p.translate(Math.round(x), Math.round(y)); p.noStroke();
   r(0, 0, w, h, '#b6b5a9'); r(2, 2, w - 4, h - 4, '#1d2128');
-  p.textSize(TEXT.small); p.textAlign(p.LEFT, p.CENTER); p.fill(COLORS.light);
-  p.text('스테이지', 6, h / 2 + 1);
-  const bx = GAUGE.stageLabelW, bw = w - GAUGE.stageLabelW - GAUGE.valueW, by = 5, bh = h - 10, gap = 2;
+  p.textSize(TEXT.small); p.textAlign(p.CENTER, p.CENTER); p.fill(COLORS.light);
+  p.text('스테이지', labelX(), h / 2 + 1);
+  const bx = GAUGE.labelW, bw = w - GAUGE.labelW - GAUGE.valueW, by = 5, bh = h - 10, gap = 2;
   const cell = (bw - gap * (total - 1)) / total;
   for (let i = 0; i < total; i++) {
     const cx = Math.round(bx + i * (cell + gap)), cw = Math.round(bx + (i + 1) * (cell + gap) - gap) - cx;
@@ -55,8 +57,8 @@ export function drawStageGauge(p, { x, y, w, stage = 0, total = 1 }) {
     r(cx, by, cw, bh, on ? STAGE_COLOR : '#30363f');
     if (on) { r(cx, by, cw, 2, 'rgba(255,255,255,.35)'); r(cx, by + bh - 2, cw, 2, 'rgba(0,0,0,.25)'); }
   }
-  p.textAlign(p.RIGHT, p.CENTER); p.fill(COLORS.light);
-  p.text(`${stage}/${total}`, w - 6, h / 2 + 1);
+  p.textAlign(p.CENTER, p.CENTER); p.fill(COLORS.light);
+  p.text(`${stage}/${total}`, valueX(w), h / 2 + 1);
   p.pop();
 }
 

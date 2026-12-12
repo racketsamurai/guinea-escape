@@ -1,4 +1,5 @@
-import { drawGuinea, drawBang, createGuineaMotion, guineaFacing, guineaHit } from '../../app/draw.js';
+import { drawGuinea, drawBang, drawKeyCap, KEYCAP, createGuineaMotion, guineaFacing, guineaHit } from '../../app/draw.js';
+import { HUD, GAUGE, hudRowY } from '../../app/gauge.js';
 import { talkKey } from '../../app/talk-keys.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { lookAt } from '../../story/looks.js';
@@ -46,7 +47,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
   const spotLines = data.spots ?? {};
   const sequence = data.sequence ?? data.required ?? ['mirror', 'phone', 'bowl'];
   const objectives = data.objectives ?? {};
-  let x, y, direction, seen, talk, near, done, disposed, card, clock = 0; // card = 처음 움직이기 전 안내 카드(Space·클릭으로 닫음)
+  let x, y, direction, seen, talk, near, done, disposed, card, clock = 0; // card = 처음 움직이기 전 안내 오버레이(Space·클릭으로 닫음)
   const motion = createGuineaMotion();
 
   const say = (group, then) => {
@@ -92,7 +93,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
       door: '문으로 나가자',
     };
     report({
-      card: card ? data.guideCard : null,
+      guide: !!card, // 안내 오버레이가 떠 있는지(테스트용)
       label: '할 일',
       value: objectives[target] ?? fallback[target] ?? '방을 둘러보자',
       seconds: 0,
@@ -147,6 +148,40 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
     ctx.restore();
   }
 
+  // 처음 안내: 게임 화면에 반투명 어둠을 씌우고 기니·거울만 밝게 남긴 뒤 설명을 붙입니다.
+  // 왼쪽 위 상태표는 app/main.js가 이 위에 그리므로 그대로 밝게 보이고, 그 오른쪽에 줄마다 설명이 붙습니다.
+  function drawGuide() {
+    const G = data.guideOverlay, M = R.mirror, ctx = p.drawingContext;
+    const glass = { x: M.left - 6, y: M.arch.y - M.arch.r - 6, w: M.right - M.left + 12, h: M.base - (M.arch.y - M.arch.r) + 10 };
+    ctx.save(); ctx.fillStyle = 'rgba(12,10,18,.76)'; ctx.beginPath(); ctx.rect(0, 0, 640, 360);
+    ctx.moveTo(x + 30, y - 6); ctx.arc(x, y - 6, 30, 0, Math.PI * 2, true); // 기니 둘레
+    ctx.rect(glass.x + glass.w, glass.y, -glass.w, glass.h);                // 거울
+    ctx.fill('evenodd'); ctx.restore();
+    const ink = '#fff3d6', soft = '#e8bc6c';
+    const label = (t, tx, ty, align = p.LEFT, color = ink) => { p.noStroke(); p.textSize(TEXT.small); p.textAlign(align, p.CENTER); p.fill(20, 16, 24); p.text(t, tx + 1, ty + 1); p.fill(color); p.text(t, tx, ty); };
+    // 상태표 설명: 줄마다 짧은 선 + 글
+    (G.hud ?? []).forEach((t, i) => {
+      const ry = hudRowY(i) + GAUGE.h / 2, lx = HUD.x + HUD.w + 4;
+      p.noStroke(); p.fill(soft); p.rect(lx, ry - .5, 10, 1.5); p.rect(lx, ry - 2, 1.5, 4.5);
+      label(t, lx + 15, ry + 1);
+    });
+    // 기니 둘레 방향키(공통 키 아이콘)와 '방향키로 이동'
+    const k = KEYCAP.h, gy = y - 6;
+    drawKeyCap(p, '↑', x, gy - 30 - k / 2); drawKeyCap(p, '↓', x, gy + 30 - k / 2);
+    drawKeyCap(p, '←', x - 38, gy - k / 2); drawKeyCap(p, '→', x + 38, gy - k / 2);
+    label(G.move, x, gy + 52, p.CENTER);
+    // 거울 오른쪽: 느낌표(살펴볼 곳 표시) + Space 키 + 설명. 거울 위 느낌표는 상태표 설명과 겹쳐서 여기 작게 그림
+    const sx = glass.x + glass.w + 8, sy = glass.y + glass.h / 2 - k / 2;
+    drawBang(p, sx + 4, sy + k + 1, 0, 1.5);
+    const w = drawKeyCap(p, 'Space', sx + 32, sy);
+    label(G.look, sx + 32 + w / 2 + 6, sy + k / 2 - 1);
+    // 아래: Space 눌러서 시작(깜빡임)
+    if (Math.floor(clock * 2) % 2 === 0) {
+      const cw = drawKeyCap(p, 'Space', 300, 316);
+      label(G.start, 300 + cw / 2 + 6, 316 + k / 2 - 1);
+    }
+  }
+
   // 지금 확인할 물건 위에 통통 튀는 픽셀 느낌표
   function drawMarker(id) {
     const m = R.spots[id].mark;
@@ -158,7 +193,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
       ({ x, y } = R.start);
       direction = 'up'; seen = new Set(); near = null; done = false; disposed = false; motion.reset();
       card = false;
-      say(data.opening, () => { if (data.guideCard) card = true; else say(data.guide); });
+      say(data.opening, () => { if (data.guideOverlay) card = true; else say(data.guide); });
       publish();
     },
     update(dt, input) {
@@ -197,9 +232,12 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
       drawReflection();
       drawGuinea(p, x, y, direction, 32, motion.pose);
       if (!talk && !card && !done) drawMarker(currentTarget());
+      if (card) drawGuide();
     },
     // 기니를 누르면 움찔(살펴보기 동작). 소리는 app/main.js가 냄
-    guineaAt(px, py) { return !disposed && !done && guineaHit(x, y, px, py); }, // 마우스가 기니 위인지(커서·하트)
+    // 안내 오버레이가 떠 있으면 화면을 눌러 닫기
+    pointer() { if (disposed || !card) return false; card = false; sound.play('ui-button'); publish(); return true; },
+    guineaAt(px, py) { return !disposed && !done && !card && guineaHit(x, y, px, py); }, // 마우스가 기니 위인지(커서·하트)
     pet(px, py) {
       if (!this.guineaAt(px, py)) return false;
       motion.interact(); return true;

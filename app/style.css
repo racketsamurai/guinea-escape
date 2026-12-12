@@ -49,11 +49,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .sound-toggle{position:absolute;z-index:5;right:calc(var(--u)*4);bottom:calc(var(--u)*2);height:calc(var(--u)*20);padding:0 calc(var(--u)*8);opacity:.7;
   font-size:calc(var(--u)*13);font-family:var(--font);color:var(--light);background:var(--night);border:1px solid var(--nightLine)}
 .sound-toggle:hover,.sound-toggle:focus-visible{opacity:1}.sound-toggle[data-muted="true"]{color:var(--text);text-decoration:line-through}
-#home-button{z-index:4}#home-button.armed{white-space:nowrap;background:#8a3a37;border-color:#ffd9a8;color:#fff3e8}#talk{z-index:2}#game-card{position:absolute;inset:0;z-index:3}
-/* 기니 방 첫 조작 안내: 설명하는 왼쪽 위 상태표가 가려지지 않게 아래쪽에 */
-#game-card .guide-card{top:calc(var(--u)*118);transform:translateX(-50%)}
-#game-card .guide-card .brief-body{padding-top:calc(var(--u)*14);padding-bottom:calc(var(--u)*16)}
-#game-card .guide-card .brief-rules{margin-bottom:calc(var(--u)*14)}
+#home-button{z-index:4}#home-button.armed{white-space:nowrap;background:#8a3a37;border-color:#ffd9a8;color:#fff3e8}#talk{z-index:2}
 .loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*12);text-align:center}
 .loading h1{margin:0;font-size:calc(var(--u)*var(--t-title))}.loading p{margin:0;font-size:calc(var(--u)*var(--t-body))}
 /* 터치 기기용 방향·말하기 버튼(마우스가 있는 기기에서는 숨김) */

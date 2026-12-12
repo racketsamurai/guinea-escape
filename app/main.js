@@ -217,16 +217,8 @@ function showTalk(talk) {
   talkCloseup = talk?.mode === 'closeup';
   showScene(talk?.look ?? null, talk?.mode === 'closeup');
 }
-// 이동 장면 위에 뜨는 안내 카드(기니 방 첫 조작 안내). 안내 카드(briefCard)와 같은 모양
-function showGameCard(card) {
-  const box = $('game-card'), key = card ? card.title : '';
-  if (box.dataset.key === key) return;
-  box.dataset.key = key; box.hidden = !card;
-  box.innerHTML = card ? guideCard(card) : '';
-}
-function report({ seconds, progress, food, combo, completed, phase, reaction, progressValue, satiety, satietyGlow, talk, card, opinion, opinionGlow, opinionTint, press }) {
+function report({ seconds, progress, food, combo, completed, phase, reaction, progressValue, satiety, satietyGlow, talk, opinion, opinionGlow, opinionTint, press }) {
   if (talk !== undefined) showTalk(talk);
-  if (card !== undefined) showGameCard(card);
   hud.progress = Math.max(0, Math.min(1, Number(progress) || 0));
   hud.seconds = seconds > 0 ? seconds : 0; hud.maxSeconds = Math.max(hud.maxSeconds, hud.seconds);
   if (satiety !== undefined) hud.satiety = satiety; // 장면이 포만도를 움직이는 중(복도의 채우기 연출)
@@ -274,7 +266,7 @@ function render(next) {
   $('touch-controls').hidden = state.screen !== 'game';
   $('touch-controls').dataset.game = step?.id;
   $('overlay').hidden = state.screen === 'game';
-  if (state.screen !== 'game' || step?.kind !== 'explore') { showTalk(null); showGameCard(null); }
+  if (state.screen !== 'game' || step?.kind !== 'explore') showTalk(null);
   if (state.screen === 'story') showScene(lookAt(step.lines, state.lineIndex, step.look), true);
   else if (state.screen !== 'game') showScene(null, false);
   const dim = '<div class="dim-back"></div>';
@@ -361,18 +353,6 @@ function briefCard(step) {
       <div class="brief-keys"><span class="label">조작</span>${keys}<span class="keys-note">${safe(b.keysNote ?? '')}</span></div>
       <ul class="brief-rules">${rules}</ul>
       <div class="brief-start">${button('play','시작하기')}<span class="press">Space</span></div>
-    </div></section>`;
-}
-function guideCard(card) {
-  const keys = (card.keys ?? []).map((k) => `<kbd>${safe(KEY_LABEL[k] ?? k)}</kbd>`).join('');
-  const rules = (card.rules ?? []).map(([chip, text, tone]) => `<li><span class="chip${tone ? ` ${tone}` : ''}">${safe(chip)}</span>${safe(text)}</li>`).join('');
-  return `<div class="dim-back light"></div><section class="brief-card guide-card" aria-labelledby="guide-title">
-    <header class="brief-ribbon"><span class="chapter">조작 안내</span><h1 id="guide-title">${safe(card.title)}</h1></header>
-    <div class="brief-body">
-      <p class="brief-goal"><span class="bang" aria-hidden="true">!</span>${safe(card.goal)}</p>
-      <div class="brief-keys"><span class="label">조작</span>${keys}<span class="keys-note">${safe(card.keysNote ?? '')}</span></div>
-      <ul class="brief-rules">${rules}</ul>
-      <div class="brief-start"><button type="button" class="btn" data-card-close>확인</button><span class="press">Space</span></div>
     </div></section>`;
 }
 // 결과 표시 ✓ ×. 갈무리 글꼴에 ✓가 없고 글자는 칸 가운데에 딱 맞지 않아서 픽셀 그림으로 그립니다(X = 칠한 칸).
@@ -603,7 +583,7 @@ sound.onChange((muted) => {
 // 누른 곳 → 화면 좌표(960×540). 버튼·대화창·팝업 위면 null
 function stagePoint(event) {
   if (!flow || exhibitionNoticeAt !== null || leaving) return null;
-  if (event.target.closest?.('button,select,input,label,a,form,#talk,.popup,.game-card')) return null; // 버튼·대화창·팝업을 누른 건 제외
+  if (event.target.closest?.('button,select,input,label,a,form,#talk,.popup')) return null; // 버튼·대화창·팝업을 누른 건 제외
   const box = $('stage').getBoundingClientRect(); if (!box.width) return null;
   return { x: (event.clientX - box.left) / box.width * SCREEN.width, y: (event.clientY - box.top) / box.height * SCREEN.height };
 }
@@ -655,7 +635,6 @@ function drawHearts(p, dt) {
   }
 }
 $('talk').addEventListener('click', (event) => { event.currentTarget.blur(); controls.press('act'); }); // 대화창을 눌러도 다음 줄
-$('game-card').addEventListener('click', (event) => { if (event.target.closest('[data-card-close]')) controls.press('act'); }); // 안내 카드 '확인'
 
 document.addEventListener('keydown',(event) => {
   sound.unlock();
