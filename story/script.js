@@ -147,36 +147,18 @@ export const storySteps = [
     },
   },
   {
-    // 기자회견 후 공통 뉴스 → 마지막 선택. 기존 에셋을 재사용합니다.
+    // 기자회견이 끝난 밤 뉴스·SNS → 몇 달 후 공부·모금 → 개교 연설 → 개교 SNS → 기니대학교 정문.
+    // 그림: 현서 PR #54(assets/requests.md '12/11 후반부 에셋 제작'). 새로 넣은 대사는 윤정이 다듬어도 됩니다.
     id: 'epilogue', kind: 'story', chapter: '09', title: '새로운 시작',
     lines: [
       { speaker: 'SNS', text: '기니의 정산 폭로 글, 하루 만에 공유 10만 회 돌파', aside: '기자회견이 끝난 밤', look: 'newsDisclosure' },
       { speaker: '뉴스', text: '기니 기자회견… “정산금은 20,260원”', look: 'newsPress' },
       { speaker: '속보', text: '기니, 정산 자료 공개… 소속사 해명 요구', look: 'newsEvidence' },
       { speaker: '속보', text: '기니 소속사 사장, 정산금 횡령 혐의로 체포', look: 'newsArrest' },
-      me('드디어 다 끝났네.', 'studyNight'),
-      me('근데… 이제 난 어떻게 하지?', 'studyNight'),
-    ],
-  },
-  {
-    id: 'final-choice', kind: 'choice', chapter: '09', title: '기니의 마지막 고민',
-  },
-  {
-    id: 'human-ending', kind: 'story', chapter: '09', title: '돌아온 일상',
-    lines: [
-      { speaker: '나', text: '진짜 돌아왔네.', look: 'humanRoom' },
-      { speaker: '나', text: '기니는… 잘 지내고 있으려나?', look: 'snsOpening' },
-      { speaker: 'SNS', text: '기니대학교, 오늘 개교합니다.', look: 'snsOpening' },
-      { speaker: '나', text: '잘 지내고 있네. 다행이다.', look: 'humanRoom' },
-    ],
-  },
-  {
-    id: 'guinea-ending', kind: 'story', chapter: '09', title: '새로운 시작',
-    lines: [
       { speaker: '안내', text: '몇 달 후…', look: 'studyNight' },
-      me('나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠어.', 'studyNight'),
-      me('이제는 내가 다른 친구들을 도울 차례야.', 'fundraiser'),
-      me('누구나 자신의 권리를 지킬 수 있어야 해.', 'speech'),
+      { speaker: '기니', text: '나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠어.', look: 'studyNight' },
+      { speaker: '기니', text: '이제는 내가 다른 친구들을 도울 차례야.', look: 'fundraiser' },
+      { speaker: '기니', text: '누구나 자신의 권리를 지킬 수 있어야 해.', look: 'speech' },
       { speaker: 'SNS', text: '기니대학교, 오늘 개교합니다.', look: 'snsOpening' },
       { speaker: '안내', text: '기니대학교에 오신 것을 환영합니다!', look: 'university' },
     ],
