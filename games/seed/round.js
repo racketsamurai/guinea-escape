@@ -7,8 +7,8 @@ export const FOODS = {
   cucumber: { id:'cucumber', name:'오이', combo:['right','up','left','down'] },
   vitamin: { id:'vitamin', name:'비타민C', combo:['up','left','down','right','up'] },
   bokchoy: { id:'bokchoy', name:'청경채', combo:['left','down','right','up'] },
-  chocolate: { id:'chocolate', name:'초콜릿', combo:[...Array(7).fill('down'),'right'], forbidden:true },
-  seed: { id:'seed', name:'해바라기씨', combo:[...Array(7).fill('down'),'right'], forbidden:true },
+  chocolate: { id:'chocolate', name:'초콜릿', combo:Array(7).fill('down'), forbidden:true },
+  seed: { id:'seed', name:'해바라기씨', combo:Array(7).fill('down'), forbidden:true },
 };
 // 진행도 점수: 먹으면 +20, 틀리거나 시간 초과 -10, 금지 음식 버리기 실패 -30. 0 아래로는 안 내려감(10·20에서 -30이면 0).
 export const SCORE = { eat: 20, miss: 10, poison: 30 };
