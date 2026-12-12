@@ -140,9 +140,9 @@ export const storySteps = [
     instruction: '파랑은 타이핑, 노랑은 골라서 Space, 빨강은 날아오는 글자 피하기!',
     detail: '3라운드 · 기자 3명 · 여론 40에서 시작',
     brief: {
-      goal: '질문에 잘 답해서 여론을 기니 편으로!',
+      goal: '기자들의 질문에 답해 여론을 기니 편으로!',
       keys: ['left', 'up', 'down', 'right', 'Space'], keysNote: '고르기·이동·점프',
-      rules: [['파랑', '말풍선 글자를 그대로 타이핑 · 15초', 'info'], ['노랑', '방향키로 답을 골라 Space', 'warn'], ['빨강', '날아오는 글자 피하기 · ↑ 점프', 'bad'], ['여론', '실패해도 계속 · 여론만 오르내려요']],
+      rules: [['파랑', '15초 안에 제시된 문장 입력', 'info'], ['노랑', '방향키로 선택 · Space로 확정', 'warn'], ['빨강', '방향키로 이동하며 글자 피하기 · ↑ 점프', 'bad'], ['여론', '실수해도 끝나지 않아요 · 여론 점수만 변해요']],
       result: { score: ['최종 여론', '{n}점'] },
     },
   },
@@ -152,8 +152,8 @@ export const storySteps = [
     id: 'epilogue', kind: 'story', chapter: '09', title: '새로운 시작',
     lines: [
       { speaker: 'SNS', text: '기니의 정산 폭로 글, 하루 만에 공유 10만 회 돌파', aside: '기자회견이 끝난 밤', look: 'newsDisclosure' },
-      { speaker: '뉴스', text: '기니 긴급 기자회견… “제가 받은 정산금은 20,260원입니다”', look: 'newsPress' },
-      { speaker: '속보', text: '인기 스타 기니, 정산 자료 공개… 소속사 해명 요구 이어져', look: 'newsEvidence' },
+      { speaker: '뉴스', text: '기니 기자회견… “정산금은 20,260원”', look: 'newsPress' },
+      { speaker: '속보', text: '기니, 정산 자료 공개… 소속사 해명 요구', look: 'newsEvidence' },
       { speaker: '속보', text: '기니 소속사 사장, 정산금 횡령 혐의로 체포', look: 'newsArrest' },
       { speaker: '안내', text: '몇 달 후…', look: 'studyNight' },
       { speaker: '기니', text: '나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠어.', look: 'studyNight' },
