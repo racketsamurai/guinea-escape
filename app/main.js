@@ -306,8 +306,8 @@ function fitEndingTitle() {
 // 엔딩 장면: 서울기니대학교 정문 + 작은 기니들이 총총총(960×540 그대로)
 function drawEnding(p) {
   const seconds = endingAt === null ? 0 : (Date.now() - endingAt) / 1000;
-  backdrop(p, state?.endingChoice === 'human' ? (pictures.home ?? endingPictures.university) : (endingPictures.university ?? pictures.home));
-  if (state?.endingChoice === 'human') { if (endingPopupDue(seconds)) showEndingPopup(); return; }
+  // 두 분기 모두 같은 기니대학교 정문과 뛰어노는 기니들로 마무리합니다.
+  backdrop(p, endingPictures.university ?? pictures.home);
   p.noStroke();
   endingCrowd(seconds, { reduced: homeReduced }).forEach((g, i) => {
     const petted = Date.now() - (endingPets.get(i) ?? -Infinity);
