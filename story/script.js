@@ -28,7 +28,7 @@ export const storySteps = [
     guideOverlay: {
       hud: ['지금 몇 번째 단계인지', '기니가 얼마나 배부른지', '제한시간이 있을 때만 줄어요'], // 왼쪽 위 상태표 줄마다
       move: '방향키로 이동',
-      look: '거울 앞에서 누르면 살펴봐요',
+      look: '느낌표 가까이에서 누르면 살펴봐요', // 느낌표 + Space 키 옆 설명(거울에만 쓰는 말이 아님)
       start: '눌러서 시작',
     },
     required: ['mirror', 'phone', 'bowl'],

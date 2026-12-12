@@ -44,11 +44,12 @@ test('room talk: → goes to the next line, ← goes back (not right after the b
   assert.equal(reports.at(-1).talk.index, 0);
 });
 
-test('the room guide overlay explains each status row, moving and looking at the mirror', () => {
+test('the room guide overlay explains each status row, moving and looking at any marked spot', () => {
   const G = storySteps.find((s) => s.id === 'room').guideOverlay;
   assert.equal(G.hud.length, 3, 'stage · satiety · time');
   assert.ok(G.move.includes('방향키'));
-  assert.ok(G.look.includes('거울'));
+  assert.ok(G.look.includes('느낌표'), 'points at the marker, not one object');
+  assert.ok(!G.look.includes('거울'));
   const reports = [];
   const p = new Proxy({}, { get: () => () => {} });
   const room = createRoomScene({ p, report: (r) => reports.push(r), onFinish() {}, step: storySteps.find((s) => s.id === 'room') });
