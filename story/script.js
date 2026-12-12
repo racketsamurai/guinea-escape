@@ -9,6 +9,7 @@ export const storySteps = [
     // 프롤로그: 현재 있는 SNS 사진 4장을 재사용합니다.
     id: 'prologue', kind: 'story', chapter: '00', title: '슈퍼스타 기니',
     lines: [
+      { speaker: '안내', text: '모두가 부러워하는 슈퍼스타, 기니.', look: 'humanRoom' },
       { speaker: 'SNS', text: '광고·예능·화보까지… 기니, 하루 6개 일정 소화', aside: '늦은 밤 — 침실', look: 'snsVariety' },
       { speaker: 'SNS', text: '기니, 인기 브랜드 새 광고 모델로 발탁!', look: 'snsAd' },
       { speaker: 'SNS', text: '기니, 동물 스타 브랜드평판 1위!', look: 'snsFan' },
