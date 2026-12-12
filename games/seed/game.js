@@ -70,8 +70,8 @@ export function createSeedGame({p,onFinish,report,satiety=20}) {
     Object.values(FOODS).forEach((food,i)=>{
       const y=g.y+i*g.row;drawFood(p,food.id,g.x+g.icon/2,y+g.icon/2,g.icon);
       if(food.forbidden){
-        drawKey(p,'down',g.keyX,y,g.key,{forbidden:true});
-        p.noStroke();p.fill('#efb4a3');p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.small);p.text('×7',g.keyX+g.key+4,y+g.key/2);
+        drawKey(p,'down',g.keyX,y,g.key,{forbidden:true});drawKey(p,'right',g.keyX+42,y,g.key,{forbidden:true});
+        p.noStroke();p.fill('#efb4a3');p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.small);p.text('×7',g.keyX+g.key+4,y+g.key/2);p.text('×1',g.keyX+42+g.key+4,y+g.key/2);
       }else food.combo.forEach((key,j)=>drawKey(p,key,g.keyX+j*g.keyStep,y,g.key));
     });
   }
