@@ -1,5 +1,5 @@
 // 게임 규칙만 관리합니다. 그림은 art.js에서 교체합니다.
-export const DIFFICULTY = 0.75; // 전시용: 기존 3초 기준으로 여유 있게 4초
+export const DIFFICULTY = 1.69; // 1.3 × 1.3 (기존 3초 기준 1.69배 빠름)
 export const FOOD_SECONDS = 3 / DIFFICULTY;
 export const FOODS = {
   hay: { id:'hay', name:'건초', combo:['left','up','right'] },
@@ -7,15 +7,15 @@ export const FOODS = {
   cucumber: { id:'cucumber', name:'오이', combo:['right','up','left','down'] },
   vitamin: { id:'vitamin', name:'비타민C', combo:['up','left','down','right','up'] },
   bokchoy: { id:'bokchoy', name:'청경채', combo:['left','down','right','up'] },
-  chocolate: { id:'chocolate', name:'초콜릿', combo:Array(7).fill('down'), forbidden:true },
-  seed: { id:'seed', name:'해바라기씨', combo:Array(7).fill('down'), forbidden:true },
+  chocolate: { id:'chocolate', name:'초콜릿', combo:[...Array(7).fill('down'),'right'], forbidden:true },
+  seed: { id:'seed', name:'해바라기씨', combo:[...Array(7).fill('down'),'right'], forbidden:true },
 };
 // 진행도 점수: 먹으면 +20, 틀리거나 시간 초과 -10, 금지 음식 버리기 실패 -30. 0 아래로는 안 내려감(10·20에서 -30이면 0).
 export const SCORE = { eat: 20, miss: 10, poison: 30 };
 export const ARROWS ={left:'←', up:'↑', right:'→', down:'↓'};
 export const SERVING_SECONDS = .4;
 
-export function createFoodRound({nextFood, initialFullness=0, foodSeconds=FOOD_SECONDS, roundSeconds=90, random=Math.random}={}) {
+export function createFoodRound({nextFood, initialFullness=0, foodSeconds=FOOD_SECONDS, roundSeconds=60, random=Math.random}={}) {
   let bag = ['hay','pepper','cucumber','chocolate','vitamin','bokchoy','seed'];
   function drawFood() {
     if (!bag.length) bag = Object.keys(FOODS).sort(() => random()-.5);
