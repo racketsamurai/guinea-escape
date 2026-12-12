@@ -186,3 +186,8 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .result-card .brief-goal{font-size:calc(var(--u)*var(--t-body))}
 /* 기자회견 타이핑 입력창(games/press/game.js): 기니 말풍선 위에 투명하게 놓임. 글자는 캔버스가 그림 */
 .press-type{position:absolute;z-index:2;left:calc(var(--u)*240);top:calc(var(--u)*140);width:calc(var(--u)*480);height:calc(var(--u)*80);opacity:0;border:0;padding:0;font-size:16px;caret-color:transparent;background:transparent;color:transparent}
+
+/* 음식 게임 안내: 다른 카드의 글꼴·스타일은 건드리지 않고 줄바꿈만 정리 */
+.stage[data-step="seed"] .brief-keys{gap:calc(var(--u)*7)}
+.stage[data-step="seed"] .brief-keys .keys-note{margin-left:calc(var(--u)*5);white-space:nowrap}
+.stage[data-step="seed"] .brief-rules li{line-height:1.5}
