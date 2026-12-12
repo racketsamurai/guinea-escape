@@ -272,7 +272,7 @@ function render(next) {
     }
   } else if (state.screen === 'choice') {
     endingSelection = 'human';
-    $('overlay').innerHTML = '<div class="dim-back light"></div><section class="final-choice panel" aria-label="마지막 선택"><div class="final-choice-heading"><span>CHAPTER 09 · ENDING</span><h1>기니의 마지막 고민</h1></div><img class="final-choice-guinea" alt="기니" src="./assets/story/portrait-guinea-bust-neutral.png"><p class="final-choice-question">앞으로 어떻게 할까?</p><div class="final-choice-options"><button type="button" data-action="choose-human" class="final-choice-option selected"><strong>다시 사람으로!</strong><small>그리웠던 내 일상으로 돌아가기</small></button><button type="button" data-action="choose-guinea" class="final-choice-option"><strong>이대로 기니로!</strong><small>기니의 삶을 조금 더 살아보기</small></button></div><p class="final-choice-help">↑ ↓ 선택 · Space 결정</p></section>';
+    $('overlay').innerHTML = '<div class="dim-back exhibition-dim"></div><section class="popup panel exhibition-notice final-choice" role="dialog" aria-label="마지막 선택"><span class="exhibition-eyebrow">기니의 탈출 작전</span><div class="exhibition-body"><img class="exhibition-guinea" src="' + LOOKS.hungry.portrait + '" alt="기니"><div class="exhibition-copy"><h1>이제 어떻게 할까?</h1><p class="exhibition-story">모든 일이 끝났어요.<br>기니의 다음 이야기를 골라주세요.</p></div></div><div class="actions final-choice-options"><button type="button" data-action="choose-human" class="btn final-choice-option selected">다시 사람으로!</button><button type="button" data-action="choose-guinea" class="btn alt final-choice-option">이대로 기니로!</button></div><p class="final-choice-help">↑ ↓ 선택 · Space 결정</p></section>';
   } else if (state.screen === 'brief') {
     $('overlay').innerHTML = briefCard(step);
   } else if (state.screen === 'game') {
