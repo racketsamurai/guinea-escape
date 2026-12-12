@@ -1,5 +1,6 @@
 import { art } from '../../app/art.js';
 import { drawBang, drawGuinea, createGuineaMotion, guineaFacing, guineaHit } from '../../app/draw.js';
+import { talkKey } from '../../app/talk-keys.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { sound } from '../../app/sound.js';
 
@@ -78,7 +79,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
 
   const say = (group, then) => {
     const lines = Array.isArray(group) ? group : group?.lines;
-    talk = lines?.length ? { lines, i: 0, then } : null;
+    talk = lines?.length ? { lines, i: 0, then, at: clock } : null;
     if (!talk) then?.();
   };
 
@@ -500,7 +501,8 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
             memoHintShown = true;
             say(spotLines.memoRead ?? [{ speaker: '기니', text: '일기에 금고 비밀번호 힌트가 있나보다.' }]);
           }
-        } else if (command === 'act' && talk) {
+        } else if (talk && talkKey(command, talk, clock) === 'prev') talk.i = Math.max(0, talk.i - 1);
+        else if (talk && talkKey(command, talk, clock) === 'next') {
           talk.i++;
           if (talk.i >= talk.lines.length) {
             const then = talk.then;
@@ -550,8 +552,9 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       drawEmergencyLight();
     },
     // 기니를 누르면 움찔(살펴보기 동작). 금고 숫자판·메모·일기가 열려 있으면 그 창이 기니를 가리므로 안 받음. 소리는 app/main.js가 냄
+    guineaAt(px, py) { return !disposed && !done && !keypadOpen && !memoOpen && !diaryOpen && guineaHit(x, y, px, py); }, // 마우스가 기니 위인지(커서·하트)
     pet(px, py) {
-      if (disposed || done || keypadOpen || memoOpen || diaryOpen || !guineaHit(x, y, px, py)) return false;
+      if (!this.guineaAt(px, py)) return false;
       motion.interact(); return true;
     },
     dispose() { disposed = true; talk = null; },

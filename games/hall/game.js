@@ -1,6 +1,7 @@
 import { drawGuinea, createGuineaMotion, guineaFacing, guineaHit } from '../../app/draw.js';
+import { talkKey } from '../../app/talk-keys.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
-import { HUD, hudRowY } from '../../app/gauge.js';
+import { HUD, HUD_ROW, hudRowY } from '../../app/gauge.js';
 import { SATIETY } from '../../app/satiety.js';
 import { LAYOUT as SEED } from '../seed/layout.js';
 import { createSatietyRush } from './rush.js';
@@ -106,7 +107,7 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
   let x, y, direction, talk, near, opening, clock, disposed, room, rush;
   const motion = createGuineaMotion();
 
-  const say = (lines, then) => { talk = lines?.length ? { lines, i: 0, then } : null; if (!talk) then?.(); };
+  const say = (lines, then) => { talk = lines?.length ? { lines, i: 0, then, at: clock } : null; if (!talk) then?.(); };
   const camera = () => Math.round(Math.max(0, Math.min(H.width - 640, x - 320)));
 
   function publish() {
@@ -159,7 +160,7 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
       room = art.hall.back ?? paintHall(p);
       const m = SEED.gauge; // 먹이 게임의 세로 게이지 자리 그대로
       rush = data.satietyRush && satietyFrom < satiety
-        ? createSatietyRush({ from: satietyFrom, to: satiety, carry: { x: m.x, y: m.y, w: m.w, h: m.h }, target: { x: HUD.x, y: hudRowY(1), w: HUD.w } })
+        ? createSatietyRush({ from: satietyFrom, to: satiety, carry: { x: m.x, y: m.y, w: m.w, h: m.h }, target: { x: HUD.x, y: hudRowY(HUD_ROW.satiety), w: HUD.w } })
         : null;
       if (!rush) say(data.opening);
       publish();
@@ -181,7 +182,9 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
         return;
       }
       for (const command of input.commands ?? []) {
-        if (command !== 'act') continue;
+        const key = talkKey(command, talk, clock);
+        if (talk && key === 'prev') { talk.i = Math.max(0, talk.i - 1); continue; }
+        if (talk ? key !== 'next' : command !== 'act') continue;
         if (talk) {
           talk.i++;
           if (talk.i >= talk.lines.length) { const then = talk.then; talk = null; then?.(); if (opening) break; }
@@ -213,8 +216,9 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
       if (f > 0) { const ctx = p.drawingContext; ctx.save(); ctx.globalAlpha = f; ctx.fillStyle = COLORS.void; ctx.fillRect(0, 0, 640, 360); ctx.restore(); }
     },
     // 기니를 누르면 움찔(살펴보기 동작). 문으로 들어가는 중에는 안 받음. 소리는 app/main.js가 냄
+    guineaAt(px, py) { return !disposed && !opening && guineaHit(x - camera(), y, px, py); }, // 마우스가 기니 위인지(커서·하트)
     pet(px, py) {
-      if (disposed || opening || !guineaHit(x - camera(), y, px, py)) return false;
+      if (!this.guineaAt(px, py)) return false;
       motion.interact(); return true;
     },
     dispose() { disposed = true; talk = null; if (room !== art.hall.back) room?.remove?.(); room = null; },

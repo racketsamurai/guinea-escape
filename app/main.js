@@ -17,6 +17,7 @@ import { sound } from './sound.js';
 import { screenSounds, withSound } from './sound-hooks.js';
 import { bgmFor, THEME_KEY } from '../assets/sound/bgm.js';
 import { drawHud } from './gauge.js';
+import { stageOf } from './stages.js';
 import { BANG, BANG_COLORS, drawGuinea, guineaHit } from './draw.js';
 import { endingCrowd, endingPopupDue, endingLines } from './ending-crowd.js';
 import { randomName, NAME_MAX, clampName } from './names.js';
@@ -55,6 +56,7 @@ function exhibitionHome() {
   homePet.release(); clearInput(); // 홈 기니는 메뉴 입력으로 돌려 둠
   leaving = false;
   $('fade')?.classList.remove('cover', 'play');
+  satietyDropIndex = -1; satietyDrop = null;
   flow?.home(); // 활성 게임 dispose + 진행도/포만도/기록 초기화
 }
 function exhibitionNotice() {
@@ -89,7 +91,19 @@ function exhibitionTick() {
 
 let nameSuggestion = randomName(); // 이름 화면에 미리 채워 두는 랜덤 이름(app/names.js)
 // 왼쪽 위 공통 게이지(진행도·포만도·(기자회견) 여론·남은 시간). 게임이 report()로 알려 준 값을 캔버스에 그립니다. 먹이 게임(seed)은 자기 게이지를 씁니다.
+let homeArmed = null; // '처음으로'를 한 번 누른 상태(3초 타이머)
 let hud = { progress: 0, satiety: null, seconds: 0, maxSeconds: 0, opinion: null };
+// 포만도가 줄어드는 단계(satietyOnEnter)에 처음 들어오면 상태표에서 1.2초 동안 천천히 줄어드는 연출
+let satietyDrop = null, satietyDropIndex = -1;
+let talkCloseup = false; // 이동 장면이 확대 일러스트 대사를 띄우는 중이면 상태표를 숨김
+function hudSatiety(dt) {
+  if (hud.satiety != null) return { satiety: hud.satiety, satietyGlow: hud.satietyGlow }; // 복도의 채우기 연출
+  if (!satietyDrop) return { satiety: state.satiety, satietyGlow: 0 };
+  satietyDrop.t += dt;
+  const k = Math.min(1, satietyDrop.t / 1.2), ease = 1 - (1 - k) ** 2;
+  if (k >= 1) satietyDrop = null;
+  return { satiety: satietyDrop ? satietyDrop.from + (satietyDrop.to - satietyDrop.from) * ease : state.satiety, satietyGlow: satietyDrop ? .6 * (1 - k) : 0, satietyTint: '#e87c7c' };
+}
 let preview = null, previewKey = null; // 안내 팝업 뒤에 그릴 UI 없는 게임 장면(game.drawScene)
 let lastFrame = null; // 실패 결과 창 뒤에 그대로 둘 마지막 게임 화면(예: 경비원에게 들킨 순간)
 const factories = { room: createRoomScene, seed: createSeedGame, hall: createHallScene, maze: createMazeGame, 'office-investigation': createOfficeInvestigation, press: createPressGame };
@@ -200,10 +214,19 @@ function showTalk(talk) {
   if (box.dataset.key === key) return;
   box.dataset.key = key; box.hidden = !talk;
   box.innerHTML = talk ? talkInner(talk) : '';
+  talkCloseup = talk?.mode === 'closeup';
   showScene(talk?.look ?? null, talk?.mode === 'closeup');
 }
-function report({ seconds, progress, food, combo, completed, phase, reaction, progressValue, satiety, satietyGlow, talk, opinion, opinionGlow, opinionTint, press }) {
+// 이동 장면 위에 뜨는 안내 카드(기니 방 첫 조작 안내). 안내 카드(briefCard)와 같은 모양
+function showGameCard(card) {
+  const box = $('game-card'), key = card ? card.title : '';
+  if (box.dataset.key === key) return;
+  box.dataset.key = key; box.hidden = !card;
+  box.innerHTML = card ? guideCard(card) : '';
+}
+function report({ seconds, progress, food, combo, completed, phase, reaction, progressValue, satiety, satietyGlow, talk, card, opinion, opinionGlow, opinionTint, press }) {
   if (talk !== undefined) showTalk(talk);
+  if (card !== undefined) showGameCard(card);
   hud.progress = Math.max(0, Math.min(1, Number(progress) || 0));
   hud.seconds = seconds > 0 ? seconds : 0; hud.maxSeconds = Math.max(hud.maxSeconds, hud.seconds);
   if (satiety !== undefined) hud.satiety = satiety; // 장면이 포만도를 움직이는 중(복도의 채우기 연출)
@@ -239,12 +262,13 @@ function render(next) {
   $('stage').dataset.step = step?.id ?? 'ending';
   fadeOnSceneChange(state.screen === 'home' ? 'home' : step?.id ?? 'ending');
   $('home-button').hidden = state.screen === 'home';
+  if (state.screen === 'home' && homeArmed) disarmHome();
   if ($('dev-jump')) $('dev-jump').value = state.screen === 'home' ? 'home' : step?.id ?? 'ending';
   $('food-status').hidden = state.screen !== 'game' || step?.id !== 'seed';
   $('touch-controls').hidden = state.screen !== 'game';
   $('touch-controls').dataset.game = step?.id;
   $('overlay').hidden = state.screen === 'game';
-  if (state.screen !== 'game' || step?.kind !== 'explore') showTalk(null);
+  if (state.screen !== 'game' || step?.kind !== 'explore') { showTalk(null); showGameCard(null); }
   if (state.screen === 'story') showScene(lookAt(step.lines, state.lineIndex, step.look), true);
   else if (state.screen !== 'game') showScene(null, false);
   const dim = '<div class="dim-back"></div>';
@@ -264,6 +288,10 @@ function render(next) {
   } else if (state.screen === 'game') {
     $('overlay').innerHTML = '';
     hud = { progress: 0, satiety: null, seconds: 0, maxSeconds: 0, opinion: null };
+    if (satietyDropIndex !== state.index) { // 이 단계에 처음 들어옴: 포만도가 줄었으면 상태표에서 줄어드는 모습을 보여 줌
+      satietyDropIndex = state.index;
+      satietyDrop = step?.satietyOnEnter != null && state.satietyFrom > state.satiety ? { from: state.satietyFrom, to: state.satiety, t: 0 } : null;
+    }
   } else if (state.screen === 'result') {
     $('overlay').innerHTML = resultCard(step, state.result);
   } else if (state.screen === 'ending') {
@@ -296,6 +324,7 @@ function drawEnding(p) {
     p.fill(9, 14, 24, 70); p.ellipse(g.x, g.y, g.size * .7 - g.lift * 1.2, g.size * .16); // 바닥 그림자(뛰면 작아짐)
     drawGuinea(p, g.x, g.y - g.size / 2 - g.lift, g.direction, g.size, g.pose);
   });
+  drawHearts(p, frameSeconds(p.deltaTime, 'hud'));
   if (endingPopupDue(seconds)) showEndingPopup();
 }
 
@@ -312,7 +341,19 @@ function briefCard(step) {
       <p class="brief-goal"><span class="bang" aria-hidden="true">!</span>${safe(b.goal)}</p>
       <div class="brief-keys"><span class="label">조작</span>${keys}<span class="keys-note">${safe(b.keysNote ?? '')}</span></div>
       <ul class="brief-rules">${rules}</ul>
-      <div class="brief-start">${button('play','시작하기')}<span class="press">Space · Enter</span></div>
+      <div class="brief-start">${button('play','시작하기')}<span class="press">Space</span></div>
+    </div></section>`;
+}
+function guideCard(card) {
+  const keys = (card.keys ?? []).map((k) => `<kbd>${safe(KEY_LABEL[k] ?? k)}</kbd>`).join('');
+  const rules = (card.rules ?? []).map(([chip, text, tone]) => `<li><span class="chip${tone ? ` ${tone}` : ''}">${safe(chip)}</span>${safe(text)}</li>`).join('');
+  return `<div class="dim-back light"></div><section class="brief-card guide-card" aria-labelledby="guide-title">
+    <header class="brief-ribbon"><span class="chapter">조작 안내</span><h1 id="guide-title">${safe(card.title)}</h1></header>
+    <div class="brief-body">
+      <p class="brief-goal"><span class="bang" aria-hidden="true">!</span>${safe(card.goal)}</p>
+      <div class="brief-keys"><span class="label">조작</span>${keys}<span class="keys-note">${safe(card.keysNote ?? '')}</span></div>
+      <ul class="brief-rules">${rules}</ul>
+      <div class="brief-start"><button type="button" class="btn" data-card-close>확인</button><span class="press">Space</span></div>
     </div></section>`;
 }
 // 결과 표시 ✓ ×. 갈무리 글꼴에 ✓가 없고 글자는 칸 가운데에 딱 맞지 않아서 픽셀 그림으로 그립니다(X = 칠한 칸).
@@ -401,8 +442,10 @@ async function boot() {
         // 게임은 640×360 좌표로 그리고 여기서 1.5배(960×540)로 확대합니다. 그림 PNG는 960 기준 크기로 받아 1:1로 보입니다.
         if (state.screen === 'game') {
           p.noSmooth(); p.push(); p.scale(CODE_SCALE); flow.draw();
-          if (state.step?.id !== 'seed') drawHud(p, { ...hud, satiety: hud.satiety ?? state.satiety });
+          const sat = hudSatiety(frameSeconds(p.deltaTime, 'hud'));
+          if (!talkCloseup) drawHud(p, { ...hud, ...stageOf(storySteps, state.step?.id), ...sat }); // 왼쪽 위 상태표(모든 스테이지 공통)
           p.pop();
+          drawHearts(p, frameSeconds(p.deltaTime, 'hud'));
         }
       } else {
         // 대사 화면은 #closeup 일러스트가 덮으므로 캔버스는 안내·결과·홈 배경만 그립니다.
@@ -465,6 +508,11 @@ $('overlay').addEventListener('click', (event) => {
   else if (!(target.dataset.action === 'next' && state?.screen === 'story')) sound.play('ui-button'); // 대사 넘김은 render가 소리 냄
   act(target.dataset.action);
 });
+// 대사 화면: 대화창 밖(그림 위)을 눌러도 다음 대사로
+$('stage').addEventListener('click', (event) => {
+  if (state?.screen !== 'story' || leaving || event.target.closest?.('button,select,input,label,a,form,.popup')) return;
+  $('overlay').querySelector('[data-primary]')?.click();
+});
 $('overlay').addEventListener('click',(event)=>{
   if(state?.screen!=='home'||!event.target.closest('#home-pet'))return;
   clearInput();homePet.click();sound.play('guinea-wheek'); // 기니를 누르면 '휘익 휘익'
@@ -491,7 +539,14 @@ $('overlay').addEventListener('submit', (event) => {
   homeMode = 'title';
   flow.start();
 });
-$('home-button').addEventListener('click', () => { sound.play('ui-button'); act('home'); });
+// '처음으로': 실수로 눌러 진행을 날리지 않게, 홈 밖에서는 한 번 더 눌러야 처음으로 감(3초 안에)
+function disarmHome() { clearTimeout(homeArmed); homeArmed = null; const b = $('home-button'); b.textContent = '처음으로'; b.classList.remove('armed'); }
+$('home-button').addEventListener('click', () => {
+  sound.play('ui-button');
+  if (state?.screen === 'ending' || homeArmed) { disarmHome(); act('home'); return; } // 엔딩에서는 바로
+  const b = $('home-button'); b.textContent = '한 번 더 누르면 처음으로'; b.classList.add('armed');
+  homeArmed = setTimeout(disarmHome, 3000);
+});
 // 효과음: 첫 키·클릭 때 오디오 켜기(브라우저 자동재생 제한), M 키나 오른쪽 아래 버튼으로 음소거
 window.guineaSound = sound; // 확인용: 콘솔에서 guineaSound.history
 document.addEventListener('pointerdown', () => sound.unlock(), true);
@@ -504,23 +559,59 @@ sound.onChange((muted) => {
 });
 // 기니 쓰다듬기: 돌아다니는 장면(방·복도·사장실 조사)과 엔딩에서 기니를 누르면 움찔 + 기니 소리.
 // 시간 싸움인 미니게임(먹이·길찾기·기자회견)에서는 받지 않습니다. 홈 기니는 home-pet이 따로 처리합니다.
+// 누른 곳 → 화면 좌표(960×540). 버튼·대화창·팝업 위면 null
+function stagePoint(event) {
+  if (!flow || exhibitionNoticeAt !== null || leaving) return null;
+  if (event.target.closest?.('button,select,input,label,a,form,#talk,.popup,.game-card')) return null; // 버튼·대화창·팝업을 누른 건 제외
+  const box = $('stage').getBoundingClientRect(); if (!box.width) return null;
+  return { x: (event.clientX - box.left) / box.width * SCREEN.width, y: (event.clientY - box.top) / box.height * SCREEN.height };
+}
+// 엔딩 기니 중 그 자리에 있는 기니 번호(앞줄부터), 없으면 -1
+function endingGuineaAt(sx, sy) {
+  if (state?.screen !== 'ending' || endingAt === null) return -1;
+  const crowd = endingCrowd((Date.now() - endingAt) / 1000, { reduced: homeReduced });
+  for (let i = crowd.length - 1; i >= 0; i--) { const g = crowd[i]; if (guineaHit(g.x, g.y - g.size / 2 - g.lift, sx, sy, g.size)) return i; }
+  return -1;
+}
+const guineaUnder = (pt) => !!pt && (state?.screen === 'game' ? flow.guineaAt(pt.x / CODE_SCALE, pt.y / CODE_SCALE) : endingGuineaAt(pt.x, pt.y) >= 0);
 $('stage').addEventListener('pointerdown', (event) => {
-  if (!flow || exhibitionNoticeAt !== null || leaving) return;
-  if (event.target.closest?.('button,select,input,label,a,form,#talk,.popup')) return; // 버튼·대화창·팝업을 누른 건 제외
-  const box = $('stage').getBoundingClientRect(); if (!box.width) return;
-  const sx = (event.clientX - box.left) / box.width * SCREEN.width, sy = (event.clientY - box.top) / box.height * SCREEN.height; // 960×540
+  const pt = stagePoint(event); if (!pt) return;
   let hit = false;
-  if (state?.screen === 'game') hit = flow.pet(sx / CODE_SCALE, sy / CODE_SCALE);
-  else if (state?.screen === 'ending' && endingAt !== null) {
-    const crowd = endingCrowd((Date.now() - endingAt) / 1000, { reduced: homeReduced });
-    for (let i = crowd.length - 1; i >= 0; i--) { // 앞줄(나중에 그린 기니)부터
-      const g = crowd[i];
-      if (guineaHit(g.x, g.y - g.size / 2 - g.lift, sx, sy, g.size)) { endingPets.set(i, Date.now()); hit = true; break; }
-    }
-  }
-  if (hit) sound.play('guinea-wheek');
+  if (state?.screen === 'game') hit = flow.pet(pt.x / CODE_SCALE, pt.y / CODE_SCALE);
+  else { const i = endingGuineaAt(pt.x, pt.y); if (i >= 0) { endingPets.set(i, Date.now()); hit = true; } }
+  if (hit) { sound.play('guinea-wheek'); rub = { x: pt.x, y: pt.y, dist: 0 }; }
 });
+// 쓰다듬기: 기니 위에서는 손바닥 커서, 누른 채 문지르면 하트가 퐁퐁(움찔·소리는 누를 때 한 번)
+let rub = null;
+const hearts = []; // { x, y, t, dx } 화면 좌표(960×540)
+const RUB_STEP = 26; // 문지른 거리(px)마다 하트 하나
+$('stage').addEventListener('pointermove', (event) => {
+  const pt = stagePoint(event), over = guineaUnder(pt);
+  if (($('stage').dataset.petHover === '1') !== over) $('stage').dataset.petHover = over ? '1' : '';
+  if (!(event.buttons & 1) || !pt) { rub = null; return; }
+  if (!over) return;
+  if (!rub) rub = { x: pt.x, y: pt.y, dist: 0 };
+  rub.dist += Math.hypot(pt.x - rub.x, pt.y - rub.y); rub.x = pt.x; rub.y = pt.y;
+  while (rub.dist >= RUB_STEP) { rub.dist -= RUB_STEP; if (hearts.length < 24) hearts.push({ x: pt.x, y: pt.y - 10, t: 0, dx: (Math.random() - .5) * 30 }); }
+});
+$('stage').addEventListener('pointerup', () => { rub = null; });
+$('stage').addEventListener('pointerleave', () => { rub = null; $('stage').dataset.petHover = ''; });
+// 픽셀 하트(7×6칸, 한 칸 3px). 위로 떠오르며 0.9초 동안 사라짐
+const HEART = ['.KK.KK.', 'KRRKRRK', 'KRWRRRK', '.KRRRK.', '..KRK..', '...K...'];
+function drawHearts(p, dt) {
+  for (let i = hearts.length - 1; i >= 0; i--) {
+    const h = hearts[i]; h.t += dt;
+    if (h.t >= .9) { hearts.splice(i, 1); continue; }
+    const a = 255 * (1 - h.t / .9), x = Math.round(h.x + h.dx * h.t - 10), y = Math.round(h.y - 46 * h.t - 9);
+    p.noStroke();
+    HEART.forEach((row, j) => [...row].forEach((c, k) => {
+      if (c === '.') return;
+      p.fill(...(c === 'K' ? [74, 22, 34] : c === 'W' ? [255, 230, 236] : [232, 84, 110]), a); p.rect(x + k * 3, y + j * 3, 3, 3);
+    }));
+  }
+}
 $('talk').addEventListener('click', (event) => { event.currentTarget.blur(); controls.press('act'); }); // 대화창을 눌러도 다음 줄
+$('game-card').addEventListener('click', (event) => { if (event.target.closest('[data-card-close]')) controls.press('act'); }); // 안내 카드 '확인'
 
 document.addEventListener('keydown',(event) => {
   sound.unlock();
@@ -535,6 +626,12 @@ document.addEventListener('keydown',(event) => {
   }
   if (state?.screen === 'game') {
     if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','KeyE','KeyP'].includes(event.code)) { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
+    return;
+  }
+  // 대사 화면: → ↓ 도 다음 대사, ← 는 앞 대사(안내에는 Space만 적지만 방향키·클릭도 됩니다)
+  if (state?.screen === 'story' && !event.repeat && ['ArrowRight', 'ArrowDown', 'ArrowLeft'].includes(event.code)) {
+    event.preventDefault();
+    if (event.code === 'ArrowLeft') act('prev'); else $('overlay').querySelector('[data-primary]')?.click();
     return;
   }
   // 게임 밖(홈·대사·안내·결과): Enter·Space = 주 버튼(대사 넘기기 포함). 버튼에 포커스가 있으면 브라우저 기본 동작에 맡깁니다.

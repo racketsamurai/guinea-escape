@@ -38,7 +38,7 @@
 /* 대사 속 기호: 픽셀 느낌표(6×13칸, 한 칸 1.5px — 방 느낌표와 같은 비율)와 키보드 키. 둘 다 글자 세로 가운데에 맞춤 */
 .talk-box .ico-bang{display:inline-block;width:calc(var(--u)*9);height:calc(var(--u)*19.5);vertical-align:calc(var(--u)*1);margin:0 calc(var(--u)*3) 0 calc(var(--u)*1)}
 .key{display:inline-block;padding:0 calc(var(--u)*7);margin:0 calc(var(--u)*3) 0 calc(var(--u)*2);font:inherit;font-size:calc(var(--u)*13);font-weight:700;line-height:calc(var(--u)*16);
-  letter-spacing:.05em;text-transform:uppercase;vertical-align:calc(var(--u)*5.5);background:#fffaf0;color:var(--ink);
+  letter-spacing:.05em;vertical-align:calc(var(--u)*5.5);background:#fffaf0;color:var(--ink);
   border:calc(var(--u)*2) solid var(--ink);border-bottom-width:calc(var(--u)*4);box-shadow:inset 0 calc(var(--u)*-2) 0 #e3d3b4}
 .talk-box .next{position:absolute;right:calc(var(--u)*18);bottom:calc(var(--u)*12);font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft)}
 .name-tag{position:absolute;left:calc(var(--u)*(var(--name-x) - var(--talk-x) - var(--bd)));top:calc(var(--u)*(var(--name-y) - var(--talk-y) - var(--bd)));
@@ -58,6 +58,10 @@
 .popup .actions{display:flex;gap:calc(var(--u)*12);justify-content:center}
 /* 엔딩 팝업 제목: 줄마다 끊기지 않게(줄 나눔은 app/ending-crowd.js endingLines). 넘치면 한 단계 작게 */
 .ending-popup h1 .line{display:block;white-space:nowrap}
+/* 마우스 커서(픽셀 흰 장갑, tools/build-cursors.mjs): 평소엔 검지 손, 기니 위에서는 쓰다듬는 손바닥(app/main.js data-pet-hover) */
+.stage,.stage *{cursor:url('../assets/ui/cursor-point.png') 11 1,pointer}
+.stage input{cursor:text}
+.stage[data-pet-hover="1"],.stage[data-pet-hover="1"] *,.stage .home-pet{cursor:url('../assets/ui/cursor-pet.png') 16 16,grab}
 .ending-popup h1.tight{font-size:calc(var(--u)*var(--t-talk))}
 
 /* 홈 제목 판 */

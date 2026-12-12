@@ -1,22 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSchedule, followUps, judgeTyping, favorScore, dodgeScore, clampOpinion, createDodge, QUESTIONS, KINDS, OPINION, TYPE_SECONDS } from '../games/press/round.js';
+import { buildSchedule, followUps, judgeTyping, favorScore, dodgeScore, clampOpinion, createDodge, pickLetters, QUESTIONS, KINDS, OPINION, TYPE_SECONDS, ROUNDS, PASS_OPINION, DODGE, DODGE_LEVELS } from '../games/press/round.js';
+import { pressPassed, finalReason } from '../games/press/game.js';
 import { storySteps } from '../story/script.js';
 
 // 0~1 사이 값을 차례로 돌려주는 가짜 랜덤
 const seq = (...values) => { let i = 0; return () => values[i++ % values.length]; };
 
-test('schedule: 3 rounds, each round has favor·neutral·attack once, each reporter asks once, no repeated question', () => {
+test('schedule: 2 rounds, each round has favor·neutral·attack once, each reporter asks once, no repeated question', () => {
+  assert.equal(ROUNDS, 2);
   for (const random of [Math.random, seq(.1, .9, .5, .3), () => 0, () => .999]) {
     const s = buildSchedule({ random });
-    assert.equal(s.length, 9);
-    for (let round = 0; round < 3; round++) {
+    assert.equal(s.length, 6);
+    for (let round = 0; round < 2; round++) {
       const items = s.filter((x) => x.round === round);
       assert.deepEqual(items.map((x) => x.kind).sort(), [...KINDS].sort());
       assert.deepEqual(items.map((x) => x.reporter).sort(), [0, 1, 2]);
     }
     const asks = s.map((x) => x.question.ask);
-    assert.equal(new Set(asks).size, 9, 'same question twice');
+    assert.equal(new Set(asks).size, 6, 'same question twice');
     for (const item of s.filter((x) => x.kind === 'neutral')) {
       const original = QUESTIONS.neutral.find((q) => q.ask === item.question.ask);
       assert.deepEqual([...item.question.choices].sort(), [...original.choices].sort(), 'choices are only shuffled');
@@ -46,8 +48,8 @@ test('typing: Korean composition is not judged until done, a matching last sylla
   assert.equal(judgeTyping('정산', '정산 ').complete, true, 'trailing space is fine');
 });
 
-test('opinion scores: start 40, favor +12/-4, neutral +6/+3/-3 then follow-ups +4/+2/-2, attack +8 minus 2 per hit (floor -4)', () => {
-  assert.equal(OPINION.start, 40);
+test('opinion scores: start 50, favor +12/-4, neutral +6/+3/-3 then follow-ups +4/+2/-2, attack +8 minus 2 per hit (floor -4)', () => {
+  assert.equal(OPINION.start, 50);
   assert.equal(favorScore(true), 12);
   assert.equal(favorScore(false), -4);
   for (const q of QUESTIONS.neutral) {
@@ -62,12 +64,60 @@ test('opinion scores: start 40, favor +12/-4, neutral +6/+3/-3 then follow-ups +
   assert.equal(clampOpinion(-4), 0);
 });
 
-test('balance: a decent run lands in 70~100, a perfect run caps at 100', () => {
-  // 유리 2개 성공·1개 실패, 중립은 첫 답 +3·꼬리 +4/+2, 불리는 질문마다 3번 맞음
-  const decent = OPINION.start + 2 * favorScore(true) + favorScore(false) + 3 * (3 + 4 + 2) + 3 * dodgeScore(3);
-  assert.ok(decent >= 70 && decent <= 100, `decent run = ${decent}`);
-  const perfect = OPINION.start + 3 * favorScore(true) + 3 * (6 + 4 + 4) + 3 * dodgeScore(0);
+test('balance (2 rounds): a decent run passes 70, a bad run fails, a perfect run caps at 100', () => {
+  assert.equal(PASS_OPINION, 70);
+  // 유리 1개 성공·1개 실패, 중립은 첫 답 +3·꼬리 +2/+2, 불리는 질문마다 3번 맞음
+  const decent = OPINION.start + favorScore(true) + favorScore(false) + 2 * (3 + 2 + 2) + 2 * dodgeScore(3);
+  assert.ok(pressPassed(decent), `decent run = ${decent}`);
+  // 유리 둘 다 실패, 중립은 나쁜 답, 불리는 많이 맞음
+  const bad = OPINION.start + 2 * favorScore(false) + 2 * (-3 - 2 - 2) + 2 * dodgeScore(10);
+  assert.equal(pressPassed(bad), false, `bad run = ${bad}`);
+  const perfect = OPINION.start + 2 * favorScore(true) + 2 * (6 + 4 + 4) + 2 * dodgeScore(0);
   assert.equal(clampOpinion(perfect), 100);
+  assert.match(finalReason(69), /70점이 안 돼서/);
+  assert.match(finalReason(70), /기니 편으로/);
+});
+
+test('every question shows its answers in a shuffled order (first answers and follow-ups)', () => {
+  const firsts = new Set(), follows = new Set();
+  for (let i = 0; i < 60; i++) {
+    for (const item of buildSchedule().filter((x) => x.kind === 'neutral')) {
+      const original = QUESTIONS.neutral.find((q) => q.ask === item.question.ask);
+      firsts.add(item.question.choices.indexOf(original.choices[0]));
+      const f = followUps(item.question.choices[0])[0];
+      follows.add(f.choices.findIndex(([, d]) => d === 4));
+    }
+  }
+  assert.deepEqual([...firsts].sort(), [0, 1, 2], 'the best first answer is not always on top');
+  assert.deepEqual([...follows].sort(), [0, 1, 2], 'the best follow-up answer is not always on top');
+});
+
+test('dodge is easier: fewer letters (round 1 fewer than round 2) and no drop lands while a side letter crosses the desk', () => {
+  const long = '공개한 정산 자료가 조작됐다는 의혹이 있는데 사실인가요?';
+  assert.equal(pickLetters([...'가나다라마'], 10).length, 5);
+  assert.deepEqual(pickLetters([...'0123456789'], 4), ['0', '3', '6', '9']);
+  const g = { y: 156, minX: 208, maxX: 432 };
+  for (const level of [0, 1]) {
+    for (const origin of [{ x: 120, y: 230 }, { x: 520, y: 230 }, { x: 320, y: 230 }]) {
+      for (let k = 0; k < 40; k++) {
+        const d = createDodge({ text: long, origin, ground: g, level });
+        assert.ok(d.total <= DODGE_LEVELS[level].max);
+        const L = { ...DODGE, ...DODGE_LEVELS[level] };
+        const dropHit = L.rise + (g.y - L.dropTop) / L.dropSpeed;
+        const sweeps = d.letters.filter((l) => l.kind === 'sweep');
+        for (const s of sweeps) {
+          // 옆 글자가 책상 위에 있는 동안(넉넉히 잡아 출발 뒤 rise + 책상 양끝까지 거리 / 속도)
+          const near = s.side < 0 ? [g.minX - 6, g.maxX + 30] : [640 - g.maxX - 30, 640 - g.minX + 6];
+          const a = s.at + L.rise + near[0] / L.sweepSpeed, b = s.at + L.rise + near[1] / L.sweepSpeed;
+          for (const l of d.letters.filter((x) => x.kind === 'drop')) {
+            const t = l.at + dropHit;
+            assert.ok(t <= a || t >= b, `level ${level}: drop lands at ${t.toFixed(2)} while side letter crosses ${a.toFixed(2)}~${b.toFixed(2)}`);
+          }
+        }
+      }
+    }
+  }
+  assert.ok(DODGE_LEVELS[0].max < DODGE_LEVELS[1].max && DODGE_LEVELS[0].gap > DODGE_LEVELS[1].gap, 'round 1 is easier');
 });
 
 test('followUps: two follow-ups for the picked answer, choices shuffled only', () => {

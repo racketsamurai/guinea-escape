@@ -49,7 +49,11 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .sound-toggle{position:absolute;z-index:5;right:calc(var(--u)*4);bottom:calc(var(--u)*2);height:calc(var(--u)*20);padding:0 calc(var(--u)*8);opacity:.7;
   font-size:calc(var(--u)*13);font-family:var(--font);color:var(--light);background:var(--night);border:1px solid var(--nightLine)}
 .sound-toggle:hover,.sound-toggle:focus-visible{opacity:1}.sound-toggle[data-muted="true"]{color:var(--text);text-decoration:line-through}
-#home-button{z-index:4}#talk{z-index:2}
+#home-button{z-index:4}#home-button.armed{white-space:nowrap;background:#8a3a37;border-color:#ffd9a8;color:#fff3e8}#talk{z-index:2}#game-card{position:absolute;inset:0;z-index:3}
+/* 기니 방 첫 조작 안내: 설명하는 왼쪽 위 상태표가 가려지지 않게 아래쪽에 */
+#game-card .guide-card{top:calc(var(--u)*118);transform:translateX(-50%)}
+#game-card .guide-card .brief-body{padding-top:calc(var(--u)*14);padding-bottom:calc(var(--u)*16)}
+#game-card .guide-card .brief-rules{margin-bottom:calc(var(--u)*14)}
 .loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*12);text-align:center}
 .loading h1{margin:0;font-size:calc(var(--u)*var(--t-title))}.loading p{margin:0;font-size:calc(var(--u)*var(--t-body))}
 /* 터치 기기용 방향·말하기 버튼(마우스가 있는 기기에서는 숨김) */
@@ -163,8 +167,8 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .brief-goal{display:flex;align-items:center;gap:calc(var(--u)*12);margin:0 0 calc(var(--u)*14);font-size:calc(var(--u)*var(--t-talk));font-weight:700}
 .brief-goal .bang{flex:none;display:grid;place-items:center;width:calc(var(--u)*30);height:calc(var(--u)*30);background:#ffd23f;color:var(--outline);border:calc(var(--u)*3) solid var(--outline);box-shadow:inset calc(var(--u)*-3) calc(var(--u)*-3) 0 #e0a526,inset calc(var(--u)*3) calc(var(--u)*3) 0 #fff3a8;font-size:calc(var(--u)*20);font-weight:700;animation:brief-bob .9s steps(2) infinite}
 .brief-keys{display:flex;align-items:center;gap:calc(var(--u)*8);margin:0 0 calc(var(--u)*14);padding:calc(var(--u)*10) calc(var(--u)*12);background:var(--paperShade)}
-.brief-keys .label,.brief-keys .keys-note{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft)}
-.brief-keys .label{margin-right:calc(var(--u)*6);font-weight:700;color:var(--ink)}.brief-keys .keys-note{margin-left:calc(var(--u)*6)}
+.brief-keys .label,.brief-keys .keys-note{white-space:nowrap;font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft)}
+.brief-keys .label{white-space:nowrap;margin-right:calc(var(--u)*6);font-weight:700;color:var(--ink)}.brief-keys .keys-note{margin-left:calc(var(--u)*6)}
 .brief-keys kbd{display:inline-grid;place-items:center;min-width:calc(var(--u)*30);height:calc(var(--u)*30);padding:0 calc(var(--u)*6);box-sizing:border-box;background:#fffaf0;color:var(--ink);
   border:calc(var(--u)*2) solid var(--outline);box-shadow:inset 0 calc(var(--u)*-4) 0 var(--paperShade),0 calc(var(--u)*3) 0 var(--outline);font-family:inherit;font-size:calc(var(--u)*var(--t-body));font-weight:700}
 .brief-rules{list-style:none;margin:0 0 calc(var(--u)*18);padding:0;display:grid;gap:calc(var(--u)*8)}

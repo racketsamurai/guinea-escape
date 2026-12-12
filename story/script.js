@@ -23,7 +23,18 @@ export const storySteps = [
     id: 'room', kind: 'explore', chapter: '01', title: '기니의 방',
     // 대사 묶음: [ ... ] = 이동 화면 대화창, { closeup: true, lines: [ ... ] } = 확대 일러스트 대사(대사 화면과 같은 연출)
     opening: { closeup: true, lines: [me('아, 몇 시지?', 'wake'), me('잠깐, 내 손이 왜 이래?', 'paws')] },
-    guide: [{ speaker: '안내', text: '방을 둘러보며 지금 상황을 파악해보세요.' }, { speaker: '안내', text: '[!] 표시된 물건 가까이에서 [Space]를 눌러 확인하세요.' }],
+    // 움직이기 시작할 때 한 번 뜨는 안내 카드(조작법 + 왼쪽 위 상태표 설명). app/main.js guideCard
+    guideCard: {
+      title: '이렇게 움직여요',
+      goal: '방을 둘러보며 지금 상황을 파악해 보세요.',
+      keys: ['left', 'up', 'down', 'right'], keysNote: '이동 · Space 살펴보기',
+      rules: [
+        ['[!]', '표시된 물건 가까이에서 Space를 눌러 살펴봐요', 'warn'],
+        ['스테이지', '왼쪽 위 칸 수 = 전체 단계, 색칠된 칸 = 지금 단계'],
+        ['포만도', '기니가 얼마나 배부른지 보여 줘요', 'good'],
+        ['시간', '제한시간이 있는 단계에서만 줄어들어요', 'info'],
+      ],
+    },
     required: ['mirror', 'phone', 'bowl'],
     sequence: ['mirror', 'phone', 'bowl'],
     objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '방을 조금 더 살펴보자', door: '문으로 나가자' },
@@ -38,13 +49,13 @@ export const storySteps = [
   {
     id: 'seed', kind: 'game', chapter: '02', title: '한 입의 용기',
     subtitle: '커맨드로 먹이를 먹고 진행도를 채워요.',
-    instruction: '음식에 표시된 방향키를 순서대로 입력하세요. 금지 음식은 ↓ 7번 후 →!',
-    detail: '음식당 1.8초 · 제한시간 60초 · 정상 음식 +20 진행도 · 금지 음식 실수 시 진행도 -30 · 진행도 100이면 포만도 100%',
+    instruction: '음식 위 방향키를 그대로 따라 누르세요. 빨간 테두리 금지 음식은 ↓ 5번으로 버려요.',
+    detail: '음식당 2.5초 · 제한시간 120초 · 정상 음식 +20 진행도 · 금지 음식 실수 시 진행도 -30 · 진행도 100이면 포만도 100%',
     // 안내 팝업 카드: goal(목표), keys(조작 키), rules([칩, 설명, 색]) — 색: good·bad·warn
     brief: {
-      goal: '진행도를 100까지 채우면 성공!',
-      keys: ['left', 'up', 'down', 'right'], keysNote: '음식 위 방향키를 순서대로',
-      rules: [['60초', '전체 제한시간 · 음식당 1.8초'], ['+20', '조합을 다 맞히면 냠!', 'good'], ['-10', '틀리면 그 음식은 놓쳐요', 'bad'], ['↓×7 →', '금지 음식은 버리기 · 실수하면 -30', 'warn']],
+      goal: '방향키를 그대로 따라 하면 돼요!',
+      keys: ['left', 'up', 'down', 'right'], keysNote: '음식 아래 방향키를 순서대로',
+      rules: [['예시', '← ↑ → 가 나오면 ← ↑ → 차례로 누르기', 'info'], ['+20', '다 맞히면 냠! 진행도 100이면 성공', 'good'], ['-10', '틀리거나 늦으면 그 음식은 놓쳐요', 'bad'], ['↓×5', '빨간 테두리 = 금지 음식 · ↓ 5번 눌러 버리기(실수 -30)', 'warn'], ['120초', '전체 제한시간 · 음식 하나에 2.5초']],
       result: { score: ['먹은 음식', '{n}개'], tip: '헷갈리면 오른쪽 조합표를 봐요' }, // 결과 카드 칩({n} = 점수)
     },
     successPopup: false,   // 성공하면 결과 팝업 없이 "성공!" 뒤 바로 복도로
@@ -68,12 +79,13 @@ export const storySteps = [
   },
   {
     id: 'maze', kind: 'game', chapter: '04', title: '사장실로 가는 길',
+    satietyOnEnter: 80, // 포만도: 먹이 게임 뒤 100% → 여기서 80%
     subtitle: '사무실 안쪽 구석의 사장실로 향해요.',
-    instruction: '방향키(또는 W·A·S·D)로 움직이며 경비원을 피해요.',
+    instruction: '방향키로 움직이며 경비원을 피해요.',
     detail: '20초 안에 두 경비원을 피해 사장실 문에 도착하세요.',
     brief: {
       goal: '경비원 몰래 사장실 문까지 가요!',
-      keys: ['left', 'up', 'down', 'right', 'WASD'], keysNote: '이동',
+      keys: ['left', 'up', 'down', 'right'], keysNote: '이동',
       rules: [['20초', '제한시간 안에 도착'], ['빛', '손전등 빛에 닿으면 들켜요', 'bad'], ['!', '노란 느낌표가 사장실 문', 'warn']],
       result: { score: ['남은 시간', '{n}초', 'win'], tip: '경비원이 등을 돌렸을 때 지나가요' },
     },
@@ -87,6 +99,7 @@ export const storySteps = [
   },
   {
     id: 'office-investigation', kind: 'explore', chapter: '06', title: '사장실 조사',
+    satietyOnEnter: 60,
     opening: [{ speaker: '기니', text: '일단 눈에 띄는 것부터 살펴보자.' }],
     guide: [{ speaker: '안내', text: '사장이 기니와 체결한 부당계약의 증거를 찾으세요. [!]가 뜬 물건 가까이에서 Space로 조사해 보세요.' }],
     complete: [
@@ -135,14 +148,15 @@ export const storySteps = [
   {
     // 기자회견(games/press). 질문·답·점수는 현재 구현을 유지하고, 앞뒤 스토리만 최신 흐름에 맞춥니다.
     id: 'press', kind: 'game', chapter: '08', title: '긴급 기자회견',
+    satietyOnEnter: 40,
     subtitle: '기자들의 질문에 답해 여론을 기니 편으로 돌려요.',
     instruction: '파랑은 타이핑, 노랑은 골라서 Space, 빨강은 날아오는 글자 피하기!',
-    detail: '3라운드 · 기자 3명 · 여론 40에서 시작',
+    detail: '2라운드 · 기자 3명 · 여론 50에서 시작 · 끝날 때 70점 이상이면 성공',
     brief: {
       goal: '질문에 잘 답해서 여론을 기니 편으로!',
-      keys: ['left', 'up', 'down', 'right', 'Space'], keysNote: '고르기·이동·점프',
-      rules: [['파랑', '말풍선 글자를 그대로 타이핑 · 15초', 'info'], ['노랑', '방향키로 답을 골라 Space', 'warn'], ['빨강', '날아오는 글자 피하기 · ↑ 점프', 'bad'], ['여론', '실패해도 계속 · 여론만 오르내려요']],
-      result: { score: ['최종 여론', '{n}점'] },
+      keys: ['left', 'up', 'down', 'right', 'Space'], keysNote: '고르기 · 이동',
+      rules: [['파랑', '말풍선 글자를 그대로 타이핑 · 15초', 'info'], ['노랑', '↑ ↓로 답을 고르고 Space', 'warn'], ['빨강', '떨어지는 글자는 ← →, 옆에서 오는 글자는 ↑ 점프', 'bad'], ['70점', '끝날 때 여론 70점 이상이면 성공 · 못 넘기면 다시 해요']],
+      result: { score: ['최종 여론', '{n}점'], tip: '노랑 질문은 차분하고 솔직한 답이 좋아요' },
     },
   },
   {

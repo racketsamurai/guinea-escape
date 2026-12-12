@@ -1,5 +1,5 @@
-import { FOODS, createFoodRound } from './round.js';
-import { makeGuineaSprites, makeFoodBackdrop, drawFood, drawKey, drawFoodGauge } from './art.js';
+import { FOODS, createFoodRound, ROUND_SECONDS, DISCARD_COUNT } from './round.js';
+import { makeGuineaSprites, makeFoodBackdrop, drawMenuFood, drawKey, drawFoodGauge } from './art.js';
 import { drawServingMachine } from './serving-art.js';
 import { portraitState, portraitPose } from './presentation.js';
 import { LAYOUT as L } from './layout.js';
@@ -59,8 +59,10 @@ export function createSeedGame({p,onFinish,report,satiety=20}) {
     combo.forEach((key,i)=>drawKey(p,key,Math.round(320-total/2+i*(size+gap)+shake),y,size,{
       done:i<view.index,active:i===view.index&&view.phase==='ready',wrong:view.reaction==='wrong',forbidden:view.food.forbidden}));
     const bar=L.itemBar;
-    rect(bar.x,bar.y,bar.w,bar.h,'#282d34');
-    rect(bar.x,bar.y,bar.w*(view.itemLeft/view.foodSeconds),bar.h,view.itemLeft<1?'#e07871':'#d4b87f');
+    if(view.phase==='ready'){ // 음식이 나와 있는 동안만(나오는 중·정리 중에는 시간이 안 흘러서 숨김)
+      rect(bar.x,bar.y,bar.w,bar.h,'#282d34');
+      rect(bar.x,bar.y,bar.w*(view.itemLeft/view.foodSeconds),bar.h,view.itemLeft<1?'#e07871':'#d4b87f');
+    }
     p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.body);p.noStroke();
     const feedback={wrong:'놓쳤어요!',poison:'앗, 금지 음식!',success:'+20',discard:'버리기',timeout:'시간 초과'};
     if(feedback[view.reaction]) {p.fill(view.reaction==='success'?'#badd94':view.reaction==='discard'?'#a9c4d6':'#ef9b91');p.text(feedback[view.reaction],L.feedback.x,L.feedback.y);}
@@ -68,10 +70,10 @@ export function createSeedGame({p,onFinish,report,satiety=20}) {
   function legend() {
     const g=L.legend;
     Object.values(FOODS).forEach((food,i)=>{
-      const y=g.y+i*g.row;drawFood(p,food.id,g.x+g.icon/2,y+g.icon/2,g.icon);
-      if(food.forbidden){
-        drawKey(p,'down',g.keyX,y,g.key,{forbidden:true});drawKey(p,'right',g.keyX+42,y,g.key,{forbidden:true});
-        p.noStroke();p.fill('#efb4a3');p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.small);p.text('×7',g.keyX+g.key+4,y+g.key/2);p.text('×1',g.keyX+42+g.key+4,y+g.key/2);
+      const y=g.y+i*g.row;drawMenuFood(p,food,g.x+g.icon/2,y+g.icon/2,g.icon);
+      if(food.forbidden){ // 금지 음식: ↓ × 5
+        drawKey(p,'down',g.keyX,y,g.key,{forbidden:true});
+        p.noStroke();p.fill('#efb4a3');p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.small);p.text(`×${DISCARD_COUNT} 버리기`,g.keyX+g.key+4,y+g.key/2);
       }else food.combo.forEach((key,j)=>drawKey(p,key,g.keyX+j*g.keyStep,y,g.key));
     });
   }
@@ -93,7 +95,7 @@ export function createSeedGame({p,onFinish,report,satiety=20}) {
       for(const key of input.commands??[])round.press(key);
       const before=view;view=round.snapshot();cue(before,view);publish();
       if(view.outcome==='success'){ending={t:0};sound.play('game-clear',{delay:.3});} // 결과 팝업 대신 짧은 성공 연출
-      else if(view.outcome){finished=true;onFinish({success:false,score:view.eaten,reason:'60초가 지났어요. 한 번 더 도전해요.'});}
+      else if(view.outcome){finished=true;onFinish({success:false,score:view.eaten,reason:`${ROUND_SECONDS}초가 지났어요. 한 번 더 도전해요.`});}
     },
     draw() {
       scene();portrait();legend();
@@ -103,7 +105,7 @@ export function createSeedGame({p,onFinish,report,satiety=20}) {
       const squash=!reduced&&active?Math.sin(clock*55)*1.2:0;
       const gn=L.guinea;
       p.image(sprites.backs[mood]??sprites.backs.neutral,gn.x+wobble,gn.y+squash,gn.size,gn.size-squash);
-      commands();timer();
+      commands(); // 남은 시간은 왼쪽 위 공통 상태표(app/gauge.js)에 나옴
       if(ending){ // "성공!" → 화면 닫힘
         const a=Math.min(1,ending.t/.15)*255;p.noStroke();p.fill(23,22,27,a);p.rect(266,180,108,34);p.fill(20,22,28,a);p.rect(268,182,104,30);p.fill(186,221,148,a);p.rect(268,182,104,2);p.textAlign(p.CENTER,p.CENTER);p.textSize(20);p.text('성공!',320,198);
         const close=Math.max(0,Math.min(1,(ending.t-SUCCESS_SECONDS.hold)/SUCCESS_SECONDS.close));
