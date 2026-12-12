@@ -117,45 +117,44 @@
 .prologue-hint{position:absolute;bottom:calc(var(--u)*28);right:calc(var(--u)*38);font-size:calc(var(--u)*12);color:#e4ddce}
 .prologue-title:focus-visible{outline:calc(var(--u)*3) solid #e5c58b;outline-offset:calc(var(--u)*-7)}
 
-/* 마지막 선택: 프롤로그와 통일한 전체 화면 연출, 기존 기니 초상 사용 */
+/* 마지막 선택: 단색 무대와 절제된 텍스트 선택지. 다른 장면 스타일에는 영향 없음. */
 .final-choice-screen{
-  position:absolute;inset:0;box-sizing:border-box;
+  position:absolute;inset:0;box-sizing:border-box;z-index:5;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:calc(var(--u)*30) calc(var(--u)*56);
-  background:rgba(14,18,30,.89);color:#fff2dc;
-  font-family:var(--font);text-align:center;
+  padding:calc(var(--u)*24) calc(var(--u)*36);
+  background:#222635;color:#f5ecdb;font-family:var(--font);text-align:center;
 }
 .final-choice-kicker{
-  font-size:calc(var(--u)*12);letter-spacing:.14em;color:#dcc18c;
+  font-size:calc(var(--u)*11);letter-spacing:.08em;color:#c1b39c;
   margin-bottom:calc(var(--u)*14);
 }
 .final-choice-title{
-  margin:0 0 calc(var(--u)*8);font-size:calc(var(--u)*29);
-  line-height:1.35;font-weight:700;white-space:nowrap;
-  text-shadow:0 calc(var(--u)*3) 0 #13151e;
+  margin:0;font-size:calc(var(--u)*25);line-height:1.4;
+  font-weight:700;white-space:nowrap;
 }
 .final-choice-character{
-  display:block;width:calc(var(--u)*128);height:calc(var(--u)*128);
+  display:block;width:calc(var(--u)*100);height:calc(var(--u)*100);
   object-fit:contain;image-rendering:pixelated;
-  margin:calc(var(--u)*4) 0 calc(var(--u)*22);
+  margin:calc(var(--u)*22) 0 calc(var(--u)*23);
 }
 .final-choice-options{
-  display:flex;align-items:stretch;justify-content:center;
-  width:100%;max-width:calc(var(--u)*465);gap:calc(var(--u)*14);
+  display:flex;flex-direction:column;align-items:center;
+  width:100%;max-width:calc(var(--u)*340);gap:calc(var(--u)*10);
 }
 .final-choice-option{
-  flex:1;min-width:0;height:calc(var(--u)*60);
-  border:calc(var(--u)*2) solid #9c8e7a;
-  background:rgba(43,47,61,.88);color:#f9f1e2;
-  font:700 calc(var(--u)*17)/1.35 var(--font);
+  display:block;width:100%;min-height:calc(var(--u)*44);
+  padding:calc(var(--u)*8) calc(var(--u)*14);
+  border:calc(var(--u)*1) solid #666878;
+  background:#303443;color:#ddd8ce;
+  font:700 calc(var(--u)*15)/1.5 var(--font);
   cursor:pointer;box-shadow:none;outline:none;
 }
 .final-choice-option.selected{
-  background:#f1e5cf;color:#38323a;border-color:#f1e5cf;
+  background:#e9dfcb;color:#252938;border-color:#e9dfcb;
   box-shadow:none;filter:none;
 }
-.final-choice-option:focus-visible{outline:none}
+.final-choice-option:focus-visible{outline:calc(var(--u)*2) solid #ddd1b8;outline-offset:calc(var(--u)*2)}
 .final-choice-help{
-  margin:calc(var(--u)*20) 0 0;
-  font-size:calc(var(--u)*12);color:#c8c2b9;
+  margin:calc(var(--u)*19) 0 0;
+  font-size:calc(var(--u)*11);color:#aaa7a8;
 }
