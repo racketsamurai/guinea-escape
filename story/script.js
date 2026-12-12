@@ -45,7 +45,7 @@ export const storySteps = [
     brief: {
       goal: '배고픈 기니를 위해 음식을 먹어주세요!',
       keys: ['left', 'up', 'down', 'right'], keysNote: '표시된 순서대로 누르기',
-      rules: [['주의', '방향키를 틀리면 진행도가 줄어들어요!', 'bad'], ['90초', '진행도 100을 채우면 성공!', 'warn']],
+      rules: [['주의', '방향키를 틀리면 진행도가 줄어들어요!', 'bad'], ['90초', '시간 안에 게이지를 끝까지 채우세요!', 'warn']],
       result: { score: ['먹은 음식', '{n}개'], tip: '화면에 표시된 방향키를 순서대로 눌러 보세요' },
     },
     successPopup: false,   // 성공하면 결과 팝업 없이 "성공!" 뒤 바로 복도로
