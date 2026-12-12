@@ -191,3 +191,38 @@
   background:rgba(22,25,38,.68);
   font-size:calc(var(--u)*var(--t-small));
 }
+
+/* 로딩 화면(app/loading.js · 시안 tools/loading-guide.html): 우드톤 마루 바탕 + 정면으로 걷는 기니(3배) + 살랑살랑 하트 + LOADING 막대 + Tip.
+   마루는 픽셀 판자 무늬 SVG(192×96, 판자 두 줄, 이음새 엇갈림) + 가장자리 어둡게 */
+.loading-screen{position:absolute;inset:0;z-index:30;overflow:hidden;font-family:var(--font);color:var(--paper);image-rendering:pixelated;
+  background-color:#5e352d;
+  background-image:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 40%,rgba(10,6,5,.6) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='96' shape-rendering='crispEdges'%3E%3Crect width='192' height='96' fill='%235e352d'/%3E%3Crect y='14' width='192' height='2' fill='%236b3f35'/%3E%3Crect y='31' width='192' height='2' fill='%23523029'/%3E%3Crect y='62' width='192' height='2' fill='%236b3f35'/%3E%3Crect y='79' width='192' height='2' fill='%23523029'/%3E%3Crect x='138' y='22' width='8' height='4' fill='%234a2923'/%3E%3Crect x='40' y='68' width='8' height='4' fill='%234a2923'/%3E%3Crect y='45' width='192' height='3' fill='%233a201b'/%3E%3Crect y='93' width='192' height='3' fill='%233a201b'/%3E%3Crect x='0' y='0' width='3' height='45' fill='%233a201b'/%3E%3Crect x='96' y='48' width='3' height='45' fill='%233a201b'/%3E%3C/svg%3E");
+  background-size:100% 100%,calc(var(--u)*192) calc(var(--u)*96)}
+/* 기니(가운데 위) + 발밑 그림자 + 하트 */
+.ld-guinea-wrap{position:absolute;left:50%;top:calc(var(--u)*100);width:calc(var(--u)*144);height:calc(var(--u)*144);transform:translateX(-50%)}
+.ld-guinea{position:absolute;inset:0;background-repeat:no-repeat;background-size:calc(var(--u)*1584) calc(var(--u)*144);animation:ld-walk .79s steps(11) infinite} /* 48×48 × 11장을 3배, 초당 14장 */
+@keyframes ld-walk{to{background-position:calc(var(--u)*-1584) 0}}
+.ld-shadow{position:absolute;left:50%;bottom:calc(var(--u)*10);width:calc(var(--u)*78);height:calc(var(--u)*12);transform:translateX(-50%);background:rgba(20,10,8,.45);border-radius:50%}
+.ld-heart{position:absolute;left:calc(50% + var(--u)*var(--hx));top:calc(var(--u)*14);width:calc(var(--u)*21*var(--hs));height:calc(var(--u)*18*var(--hs));margin-left:calc(var(--u)*-10.5*var(--hs));
+  opacity:0;animation:ld-rise 2.2s linear var(--hd) infinite}
+.ld-heart i{display:block;width:100%;height:100%;animation:ld-sway .7s ease-in-out var(--hd) infinite alternate}
+.ld-heart svg{display:block;width:100%;height:100%}
+@keyframes ld-rise{0%{opacity:0;transform:translateY(0)}12%{opacity:1}65%{opacity:1}100%{opacity:0;transform:translateY(calc(var(--u)*-96))}}
+@keyframes ld-sway{from{transform:translateX(calc(var(--u)*-10))}to{transform:translateX(calc(var(--u)*10))}}
+/* LOADING... 0~100% + 막대(어두운 외곽 → 종이색 테두리 → 금색 칸 20개) */
+.ld-bar-wrap{position:absolute;left:50%;top:calc(var(--u)*290);width:calc(var(--u)*480);transform:translateX(-50%)}
+.ld-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:calc(var(--u)*10);font-size:calc(var(--u)*var(--t-talk));font-weight:700;letter-spacing:.14em;
+  text-shadow:calc(var(--u)*3) calc(var(--u)*3) 0 var(--outline)}
+.ld-dots i{font-style:normal;animation:ld-dot 1.2s steps(1) infinite}.ld-dots i:nth-child(2){animation-delay:.2s}.ld-dots i:nth-child(3){animation-delay:.4s}
+@keyframes ld-dot{0%,20%{opacity:0}21%,100%{opacity:1}}
+.ld-pct{letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.ld-bar{display:grid;grid-template-columns:repeat(20,1fr);gap:calc(var(--u)*4);height:calc(var(--u)*44);padding:calc(var(--u)*9);box-sizing:border-box;background:#2e1915;
+  border:calc(var(--u)*3) solid var(--outline);box-shadow:inset 0 0 0 calc(var(--u)*3) var(--paper),inset 0 0 0 calc(var(--u)*6) #2e1915,calc(var(--u)*6) calc(var(--u)*6) 0 rgba(10,6,5,.5)}
+.ld-bar i{display:block;background:rgba(255,240,210,.06)}
+.ld-bar i.on{background:var(--gold);box-shadow:inset 0 calc(var(--u)*-4) 0 #b8873e,inset 0 calc(var(--u)*3) 0 #ffe3a3}
+/* Tip. 칩 + 문구 */
+.ld-tip{position:absolute;left:50%;top:calc(var(--u)*398);width:calc(var(--u)*760);transform:translateX(-50%);margin:0;display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*12);
+  font-size:calc(var(--u)*var(--t-body));line-height:1.5;color:var(--light);text-shadow:calc(var(--u)*2) calc(var(--u)*2) 0 var(--outline)}
+.ld-chip{flex:none;padding:calc(var(--u)*2) calc(var(--u)*10);background:var(--gold);color:var(--outline);font-weight:700;text-shadow:none;border:calc(var(--u)*3) solid var(--outline);box-shadow:inset 0 calc(var(--u)*-3) 0 #b8873e}
+@media (prefers-reduced-motion: reduce){.ld-guinea,.ld-heart i,.ld-dots i{animation:none}.ld-heart{animation-duration:3.3s}}
