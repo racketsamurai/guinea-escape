@@ -113,7 +113,7 @@ function hudSatiety(dt) {
 }
 let preview = null, previewKey = null; // 안내 팝업 뒤에 그릴 UI 없는 게임 장면(game.drawScene)
 let lastFrame = null; // 실패 결과 창 뒤에 그대로 둘 마지막 게임 화면(예: 경비원에게 들킨 순간)
-const factories = { room: createRoomScene, seed: createSeedGame, hall: createHallScene, maze: createMazeGame, 'office-investigation': createOfficeInvestigation, press: createPressGame };
+const factories = { room: createRoomScene, seed: createSeedGame, 'room-night': createRoomScene, hall: createHallScene, maze: createMazeGame, 'office-investigation': createOfficeInvestigation, press: createPressGame };
 const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 공통 버튼(app/ui.css .btn). 주 버튼은 Enter·Space로도 눌립니다.
 // alt = 주 버튼과 같은 모양·다른 색(보조 동작), mark: false = ▶ 없이 글자만 가운데, glow = 강조(눌러 둔 것처럼 밝게 + Space 키 표시)

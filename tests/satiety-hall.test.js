@@ -19,19 +19,22 @@ function fixture(steps = storySteps) {
   return { flow, games };
 }
 
-test('the story puts the hall scene right after the food game and before 03', () => {
+test('the story goes room (bowl) -> food game -> back to the room at night (satiety fill) -> hall -> 03', () => {
   const ids = storySteps.map((s) => s.id);
-  assert.equal(ids.indexOf('hall'), ids.indexOf('seed') + 1);
-  assert.equal(ids.indexOf('bridge'), ids.indexOf('hall') + 1);
+  assert.deepEqual(ids.slice(ids.indexOf('room'), ids.indexOf('bridge') + 1), ['room', 'seed', 'room-night', 'hall', 'bridge']);
+  const room = storySteps.find((s) => s.id === 'room');
+  assert.equal(room.exit, 'bowl', 'the bowl starts the food game');
   const seed = storySteps.find((s) => s.id === 'seed');
   assert.equal(seed.successPopup, false);
   assert.equal(seed.satietyOnSuccess, SATIETY.full);
-  const hall = storySteps.find((s) => s.id === 'hall');
-  assert.equal(hall.kind, 'explore');
-  assert.equal(hall.satietyRush, true);
+  const night = storySteps.find((s) => s.id === 'room-night');
+  assert.equal(night.kind, 'explore');
+  assert.equal(night.satietyRush, true);
+  assert.equal(night.night, true);
+  assert.ok(!storySteps.find((s) => s.id === 'hall').satietyRush, 'the hall no longer fills satiety');
 });
 
-test('satiety starts at 20%, food game success makes it 100% and the hall gets both values to animate', () => {
+test('satiety starts at 20%, food game success makes it 100% and the night room gets both values to animate', () => {
   const { flow, games } = fixture();
   flow.start();
   assert.equal(flow.getState().satiety, SATIETY.start);
@@ -42,9 +45,11 @@ test('satiety starts at 20%, food game success makes it 100% and the hall gets b
   const state = flow.getState();
   assert.equal(state.satiety, 100);
   assert.equal(state.satietyFrom, 20);
-  assert.equal(state.step.id, 'hall');
-  assert.equal(state.screen, 'game'); // 결과 팝업 없이 바로 복도
+  assert.equal(state.step.id, 'room-night');
+  assert.equal(state.screen, 'game'); // 결과 팝업 없이 바로 기니의 방
   assert.deepEqual(games.at(-1).info, { satiety: 100, satietyFrom: 20 });
+  games.at(-1).finish({ success: true, score: 0 });
+  assert.equal(flow.getState().step.id, 'hall');
   games.at(-1).finish({ success: true, score: 1 });
   assert.equal(flow.getState().step.id, 'bridge');
   assert.equal(flow.getState().satiety, 100);
@@ -58,9 +63,9 @@ test('food game failure keeps the retry popup and satiety unchanged', () => {
   assert.equal(flow.getState().satiety, 20);
 });
 
-test('going home or restarting resets satiety; jumping to the hall replays 20 -> 100', () => {
+test('going home or restarting resets satiety; jumping to the night room replays 20 -> 100', () => {
   const { flow, games } = fixture();
-  flow.jump('hall');
+  flow.jump('room-night');
   assert.deepEqual(games.at(-1).info, { satiety: 100, satietyFrom: 20 });
   flow.home();
   assert.equal(flow.getState().satiety, SATIETY.start);
@@ -71,7 +76,7 @@ test('going home or restarting resets satiety; jumping to the hall replays 20 ->
   assert.deepEqual(satietyBefore(storySteps, 0), { satiety: 20, satietyFrom: 20 });
 });
 
-test('the hall rush fills satiety from 20 to 100 step by step, then finishes', () => {
+test('the satiety rush fills satiety from 20 to 100 step by step, then finishes', () => {
   const rush = createSatietyRush({ from: 20, to: 100, carry: { x: 124, y: 244, w: 16, h: 100 }, target: { x: 16, y: 28, w: 200 }, random: () => .5 });
   let last = rush.satiety;
   assert.equal(last, 20);

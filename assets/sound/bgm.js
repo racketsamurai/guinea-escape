@@ -21,6 +21,7 @@ export const SCENE_BGM = {
   prologue: 'theme',              // 00 슈퍼스타 기니
   room: 'cozy',                   // 01 기니의 방
   seed: 'munch',                  // 02 한 입의 용기
+  'room-night': 'cozy',           // 02 기니의 방(먹이 게임 뒤, 저녁)
   hall: 'cozy',                   // 02 숙소 복도
   bridge: 'sneak',                // 03 조용한 사무실
   maze: 'sneak',                  // 04 사장실로 가는 길
