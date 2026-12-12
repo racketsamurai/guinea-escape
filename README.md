@@ -1,6 +1,6 @@
 # 11월 26일 베타
 
-최신 변경 안내와 역할별 할 일: **[이슈 #8](https://github.com/racketsamurai/guinea-escape-beta/issues/8)**. [먹이 게임 규칙과 바로 실행](games/seed/README.md).
+최신 변경 안내와 역할별 할 일: **[이슈 #8](https://github.com/racketsamurai/guinea-escape-beta/issues/8)**. [먹이 게임 규칙과 바로 실행](games/seed/README.md). 지금까지 바뀐 것: **[변경 기록](docs/변경_기록.md)**.
 
 ## 공통 실행 틀 미리보기
 
