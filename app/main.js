@@ -54,7 +54,7 @@ function exhibitionHome() {
   homeMode = 'title';
   playerName = '기니';
   homePet.release(); clearInput(); // 홈 기니는 메뉴 입력으로 돌려 둠
-  leaving = false; homeConfirm = false; delete $('stage').dataset.homeConfirm;
+  leaving = false; homeConfirm = false; delete $('stage').dataset.notice;
   $('fade')?.classList.remove('cover', 'play');
   satietyDropIndex = -1; satietyDrop = null;
   flow?.home(); // 활성 게임 dispose + 진행도/포만도/기록 초기화
@@ -62,15 +62,20 @@ function exhibitionHome() {
 function exhibitionNotice() {
   if (!flow || state?.screen === 'home' || state?.screen === 'ending' || exhibitionNoticeAt !== null) return;
   exhibitionNoticeAt = Date.now();
-  homeConfirm = false; delete $('stage').dataset.homeConfirm; // '처음으로' 확인 팝업이 떠 있었으면 전시 안내로 바꿈
+  homeConfirm = false; $('stage').dataset.notice = '1'; // '처음으로' 확인 팝업이 떠 있었으면 전시 안내로 바꿈
   // 게임은 끝내지 않고 멈춰 둡니다(p.draw가 update를 건너뜀). '이어서 하기'면 그 자리에서 다시 시작합니다.
   clearInput();
   $('overlay').hidden = false;
   $('home-button').hidden = true;
-  $('overlay').innerHTML = '<div class="dim-back exhibition-dim"></div><section class="popup panel exhibition-notice" role="dialog" aria-modal="true" aria-labelledby="exhibition-title"><span class="exhibition-eyebrow">기니의 탈출 작전</span><div class="exhibition-body"><img class="exhibition-guinea" src="' + LOOKS.hungry.portrait + '" alt="기다리고 있는 기니"><div class="exhibition-copy"><h1 id="exhibition-title">아직 하고 있나요?</h1><p class="exhibition-story">기니가 잠깐 멈춰서 기다리고 있어요.<br>이어서 할까요, 처음부터 할까요?</p></div></div><div class="actions">' + button('exhibition-continue','이어서 하기',false,{mark:false}) + button('exhibition-restart','처음부터',false,{alt:true,mark:false}) + '</div></section>';
+  // 안내·결과 카드와 같은 모양(나무 리본 + 종이 몸통). 처음부터 = 같은 모양·다른 색
+  $('overlay').innerHTML = noticeCard({ id: 'exhibition-title', kicker: '기니의 탈출 작전', title: '아직 하고 있나요?', body: `<div class="notice-row"><img class="notice-guinea" src="${LOOKS.hungry.portrait}" alt="기다리고 있는 기니"><p class="notice-text">기니가 잠깐 멈춰서 기다리고 있어요.<br>이어서 할까요, 처음부터 할까요?</p></div>`, actions: button('exhibition-continue','이어서 하기',false,{mark:false}) + button('exhibition-restart','처음부터',false,{alt:true,mark:false}) });
+}
+// 알림 카드(전시 안내·'처음으로' 확인): 안내·결과 카드(.brief-card)와 같은 나무 리본 제목 + 종이 몸통 + 버튼. dim = 바깥을 눌렀을 때 동작
+function noticeCard({ id, kicker, title, body, actions, dim = '' }) {
+  return `<div class="dim-back notice-dim"${dim ? ` data-action="${dim}"` : ''}></div><section class="brief-card notice-card" role="dialog" aria-modal="true" aria-labelledby="${id}"><header class="brief-ribbon"><span class="chapter">${kicker}</span><h1 id="${id}">${title}</h1></header><div class="brief-body">${body}<div class="brief-start">${actions}</div></div></section>`;
 }
 function exhibitionContinue() {
-  exhibitionNoticeAt = null;
+  exhibitionNoticeAt = null; delete $('stage').dataset.notice;
   lastActivityAt = Date.now();
   clearInput();
   resumed = true; // 멈춰 있던 시간만큼 게임 시간이 한꺼번에 흐르지 않게
@@ -253,7 +258,7 @@ function render(next) {
   if (next.screen !== 'ending') endingAt = null;
   else if (state?.screen !== 'ending' || endingAt === null) { endingAt = Date.now(); endingPopupShown = false; endingPets.clear(); }
   state = next;
-  if (homeConfirm) { homeConfirm = false; delete $('stage').dataset.homeConfirm; } // 화면이 바뀌면 확인 팝업은 닫힘
+  if (homeConfirm) { homeConfirm = false; delete $('stage').dataset.notice; } // 화면이 바뀌면 확인 팝업은 닫힘
   if (!leaving) sceneMusic(); // 화면이 어두워지는 중엔 leaveWithFade가 이미 다음 곡을 정함
   if (exhibitionNoticeAt !== null) return;
   if (state.screen === 'home') lastActivityAt = Date.now();
@@ -262,6 +267,7 @@ function render(next) {
   $('stage').dataset.step = step?.id ?? 'ending';
   fadeOnSceneChange(state.screen === 'home' ? 'home' : step?.id ?? 'ending');
   $('home-button').hidden = state.screen === 'home';
+  if ($('dev-jump')) $('dev-jump').value = state.screen === 'home' ? 'home' : step?.id ?? 'ending';
   $('food-status').hidden = state.screen !== 'game' || step?.id !== 'seed';
   $('touch-controls').hidden = state.screen !== 'game';
   $('touch-controls').dataset.game = step?.id;
@@ -426,6 +432,7 @@ async function boot() {
           } });
         state = flow.getState();
         const direct=new URLSearchParams(window.location?.search??'').get('game');
+        setupDevJump();
         if(direct&&(direct==='ending'||storySteps.some((s)=>s.id===direct)))flow.jump(direct); // ?game=prologue·room·seed·hall·bridge·maze·outro·press·ending 로 바로 보기
       } catch (error) { showError(error); }
     };
@@ -468,16 +475,27 @@ async function boot() {
   });
 }
 
+// 테스트용 장면 이동 메뉴: 홈·각 장면·엔딩으로 바로 갑니다(?game=장면id 로도 가능). 개발 중에만 쓰고 최종본에서 뺄 예정
+function setupDevJump() {
+  const select = $('dev-jump'); if (!select) return;
+  const options = [['home', '홈'], ...storySteps.map((s) => [s.id, `${s.chapter} ${s.title}`]), ['ending', '엔딩']];
+  select.innerHTML = options.map(([id, label]) => `<option value="${id}">${safe(label)}</option>`).join('');
+  select.addEventListener('change', () => {
+    if (homeConfirm) closeHomeConfirm();
+    if (select.value === 'home') act('home'); else flow?.jump(select.value);
+    select.blur(); // 이동 후 키 입력이 게임으로 가도록
+  });
+}
 // '처음으로' 확인 팝업. 주 버튼(Enter·Space)은 실수로 진행을 날리지 않게 '계속하기', Esc·바깥 누르기도 계속하기.
 function openHomeConfirm() {
   homeConfirm = true; clearInput();
-  $('stage').dataset.homeConfirm = '1';
+  $('stage').dataset.notice = '1';
   $('home-button').hidden = true;
   $('overlay').hidden = false;
-  $('overlay').innerHTML = '<div class="dim-back" data-action="home-cancel"></div><section class="popup panel home-confirm" role="dialog" aria-modal="true" aria-labelledby="home-confirm-title"><h1 id="home-confirm-title">처음으로 돌아가시겠습니까?</h1><p>지금까지 진행한 내용은 사라져요.</p><div class="actions">' + button('home-cancel', '계속하기', false, { mark: false }) + button('home-confirm', '처음으로', false, { alt: true, mark: false }) + '</div></section>';
+  $('overlay').innerHTML = noticeCard({ id: 'home-confirm-title', kicker: '처음으로', title: '처음으로 돌아가시겠습니까?', body: '<p class="brief-goal"><span class="bang" aria-hidden="true">!</span>지금까지 진행한 내용은 사라져요.</p>', actions: button('home-cancel', '계속하기', false, { mark: false }) + button('home-confirm', '처음으로', false, { alt: true, mark: false }), dim: 'home-cancel' });
 }
 function closeHomeConfirm() {
-  homeConfirm = false; delete $('stage').dataset.homeConfirm; clearInput();
+  homeConfirm = false; delete $('stage').dataset.notice; clearInput();
   resumed = true; // 멈춰 있던 시간만큼 게임 시간이 한꺼번에 흐르지 않게
   if (state?.screen === 'game') { $('overlay').innerHTML = ''; $('overlay').hidden = true; $('home-button').hidden = false; } // 게임 중이면 팝업만 걷음(상태표 값 유지)
   else render(state); // 대사·안내·결과 화면은 그대로 다시 그림
