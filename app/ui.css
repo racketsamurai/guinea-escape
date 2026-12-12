@@ -117,39 +117,49 @@
 .prologue-hint{position:absolute;bottom:calc(var(--u)*28);right:calc(var(--u)*38);font-size:calc(var(--u)*12);color:#e4ddce}
 .prologue-title:focus-visible{outline:calc(var(--u)*3) solid #e5c58b;outline-offset:calc(var(--u)*-7)}
 
-/* 엔딩 선택: main과 동일한 글꼴/색상, 여유로운 비율과 단정한 강조 */
+/* 엔딩 선택: 메인 게임의 크림/갈색 팔레트와 픽셀 폰트, 간결한 기념 카드 */
 .final-choice-screen{
   position:absolute;inset:0;z-index:5;box-sizing:border-box;
   display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(rgba(20,19,29,.54),rgba(20,19,29,.61)),
+  background:linear-gradient(rgba(20,19,29,.55),rgba(20,19,29,.62)),
     url('../assets/story/bg-guinea-study-night.png') center/cover no-repeat;
   font-family:var(--font);-webkit-font-smoothing:none;
 }
 .final-choice-panel{
-  box-sizing:border-box;width:calc(var(--u)*505);max-width:90%;
+  position:relative;box-sizing:border-box;
+  width:calc(var(--u)*540);max-width:91%;
+  padding:calc(var(--u)*30) calc(var(--u)*37) calc(var(--u)*27);
   background:var(--paper);color:var(--ink);
   border:calc(var(--u)*var(--bd)) solid var(--frame);
   box-shadow:calc(var(--u)*var(--bd)) calc(var(--u)*var(--bd)) 0 var(--outline);
-  padding:calc(var(--u)*22) calc(var(--u)*35) calc(var(--u)*24);
   text-align:center;
 }
+.final-choice-panel::before{
+  content:'';position:absolute;inset:calc(var(--u)*6);
+  border:calc(var(--u)*1) solid rgba(122,95,71,.24);
+  pointer-events:none;
+}
 .final-choice-kicker{
-  display:block;margin:0 0 calc(var(--u)*7);
-  color:var(--inkSoft);font-size:calc(var(--u)*var(--t-small));
-  font-weight:400;letter-spacing:0;
+  display:table;margin:0 auto calc(var(--u)*14);
+  padding:calc(var(--u)*5) calc(var(--u)*18);
+  background:var(--wood);color:var(--paper);
+  font-size:calc(var(--u)*var(--t-small));font-weight:400;
+  letter-spacing:0;
 }
 .final-choice-title{
   margin:0;color:var(--ink);
-  font-size:calc(var(--u)*23);line-height:1.35;
+  font-size:calc(var(--u)*var(--t-title));line-height:1.35;
   font-weight:700;white-space:nowrap;
 }
 .final-choice-question{
-  margin:calc(var(--u)*12) 0 calc(var(--u)*23);
-  color:var(--inkSoft);font-size:calc(var(--u)*var(--t-body));
-  font-weight:400;line-height:1.5;
+  margin:calc(var(--u)*23) 0 calc(var(--u)*25);
+  padding-top:calc(var(--u)*17);
+  border-top:calc(var(--u)*1) solid rgba(122,95,71,.3);
+  color:var(--ink);font-size:calc(var(--u)*var(--t-body));
+  font-weight:500;line-height:1.5;
 }
 .final-choice-options{
-  display:flex;gap:calc(var(--u)*18);width:100%;
+  display:flex;gap:calc(var(--u)*16);width:100%;
 }
 .final-choice-option{
   flex:1;min-width:0;min-height:calc(var(--u)*var(--btn-h));
@@ -173,9 +183,9 @@
   outline-offset:calc(var(--u)*2);
 }
 .final-choice-help{
-  margin:calc(var(--u)*22) 0 0;
-  font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);
-  line-height:1.5;
+  margin:calc(var(--u)*25) 0 0;
+  font-size:calc(var(--u)*var(--t-small));
+  color:var(--inkSoft);line-height:1.5;
 }
 
 /* 사람 엔딩 첫 장면: 잠든 모습은 대사 없이 보여주기 */
