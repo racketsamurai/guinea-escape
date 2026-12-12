@@ -187,7 +187,27 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 /* 기자회견 타이핑 입력창(games/press/game.js): 기니 말풍선 위에 투명하게 놓임. 글자는 캔버스가 그림 */
 .press-type{position:absolute;z-index:2;left:calc(var(--u)*240);top:calc(var(--u)*140);width:calc(var(--u)*480);height:calc(var(--u)*80);opacity:0;border:0;padding:0;font-size:16px;caret-color:transparent;background:transparent;color:transparent}
 
-/* 음식 게임 안내: 다른 카드의 글꼴·스타일은 건드리지 않고 줄바꿈만 정리 */
-.stage[data-step="seed"] .brief-keys{gap:calc(var(--u)*7)}
-.stage[data-step="seed"] .brief-keys .keys-note{margin-left:calc(var(--u)*5);white-space:nowrap}
+/* 음식 게임 안내에만 적용: 방향키 조작을 가장 먼저 읽히도록 강조 */
+.stage[data-step="seed"] .brief-keys{
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+  gap:calc(var(--u)*7);padding:calc(var(--u)*13) calc(var(--u)*10);
+  margin-bottom:calc(var(--u)*13);background:#e9d7b4;
+  border:calc(var(--u)*2) solid #c9af84;
+}
+.stage[data-step="seed"] .brief-keys .label{
+  font-size:calc(var(--u)*var(--t-body));font-weight:700;
+  color:var(--outline);margin-right:calc(var(--u)*9);
+}
+.stage[data-step="seed"] .brief-keys kbd{
+  min-width:calc(var(--u)*35);height:calc(var(--u)*35);
+  font-size:calc(var(--u)*var(--t-talk));
+  background:#fff9ea;border-color:#574436;
+}
+.stage[data-step="seed"] .brief-keys .keys-note{
+  flex:0 0 100%;margin:calc(var(--u)*7) 0 0;
+  text-align:center;white-space:normal;
+  color:#473629;font-size:calc(var(--u)*var(--t-body));font-weight:700;
+  line-height:1.4;
+}
+.stage[data-step="seed"] .brief-rules{gap:calc(var(--u)*9)}
 .stage[data-step="seed"] .brief-rules li{line-height:1.5}
