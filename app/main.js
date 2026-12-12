@@ -272,7 +272,7 @@ function render(next) {
     }
   } else if (state.screen === 'choice') {
     endingSelection = 'human';
-    $('overlay').innerHTML = '<section class="final-choice-screen" role="group" aria-label="마지막 선택"><span class="final-choice-kicker">LAST CHOICE</span><h1 class="final-choice-title">이제 어떻게 할까?</h1><img class="final-choice-character" src="' + LOOKS.wake.portrait + '" alt="기니"><div class="final-choice-options"><button type="button" data-action="choose-human" class="final-choice-option selected">다시 사람으로!</button><button type="button" data-action="choose-guinea" class="final-choice-option">이대로 기니로!</button></div><p class="final-choice-help">← → 선택　·　Space 결정</p></section>';
+    $('overlay').innerHTML = '<section class="final-choice-screen" role="group" aria-label="마지막 선택"><span class="final-choice-kicker">LAST CHOICE</span><h1 class="final-choice-title">이제 어떻게 할까?</h1><div class="final-choice-options"><button type="button" data-action="choose-human" class="final-choice-option selected">다시 사람으로!</button><button type="button" data-action="choose-guinea" class="final-choice-option">이대로 기니로!</button></div><p class="final-choice-help">← → 선택　·　Space 결정</p></section>';
   } else if (state.screen === 'brief') {
     $('overlay').innerHTML = briefCard(step);
   } else if (state.screen === 'game') {
