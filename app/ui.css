@@ -34,7 +34,7 @@
 .talk-box{position:absolute;left:calc(var(--u)*var(--talk-x));top:calc(var(--u)*var(--talk-y));width:calc(var(--u)*var(--talk-w));height:calc(var(--u)*var(--talk-h));
   padding:calc(var(--u)*(var(--talk-pad) + 8)) calc(var(--u)*(var(--talk-pad) + 6)) calc(var(--u)*var(--talk-pad));box-sizing:border-box;text-align:left;cursor:pointer;font:inherit}
 .talk-box .aside{display:block;font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);margin-bottom:calc(var(--u)*4)}
-.talk-box .line{white-space:pre-line;margin:0;font-size:calc(var(--u)*var(--t-talk));line-height:1.6;font-weight:700}
+.talk-box .talk-line-row{display:block}\n.talk-box .line{white-space:pre-line;margin:0;font-size:calc(var(--u)*var(--t-talk));line-height:1.6;font-weight:700}
 /* 대사 속 기호: 픽셀 느낌표(6×13칸, 한 칸 1.5px — 방 느낌표와 같은 비율)와 키보드 키. 둘 다 글자 세로 가운데에 맞춤 */
 .talk-box .ico-bang{display:inline-block;width:calc(var(--u)*9);height:calc(var(--u)*19.5);vertical-align:calc(var(--u)*1);margin:0 calc(var(--u)*3) 0 calc(var(--u)*1)}
 .key{display:inline-block;padding:0 calc(var(--u)*7);margin:0 calc(var(--u)*3) 0 calc(var(--u)*2);font:inherit;font-size:calc(var(--u)*13);font-weight:700;line-height:calc(var(--u)*16);
