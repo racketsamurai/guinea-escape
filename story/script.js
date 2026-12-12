@@ -164,10 +164,10 @@ export const storySteps = [
   {
     id: 'human-ending', kind: 'story', chapter: '09', title: '돌아온 일상',
     lines: [
-      { speaker: '나', text: '진짜 돌아왔네.', look: 'humanRoom' },
-      { speaker: '나', text: '기니는… 잘 지내고 있으려나?', look: 'snsOpening' },
-      { speaker: 'SNS', text: '기니대학교, 오늘 개교합니다.', look: 'snsOpening' },
-      { speaker: '나', text: '잘 지내고 있네. 다행이다.', look: 'humanRoom' },
+      { speaker: '나', text: '진짜 돌아왔네.', look: 'asleep' },
+      { speaker: '나', text: '기니는… 잘 지내고 있으려나?', look: 'humanOpening' },
+      { speaker: 'SNS', text: '기니대학교, 오늘 개교합니다.', look: 'humanOpening' },
+      { speaker: '나', text: '잘 지내고 있네. 다행이다.', look: 'humanOpening' },
     ],
   },
   {
