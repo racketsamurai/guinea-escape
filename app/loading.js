@@ -1,7 +1,7 @@
-// 로딩 화면(시안): 게임 안내 카드 직전 4초 · 처음 켤 때. 픽셀 마루 바탕 + 정면 기니(누르면 반응) + LOADING 막대 + Tip.
+// 로딩 화면(시안): 게임 안내 카드 직전 4초 · 처음 켤 때. 픽셀 마루 바탕 + 또잉또잉 뛰는 정면 기니 + LOADING 막대 + Tip.
 // 모양은 app/ui.css의 .loading-screen, 시안 페이지는 tools/loading-guide.html.
-// 기니 그림은 이동 장면과 같은 정면 그림을 3배로 씁니다. 평소엔 가만히(guinea-idle-down 첫 장),
-// 누르면 살펴보기 동작(guinea-interact-down, 48×48 × 5장)과 함께 폴짝 뛰고 소리가 납니다.
+// 기니 그림은 이동 장면과 같은 정면 그림(guinea-idle-down 첫 장)을 3배로 씁니다.
+// 누가 계속 콕콕 누르는 것처럼 4초에 7번 또잉 뛰어요(app/ui.css ld-boing).
 
 export const LOADING_SECONDS = 4;
 
@@ -22,7 +22,7 @@ const safe = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&
 export function loadingScreen({ tip = '', base = './', label = 'LOADING' } = {}) {
   const cells = Array.from({ length: LOADING_SEGMENTS }, () => '<i></i>').join('');
   return `<section class="loading-screen" role="status" aria-live="polite" aria-label="불러오는 중">
-    <div class="ld-guinea-wrap"><span class="ld-shadow"></span><button type="button" class="ld-guinea" aria-label="기니 쓰다듬기" style="background-image:url('${base}assets/guinea-moving/sheets/guinea-idle-down.png');--ld-pet:url('${base}assets/guinea-moving/sheets/guinea-interact-down.png')"></button></div>
+    <div class="ld-guinea-wrap"><span class="ld-shadow"></span><span class="ld-guinea" style="background-image:url('${base}assets/guinea-moving/sheets/guinea-idle-down.png')"></span></div>
     <div class="ld-bar-wrap">
       <div class="ld-head"><span class="ld-label">${safe(label)}<b class="ld-dots"><i>.</i><i>.</i><i>.</i></b></span><span class="ld-pct">0%</span></div>
       <div class="ld-bar">${cells}</div>
@@ -42,18 +42,8 @@ export function loadingProgress(t) {
   return 1;
 }
 
-// root 안의 .loading-screen 막대·% 를 seconds 동안 채우고 onDone(). 기니를 누르면 onPet()(소리 등). 멈추려면 돌려준 함수를 부름
-export function runLoading(root, { seconds = LOADING_SECONDS, onDone, onPet } = {}) {
-  const guinea = root.querySelector('.ld-guinea');
-  const pet = () => {
-    if (!guinea) return;
-    guinea.classList.remove('pet'); void guinea.offsetWidth; guinea.classList.add('pet'); // 연달아 눌러도 처음부터 다시
-    onPet?.();
-  };
-  const endPet = (e) => { if (e.animationName === 'ld-pet') guinea.classList.remove('pet'); };
-  guinea?.addEventListener('pointerdown', pet);
-  guinea?.addEventListener('keydown', (e) => { if (e.key === 'Enter') pet(); });
-  guinea?.addEventListener('animationend', endPet);
+// root 안의 .loading-screen 막대·% 를 seconds 동안 채우고 onDone(). 멈추려면 돌려준 함수를 부름
+export function runLoading(root, { seconds = LOADING_SECONDS, onDone } = {}) {
   const pct = root.querySelector('.ld-pct'), cells = [...root.querySelectorAll('.ld-bar i')];
   const start = performance.now();
   let frame = 0, stopped = false;
@@ -66,5 +56,5 @@ export function runLoading(root, { seconds = LOADING_SECONDS, onDone, onPet } = 
     frame = requestAnimationFrame(step);
   };
   frame = requestAnimationFrame(step);
-  return () => { stopped = true; cancelAnimationFrame(frame); guinea?.removeEventListener('pointerdown', pet); };
+  return () => { stopped = true; cancelAnimationFrame(frame); };
 }

@@ -26,7 +26,6 @@
 <script type="module">
 import { applyTheme } from '../app/apply-theme.js';
 import { loadingScreen, runLoading, LOADING_TIPS, LOADING_SECONDS } from '../app/loading.js';
-import { sound } from '../app/sound.js';
 
 applyTheme(document.documentElement);
 const NAMES = { boot: '처음 켤 때', seed: '02 한 입의 용기 (먹이)', maze: '04 사장실로 가는 길 (길찾기)', 'office-investigation': '06 사장실 조사', press: '08 긴급 기자회견' };
@@ -35,17 +34,16 @@ const ids = only && LOADING_TIPS[only] ? [only] : Object.keys(LOADING_TIPS);
 const root = document.getElementById('root');
 root.innerHTML = only
   ? `<div class="solo"><div class="frame" data-tip="${only}"></div></div>`
-  : `<div class="bar"><b>로딩 화면 시안</b><span>각 게임 안내 카드 직전 ${LOADING_SECONDS}초 · 처음 켤 때 · 기니를 눌러 보세요</span><button type="button" id="replay">다시 재생</button><a href="./screen-guide.html">화면 디자인 시안</a></div>
+  : `<div class="bar"><b>로딩 화면 시안</b><span>각 게임 안내 카드 직전 ${LOADING_SECONDS}초 · 처음 켤 때</span><button type="button" id="replay">다시 재생</button><a href="./screen-guide.html">화면 디자인 시안</a></div>
      <div class="grid">${ids.map((id) => `<section class="card"><h2><a href="?tip=${id}">${NAMES[id]}</a></h2><div class="frame" data-tip="${id}"></div></section>`).join('')}</div>`;
 
 // 4초 채운 뒤 1초 쉬고 다시(시안 확인용 반복). '다시 재생'은 모든 화면을 처음부터
-const chirp = () => { sound.unlock(); sound.play('guinea-chirp'); };
 let gen = 0;
 const stops = [];
 function loop(frame, g) {
   if (g !== gen || !frame.isConnected) return;
   frame.innerHTML = loadingScreen({ tip: LOADING_TIPS[frame.dataset.tip], base: '../' });
-  stops.push(runLoading(frame, { onDone: () => setTimeout(() => loop(frame, g), 1000), onPet: chirp }));
+  stops.push(runLoading(frame, { onDone: () => setTimeout(() => loop(frame, g), 1000) }));
 }
 function play() {
   gen++; stops.splice(0).forEach((stop) => stop());
