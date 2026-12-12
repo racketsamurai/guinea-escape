@@ -64,7 +64,7 @@ export function createSeedGame({p,onFinish,report,satiety=20}) {
       rect(bar.x,bar.y,bar.w*(view.itemLeft/view.foodSeconds),bar.h,view.itemLeft<1?'#e07871':'#d4b87f');
     }
     p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.body);p.noStroke();
-    const feedback={wrong:'놓쳤어요!',poison:'앗, 금지 음식!',success:'+20',discard:'버리기',timeout:'시간 초과'};
+    const feedback={wrong:'놓쳤어요!',poison:'앗, 금지 음식!',success:'+10',discard:'버리기',timeout:'시간 초과'};
     if(feedback[view.reaction]) {p.fill(view.reaction==='success'?'#badd94':view.reaction==='discard'?'#a9c4d6':'#ef9b91');p.text(feedback[view.reaction],L.feedback.x,L.feedback.y);}
   }
   function legend() {

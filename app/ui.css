@@ -16,6 +16,11 @@
 .btn:hover{filter:brightness(1.15)}.btn:active{transform:translateY(calc(var(--u)*var(--btn-s)));box-shadow:none}
 .btn.alt{background:var(--alt);box-shadow:0 calc(var(--u)*var(--btn-s)) 0 var(--altDark)}
 .btn.plain{justify-content:center}
+/* 주 버튼 강조(결과 카드 '이야기 이어가기'): 마우스를 올린 것처럼 밝게 + 금색 테두리가 천천히 깜빡. Space로도 눌린다는 키 표시 */
+.btn.glow{filter:brightness(1.15);outline:calc(var(--u)*3) solid var(--gold);outline-offset:calc(var(--u)*3);animation:btn-glow 1.2s steps(2,jump-none) infinite}
+.btn.glow .key{margin:0 0 0 calc(var(--u)*8);color:var(--ink)}
+@keyframes btn-glow{50%{outline-color:transparent}}
+@media (prefers-reduced-motion: reduce){.btn.glow{animation:none}}
 .btn.sub{background:none;color:var(--ink);box-shadow:none;border:calc(var(--u)*var(--bd)) solid var(--frame);justify-content:center}
 .btn:focus-visible,.talk-box:focus-visible,.sys:focus-visible{outline:calc(var(--u)*3) solid var(--gold);outline-offset:calc(var(--u)*3)}
 
@@ -41,6 +46,7 @@
   letter-spacing:.05em;vertical-align:calc(var(--u)*5.5);background:#fffaf0;color:var(--ink);
   border:calc(var(--u)*2) solid var(--ink);border-bottom-width:calc(var(--u)*4);box-shadow:inset 0 calc(var(--u)*-2) 0 #e3d3b4}
 .talk-box .next{position:absolute;right:calc(var(--u)*18);bottom:calc(var(--u)*12);font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft)}
+.talk-box .next .off{opacity:.3} /* 첫 대사: 앞 대사가 없어서 ◀ 흐리게 */
 .name-tag{position:absolute;left:calc(var(--u)*(var(--name-x) - var(--talk-x) - var(--bd)));top:calc(var(--u)*(var(--name-y) - var(--talk-y) - var(--bd)));
   height:calc(var(--u)*var(--name-h));display:flex;align-items:center;padding:0 calc(var(--u)*15);box-sizing:border-box;
   background:var(--wood);color:var(--paper);border:calc(var(--u)*var(--bd)) solid var(--frame);font-size:calc(var(--u)*var(--t-body));font-weight:700}

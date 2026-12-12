@@ -16,12 +16,12 @@ export const KIND_INFO = {
 //  · 시작 50
 //  · 유리: 다 치면 +12, 못 치면 -4
 //  · 중립: 첫 질문 답 +6 / +3 / -3, 꼬리 질문 답 +4 / +2 / -2 (중립 하나 = 질문 3개)
-//  · 불리: 0번 맞으면 +8, 한 번 맞을 때마다 -2, 아무리 많이 맞아도 -4까지
-// 예) 유리 1개 성공·1개 실패, 중립은 무난한 답, 불리는 질문마다 2~3번 맞음 → 약 75점 / 대부분 실패하면 20~40점
+//  · 불리(12/12 2차): 글자 4개까지는 맞아도 0, 그 뒤로 글자 하나당 -1(질문의 글자를 모두 던짐)
+// 예) 유리 1개 성공·1개 실패, 중립은 무난한 답, 불리는 질문마다 4번 이하로 맞음 → 72점 / 대부분 실패하면 20~40점
 export const OPINION = {
   start: 50,
   favorWin: 12, favorLose: -4,
-  dodgeClean: 8, dodgeHit: -2, dodgeFloor: -4,
+  dodgeFree: 4, dodgeHit: -1,
 };
 export const TYPE_SECONDS = 15; // 유리 질문 타이핑 제한시간
 
@@ -140,7 +140,7 @@ export function judgeTyping(target, typed = '', composing = false) {
 }
 
 export const favorScore = (success) => (success ? OPINION.favorWin : OPINION.favorLose);
-export const dodgeScore = (hits) => Math.max(OPINION.dodgeFloor, OPINION.dodgeClean + hits * OPINION.dodgeHit);
+export const dodgeScore = (hits) => (hits <= OPINION.dodgeFree ? 0 : (hits - OPINION.dodgeFree) * OPINION.dodgeHit);
 
 // ── 불리 질문: 글자 피하기 ──
 // 질문 글자(띄어쓰기 빼고)가 하나씩 말풍선에서 떨어져 나와 위로 솟았다가(rise, 판정 없음) 기니에게 날아옵니다.
@@ -149,28 +149,24 @@ export const dodgeScore = (hits) => Math.max(OPINION.dodgeFloor, OPINION.dodgeCl
 // 12/03 쉽게: 기니 몸 판정 15×17→12×14, 맞은 뒤 무적 .55→.8초
 // 12/12 더 쉽게: 라운드마다 DODGE_LEVELS 값을 덮어씀(1라운드가 더 쉬움), 날아오는 글자 수에 상한(max),
 //   옆에서 오는 글자가 책상을 지나가는 동안에는 위에서 떨어지는 글자가 닿지 않게 간격을 벌림(점프하면서 동시에 피할 일 없음)
+// 12/12 2차: 질문 글자를 모두 던짐(글자 수 상한 없앰), 던지는 간격(gap) ÷ 1.4 → 1.4배 빨리 던짐
 export const DODGE = {
-  lead: .5, gap: .45, rise: .45, sweepChance: .3, sweepGap: 1.1, max: 14, clear: .3,
+  lead: .5, gap: .32, rise: .45, sweepChance: .3, sweepGap: 1.1, clear: .3,
   dropTop: 58, dropSpeed: 150, dropSpread: 14, sweepSpeed: 200,
   move: 160, jumpSpeed: 270, gravity: 900,
   guinea: { hw: 12, hh: 14 }, letter: 6, invuln: .8,
 };
 
-// 라운드별 난이도(0 = 1라운드). 글자 간격(gap)·옆 글자 확률·글자 수 상한·떨어지는 속도
+// 라운드별 난이도(0 = 1라운드). 글자 간격(gap, 예전 .55·.45 ÷ 1.4)·옆 글자 확률·떨어지는 속도
 export const DODGE_LEVELS = [
-  { gap: .55, sweepChance: .22, max: 10, dropSpeed: 135 },
-  { gap: .45, sweepChance: .32, max: 14, dropSpeed: 150 },
+  { gap: .39, sweepChance: .22, dropSpeed: 135 },
+  { gap: .32, sweepChance: .32, dropSpeed: 150 },
 ];
-// 글자가 많으면 고르게 max개만(첫 글자·마지막 글자는 남김)
-export function pickLetters(chars, max) {
-  if (chars.length <= max) return chars;
-  return Array.from({ length: max }, (_, i) => chars[Math.round(i * (chars.length - 1) / (max - 1))]);
-}
 
 // origin = 말풍선 자리, ground = { y(서 있을 때 기니 가운데 y), minX, maxX }, startX = 시작 x, level = 라운드(0부터)
 export function createDodge({ text, origin, ground, startX = (ground.minX + ground.maxX) / 2, width = 640, height = 360, random = Math.random, level = 0 }) {
   const D = { ...DODGE, ...(DODGE_LEVELS[Math.min(level, DODGE_LEVELS.length - 1)] ?? {}) };
-  const chars = pickLetters([...text].filter((c) => c.trim()), D.max);
+  const chars = [...text].filter((c) => c.trim()); // 띄어쓰기를 뺀 모든 글자
   const reach = DODGE.guinea.hw + DODGE.letter;
   const side = origin.x < width / 2 - 40 ? -1 : origin.x > width / 2 + 40 ? 1 : random() < .5 ? -1 : 1; // 기자 쪽에서(한 질문 안에서는 같은 쪽)
   // 떨어지는 글자가 기니 높이에 닿는 때(출발 뒤 초), 옆 글자가 책상 위를 지나가는 동안(출발 뒤 [시작, 끝] 초)

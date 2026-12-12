@@ -50,6 +50,7 @@ test('the room guide overlay explains each status row, moving and looking at any
   assert.ok(G.move.includes('방향키'));
   assert.ok(G.look.includes('느낌표'), 'points at the marker, not one object');
   assert.ok(!G.look.includes('거울'));
+  assert.ok(G.pet.includes('쓰다듬'), 'tells players they can pet the guinea');
   const reports = [];
   const p = new Proxy({}, { get: () => () => {} });
   const room = createRoomScene({ p, report: (r) => reports.push(r), onFinish() {}, step: storySteps.find((s) => s.id === 'room') });

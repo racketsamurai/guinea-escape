@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSchedule, followUps, judgeTyping, favorScore, dodgeScore, clampOpinion, createDodge, pickLetters, QUESTIONS, KINDS, OPINION, TYPE_SECONDS, ROUNDS, PASS_OPINION, DODGE, DODGE_LEVELS } from '../games/press/round.js';
+import { buildSchedule, followUps, judgeTyping, favorScore, dodgeScore, clampOpinion, createDodge, QUESTIONS, KINDS, OPINION, TYPE_SECONDS, ROUNDS, PASS_OPINION, DODGE, DODGE_LEVELS } from '../games/press/round.js';
 import { pressPassed, finalReason } from '../games/press/game.js';
 import { storySteps } from '../story/script.js';
 
@@ -59,7 +59,7 @@ test('opinion scores: start 50, favor +12/-4, neutral +6/+3/-3 then follow-ups +
       for (const f of next) { assert.ok(f.ask); assert.deepEqual(f.choices.map(([, d]) => d), [4, 2, -2]); }
     }
   }
-  assert.deepEqual([0, 1, 2, 4, 6, 20].map(dodgeScore), [8, 6, 4, 0, -4, -4]);
+  assert.deepEqual([0, 1, 2, 4, 5, 6, 20].map(dodgeScore), [0, 0, 0, 0, -1, -2, -16], 'four free hits, then -1 per letter');
   assert.equal(clampOpinion(130), 100);
   assert.equal(clampOpinion(-4), 0);
 });
@@ -92,16 +92,15 @@ test('every question shows its answers in a shuffled order (first answers and fo
   assert.deepEqual([...follows].sort(), [0, 1, 2], 'the best follow-up answer is not always on top');
 });
 
-test('dodge is easier: fewer letters (round 1 fewer than round 2) and no drop lands while a side letter crosses the desk', () => {
+test('dodge throws every letter, 1.4x faster than before, and no drop lands while a side letter crosses the desk', () => {
   const long = '공개한 정산 자료가 조작됐다는 의혹이 있는데 사실인가요?';
-  assert.equal(pickLetters([...'가나다라마'], 10).length, 5);
-  assert.deepEqual(pickLetters([...'0123456789'], 4), ['0', '3', '6', '9']);
+  assert.deepEqual(DODGE_LEVELS.map((l) => Math.round(l.gap * 1.4 * 100) / 100), [.55, .45], 'gap = old gap / 1.4');
   const g = { y: 156, minX: 208, maxX: 432 };
   for (const level of [0, 1]) {
     for (const origin of [{ x: 120, y: 230 }, { x: 520, y: 230 }, { x: 320, y: 230 }]) {
       for (let k = 0; k < 40; k++) {
         const d = createDodge({ text: long, origin, ground: g, level });
-        assert.ok(d.total <= DODGE_LEVELS[level].max);
+        assert.equal(d.total, [...long].filter((c) => c.trim()).length, 'all non-space letters');
         const L = { ...DODGE, ...DODGE_LEVELS[level] };
         const dropHit = L.rise + (g.y - L.dropTop) / L.dropSpeed;
         const sweeps = d.letters.filter((l) => l.kind === 'sweep');
@@ -117,7 +116,7 @@ test('dodge is easier: fewer letters (round 1 fewer than round 2) and no drop la
       }
     }
   }
-  assert.ok(DODGE_LEVELS[0].max < DODGE_LEVELS[1].max && DODGE_LEVELS[0].gap > DODGE_LEVELS[1].gap, 'round 1 is easier');
+  assert.ok(DODGE_LEVELS[0].gap > DODGE_LEVELS[1].gap, 'round 1 is easier');
 });
 
 test('followUps: two follow-ups for the picked answer, choices shuffled only', () => {

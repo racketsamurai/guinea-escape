@@ -170,6 +170,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
     drawKeyCap(p, '↑', x, gy - 30 - k / 2); drawKeyCap(p, '↓', x, gy + 30 - k / 2);
     drawKeyCap(p, '←', x - 38, gy - k / 2); drawKeyCap(p, '→', x + 38, gy - k / 2);
     label(G.move, x, gy + 52, p.CENTER);
+    if (G.pet) label(`♥ ${G.pet}`, x, gy + 66, p.CENTER, '#ffb3c1'); // 쓰다듬기 안내(분홍)
     // 거울 오른쪽: 느낌표(살펴볼 곳 표시) + Space 키 + 설명. 거울 위 느낌표는 상태표 설명과 겹쳐서 여기 작게 그림
     const sx = glass.x + glass.w + 8, sy = glass.y + glass.h / 2 - k / 2;
     drawBang(p, sx + 4, sy + k + 1, 0, 1.5);

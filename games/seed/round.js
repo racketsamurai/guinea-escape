@@ -12,8 +12,8 @@ export const FOODS = {
   chocolate: { id:'chocolate', name:'초콜릿', combo:Array(DISCARD_COUNT).fill('down'), forbidden:true },
   seed: { id:'seed', name:'해바라기씨', combo:Array(DISCARD_COUNT).fill('down'), forbidden:true },
 };
-// 진행도 점수: 먹으면 +20, 틀리거나 시간 초과 -10, 금지 음식 버리기 실패 -30. 0 아래로는 안 내려감(10·20에서 -30이면 0).
-export const SCORE = { eat: 20, miss: 10, poison: 30 };
+// 진행도 점수(12/12 2차 피드백: 게이지가 천천히 차게): 먹으면 +10, 틀리거나 시간 초과·금지 음식 버리기 실패 -10. 0 아래로는 안 내려감.
+export const SCORE = { eat: 10, miss: 10, poison: 10 };
 export const ARROWS ={left:'←', up:'↑', right:'→', down:'↓'};
 export const SERVING_SECONDS = .4;
 
@@ -40,7 +40,7 @@ export function createFoodRound({nextFood, initialFullness=0, foodSeconds=FOOD_S
       if(disposed || outcome || phase!=='ready' || !ARROWS[key]) return;
       lastKey=key;
       if(key!==food.combo[index]) {
-        if(food.forbidden) { fullness=Math.max(0,fullness-SCORE.poison); streak=0; settle('poison'); } // 금지 음식 버리기 실패 -30(0 아래로는 안 내려감)
+        if(food.forbidden) { fullness=Math.max(0,fullness-SCORE.poison); streak=0; settle('poison'); } // 금지 음식 버리기 실패 -10(0 아래로는 안 내려감)
         else { fullness=Math.max(0,fullness-SCORE.miss); streak=0; settle('wrong'); } // 틀리면 -10, 이 음식은 놓치고 다음 음식으로(전체 시간은 계속 흐름)
       }
       else {
