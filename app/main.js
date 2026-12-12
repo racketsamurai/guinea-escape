@@ -274,7 +274,7 @@ function render(next) {
     }
   } else if (state.screen === 'choice') {
     endingSelection = 'human';
-    $('overlay').innerHTML = '<section class="final-choice-screen" role="group" aria-label="마지막 선택"><div class="final-choice-panel"><span class="final-choice-kicker">CHAPTER 09</span><h1 class="final-choice-title">마지막 선택</h1><p class="final-choice-question">이제 어떤 길을 선택할까?</p><div class="final-choice-options"><button type="button" data-action="choose-human" class="final-choice-option selected" aria-pressed="true">다시 사람으로!</button><button type="button" data-action="choose-guinea" class="final-choice-option" aria-pressed="false">이대로 기니로!</button></div><p class="final-choice-help">← → 선택 · Space 결정</p></div></section>';
+    $('overlay').innerHTML = '<section class="final-choice-screen" role="group" aria-label="마지막 선택"><div class="final-choice-panel"><span class="final-choice-kicker">CHAPTER 09</span><h1 class="final-choice-title">마지막 선택</h1><div class="final-choice-portrait" aria-hidden="true"><img src="./assets/story/portrait-guinea-bust-neutral.png" alt=""></div><p class="final-choice-question">이제 어떤 길을 선택할까?</p><div class="final-choice-options"><button type="button" data-action="choose-human" class="final-choice-option selected" aria-pressed="true">다시 사람으로!</button><button type="button" data-action="choose-guinea" class="final-choice-option" aria-pressed="false">이대로 기니로!</button></div><p class="final-choice-help">← → 선택 · Space 결정</p></div></section>';
   } else if (state.screen === 'brief') {
     $('overlay').innerHTML = briefCard(step);
   } else if (state.screen === 'game') {
