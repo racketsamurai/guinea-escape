@@ -80,6 +80,22 @@ export function drawBang(p, x, bottom, clock = 0, cell = 2) {
   }));
 }
 
+// 키 모양 아이콘(대화창·안내 카드의 <kbd> 키와 같은 모양: 밝은 종이색, 진한 테두리, 아래쪽이 두꺼움).
+// label = 'Space' · '←' 등, cx = 가운데 x, top = 위 y(코드 좌표). 그린 너비를 돌려줍니다.
+export const KEYCAP = { h: 16, pad: 5, minW: 16, line: 4 / 3, base: 8 / 3, paper: '#fffaf0', ink: '#1d1a1c', shade: '#e3d3b4' };
+export function drawKeyCap(p, label, cx, top, { size = 10, h = KEYCAP.h, alpha = 255 } = {}) {
+  const K = KEYCAP;
+  p.push(); p.textSize(size);
+  const w = Math.max(K.minW, Math.ceil(p.textWidth(label)) + K.pad * 2), x = Math.round((cx - w / 2) * 1.5) / 1.5, y = Math.round(top * 1.5) / 1.5;
+  const c = (hex) => { const v = p.color(hex); v.setAlpha(alpha); return v; };
+  p.noStroke(); p.fill(c(K.ink)); p.rect(x, y, w, h);
+  p.fill(c(K.paper)); p.rect(x + K.line, y + K.line, w - K.line * 2, h - K.line - K.base);
+  p.fill(c(K.shade)); p.rect(x + K.line, y + h - K.base - K.line, w - K.line * 2, K.line);
+  p.fill(c(K.ink)); p.textAlign(p.CENTER, p.CENTER); p.text(label, x + w / 2, y + (h - K.base) / 2 + .5);
+  p.pop();
+  return w;
+}
+
 // 방향(라디안) → 그림 방향 이름
 export function facing(angle) {
   const dx = Math.cos(angle), dy = Math.sin(angle);
