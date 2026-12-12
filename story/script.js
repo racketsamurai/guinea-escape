@@ -34,13 +34,13 @@ export const storySteps = [
     },
     required: ['mirror', 'phone', 'bowl'],
     sequence: ['mirror', 'phone', 'bowl'],
-    objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '방을 조금 더 살펴보자', door: '문으로 나가자' },
+    exit: 'bowl', // 밥그릇을 살펴보면(대사 → leave 대사) 이 장면이 끝나고 바로 먹이 게임(02 한 입의 용기)
+    objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '밥그릇을 확인해보자' },
     spots: {
       mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('이 얼굴… 어제 보던 그 기니잖아.', 'mirrorCalm'), me('말도 안 돼. 내가 기니가 됐다고?', 'mirrorCalm')] },
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('그렇게 유명한데 잔액이 3만 2천 원이라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('밥도 직접 해결하라고?')],
       bowl: [me('먹을 게 하나도 없네…')],
-      doorLocked: [me('뭘 더 확인해야 하지?')],
-      door: { closeup: true, lines: [me('아무리 봐도 내가 기니가 된 것 같아.', 'night'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다른데…', 'night'), me('일단 배부터 채우자.', 'hungry')] },
+      leave: { closeup: true, lines: [me('아무리 봐도 내가 기니가 된 것 같아.', 'night'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다른데…', 'night'), me('일단 배부터 채우자.', 'hungry')] },
     },
   },
   {
@@ -55,14 +55,26 @@ export const storySteps = [
       rules: [['예시', '← ↑ → 가 나오면 ← ↑ → 차례로 누르기', 'info'], ['+10', '다 맞히면 냠! 진행도 100이면 성공', 'good'], ['-10', '틀리거나 늦으면 그 음식은 놓쳐요', 'bad'], ['↓×5', '빨간 테두리 = 금지 음식 · ↓ 5번 눌러 버리기(실수 -10)', 'warn'], ['120초', '전체 제한시간 · 음식 하나에 2.5초']],
       result: { score: ['먹은 음식', '{n}개'], tip: '헷갈리면 오른쪽 조합표를 봐요' }, // 결과 카드 칩({n} = 점수)
     },
-    successPopup: false,   // 성공하면 결과 팝업 없이 "성공!" 뒤 바로 복도로
-    satietyOnSuccess: 100, // 포만도 20% → 100%(복도 장면에서 채워지는 연출)
+    successPopup: false,   // 성공하면 결과 팝업 없이 "성공!" 뒤 바로 기니의 방으로
+    satietyOnSuccess: 100, // 포만도 20% → 100%(기니의 방으로 돌아와서 채워지는 연출)
   },
   {
-    // 먹이 게임 직후의 탑뷰 복도(games/hall). 들어오면 먹이 게임 게이지가 포만도로 옮겨 가는 연출 → 끝의 문을 Space로 엽니다.
+    // 먹이 게임 직후 다시 기니의 방(games/room, 밤). 들어오면 먹이 게임 게이지가 포만도로 옮겨 가는 연출 → 대사 → 문으로 나가면 복도.
+    // 상태표 스테이지는 따로 세지 않고 바로 앞(먹이 게임)과 같은 칸(sameStage)
+    id: 'room-night', kind: 'explore', chapter: '02', title: '기니의 방',
+    sameStage: true,
+    night: true,                     // 방에 저녁 어둠을 씌움
+    start: { x: 416, y: 250, direction: 'down' }, // 밥그릇 바로 앞에서 시작
+    satietyRush: true,               // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출(games/hall/rush.js)
+    opening: [me('후, 이제 좀 살겠다.'), me('아, 벌써 어두워졌네? 밖으로 나가볼까?')],
+    sequence: [],
+    objectives: { door: '문으로 나가자' },
+    spots: {},                       // 문 앞에서 Space → 바로 복도(대사를 넣으려면 spots.door)
+  },
+  {
+    // 기니의 방을 나온 뒤의 탑뷰 복도(games/hall). 끝의 문을 Space로 엽니다.
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
-    satietyRush: true, // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출
-    opening: [me('후, 이제 좀 살겠다.'), { speaker: '안내', text: '방향키로 복도 끝의 문을 향해 이동하세요.\n기니를 쓰다듬으면 특별한 반응을 볼 수 있어요!' }],
+    opening: [{ speaker: '안내', text: '방향키로 복도 끝의 문을 향해 이동하세요.\n기니를 쓰다듬으면 특별한 반응을 볼 수 있어요!' }],
     door: [me('일단 여기가 어딘지부터 알아보자.')],
   },
   {

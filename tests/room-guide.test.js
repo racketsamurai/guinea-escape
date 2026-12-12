@@ -60,3 +60,23 @@ test('the room guide overlay explains each status row, moving and looking at any
   assert.equal(room.pointer(320, 180), true, 'a click closes the overlay');
   assert.equal(reports.at(-1).guide, false);
 });
+
+test('night room: satiety fills 20 -> 100 first, then the lines, then walking to the door leaves for the hall', () => {
+  const reports = [], finished = [];
+  const p = new Proxy({}, { get: () => () => {} });
+  const step = storySteps.find((s) => s.id === 'room-night');
+  const room = createRoomScene({ p, report: (r) => reports.push(r), onFinish: (r) => finished.push(r), step, satiety: 100, satietyFrom: 20 });
+  room.start();
+  assert.equal(reports.at(-1).satiety, 20);
+  assert.equal(reports.at(-1).talk, null, 'no talk while the fill plays');
+  for (let i = 0; i < 400 && reports.at(-1).talk === null; i++) room.update(1 / 60, { x: 1, y: 0, commands: ['act'] });
+  assert.equal(reports.at(-1).satiety, 100);
+  assert.ok(room.guineaAt(step.start.x, step.start.y), 'the guinea did not move during the fill');
+  assert.match(reports.at(-1).talk.text, /살겠다/);
+  for (let i = 0; i < 10 && reports.at(-1).talk; i++) room.update(.5, { x: 0, y: 0, commands: ['act'] });
+  assert.equal(reports.at(-1).talk, null);
+  for (let i = 0; i < 48; i++) room.update(1 / 60, { x: 1, y: 0, commands: [] });   // 오른쪽으로 96px(문 아래)
+  for (let i = 0; i < 60; i++) room.update(1 / 60, { x: 0, y: -1, commands: [] }); // 위로(문 앞)
+  room.update(.1, { x: 0, y: 0, commands: ['act'] });
+  assert.equal(finished.length, 1, 'Space at the door finishes the night room');
+});

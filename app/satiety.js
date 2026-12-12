@@ -4,7 +4,7 @@
 // - story/script.js의 단계에 satietyOnSuccess: 100 처럼 적으면 그 단계를 성공했을 때 그 값이 됩니다(지금은 먹이 게임 seed).
 // - satietyOnEnter: 60 처럼 적으면 그 단계에 들어올 때 포만도가 그 값까지 줄어듭니다(이미 더 낮으면 그대로).
 //   먹이 게임 뒤 100% → 길찾기·사장실 조사를 거쳐 기자회견에서 40% 정도가 되게 합니다.
-// - state.satietyFrom은 가장 최근에 바뀌기 전 값입니다. 복도(games/hall)가 이 값 → satiety로 채우는 연출을 합니다.
+// - state.satietyFrom은 가장 최근에 바뀌기 전 값입니다. 먹이 게임 뒤 기니의 방(room-night, games/room)이 이 값 → satiety로 채우는 연출을 합니다.
 // - 게임·이동 장면은 createGame(..., { satiety, satietyFrom })으로 현재 값을 받습니다.
 // ※ 먹이 게임 안의 진행도(옛 ENERGY 0→100)는 games/seed/round.js의 fullness이고, 이 값과 다릅니다.
 export const SATIETY = { start: 20, full: 100 };

@@ -3,7 +3,7 @@
 import { sound } from './sound.js';
 import { lookAt } from '../story/looks.js';
 
-const WALKING = new Set(['room', 'hall', 'maze', 'office-investigation']); // 기니가 걸어다니는 게임(발소리)
+const WALKING = new Set(['room', 'room-night', 'hall', 'maze', 'office-investigation']); // 기니가 걸어다니는 게임(발소리)
 const STEP_GAP = .26;                      // 기니 발소리 간격(초)
 const GUARD_GAP = .6;                      // 경비원 발소리 간격(초)
 const OWN_PROGRESS_SOUND = new Set(['press', 'office-investigation']); // 직접 점수를 올리는 게임은 자체 진행 효과음을 냄

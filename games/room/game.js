@@ -1,13 +1,18 @@
 import { drawGuinea, drawBang, drawKeyCap, KEYCAP, createGuineaMotion, guineaFacing, guineaHit } from '../../app/draw.js';
-import { HUD, GAUGE, hudRowY } from '../../app/gauge.js';
+import { HUD, HUD_ROW, GAUGE, hudRowY } from '../../app/gauge.js';
 import { talkKey } from '../../app/talk-keys.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { lookAt } from '../../story/looks.js';
 import { sound } from '../../app/sound.js';
+import { LAYOUT as SEED } from '../seed/layout.js';
+import { createSatietyRush } from '../hall/rush.js';
+import { SATIETY } from '../../app/satiety.js';
 
 const SPOT_SOUND = { phone: 'phone-open', bowl: 'bowl-empty' }; // 살펴보기 소리 뒤에 이어서(문은 Space 딸깍만)
 
-// 기니 방: 현재 목표를 하나씩 따라 거울 → 휴대폰 → 밥그릇 → 문 순서로 확인합니다.
+// 기니 방: 현재 목표를 하나씩 따라 거울 → 휴대폰 → 밥그릇 순서로 확인하고, 밥그릇(step.exit)에서 먹이 게임으로 넘어갑니다.
+// 먹이 게임 뒤 다시 들어오는 밤의 방(step 'room-night')도 같은 장면: 밥그릇 앞에서 시작(step.start) → 포만도 채우기(step.satietyRush)
+// → 대사 → 문(exit 기본값 'door')으로 나가면 복도. step.night면 방에 저녁 어둠을 씌웁니다.
 // 코드 좌표 640×360(화면 960×540), 위쪽 48(화면 72)px는 공통 HUD 자리입니다.
 // 배경 그림 assets/room/bg-room-pixel.png는 tools/build-room-bg.mjs로 만듭니다(가구 위치 = 화면 좌표 ÷ 1.5).
 // 방: x 64~576, 벽 67~168, 바닥 170~338. 왼쪽 위 창문, 선반·침대·협탁, 벽에 붙은 거울·포스터, 오른쪽 벽의 문.
@@ -42,8 +47,10 @@ export function roomBlocked(nx, ny) {
 // 픽셀 느낌표(1칸 = 코드 2px = 화면 3px). K 외곽선, Y 노랑, W 밝은 곳, O 그늘
 const MIRRORED = { up: 'down', down: 'up', left: 'left', right: 'right' };
 
-export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
+export function createRoomScene({ p, onFinish, report, step, assets = {}, satiety = SATIETY.start, satietyFrom = satiety }) {
   const R = ROOM, data = step ?? {};
+  const exit = data.exit ?? 'door';
+  let rush = null;
   const spotLines = data.spots ?? {};
   const sequence = data.sequence ?? data.required ?? ['mirror', 'phone', 'bowl'];
   const objectives = data.objectives ?? {};
@@ -58,7 +65,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
     if (!talk) then?.();
   };
 
-  const currentTarget = () => sequence.find((id) => !seen.has(id)) ?? 'door';
+  const currentTarget = () => sequence.find((id) => !seen.has(id)) ?? exit;
 
   const blocked = roomBlocked;
 
@@ -73,11 +80,12 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
     motion.interact();
     sound.play('interact');
     if (SPOT_SOUND[id]) sound.play(SPOT_SOUND[id], { delay: .12 });
-    if (id === 'door') {
-      return say(spotLines.door, () => {
+    if (id === exit && id === 'door') sound.play('door-open', { delay: .12 }); // 밤의 방: 문으로 나감
+    if (id === exit) { // 마지막 물건: 그 물건 대사 → 떠나는 대사(leave) → 다음 장면
+      return say(spotLines[id], () => say(spotLines.leave, () => {
         done = true;
         onFinish({ success: true, score: sequence.length, reason: '' });
-      });
+      }));
     }
     say(spotLines[id], () => seen.add(id));
   }
@@ -97,7 +105,8 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
       label: '할 일',
       value: objectives[target] ?? fallback[target] ?? '방을 둘러보자',
       seconds: 0,
-      progress: complete / sequence.length,
+      progress: rush && !rush.done ? 0 : sequence.length ? complete / sequence.length : 1,
+      ...(rush ? { satiety: rush.satiety, satietyGlow: rush.glow, still: !rush.done } : {}), // 포만도 채우기 연출(app/main.js 상태표)
       talk: line ? {
         speaker: line.speaker,
         text: line.text,
@@ -191,15 +200,26 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
 
   return {
     start() {
-      ({ x, y } = R.start);
-      direction = 'up'; seen = new Set(); near = null; done = false; disposed = false; motion.reset();
+      ({ x, y } = data.start ?? R.start);
+      direction = data.start?.direction ?? 'up'; seen = new Set(); near = null; done = false; disposed = false; motion.reset();
       card = false;
-      say(data.opening, () => { if (data.guideOverlay) card = true; else say(data.guide); });
+      const begin = () => say(data.opening, () => { if (data.guideOverlay) card = true; else say(data.guide); });
+      const m = SEED.gauge; // 먹이 게임의 세로 게이지 자리 그대로
+      rush = data.satietyRush && satietyFrom < satiety
+        ? createSatietyRush({ from: satietyFrom, to: satiety, carry: { x: m.x, y: m.y, w: m.w, h: m.h }, target: { x: HUD.x, y: hudRowY(HUD_ROW.satiety), w: HUD.w } })
+        : null;
+      rush = rush ? Object.assign(rush, { begin }) : null;
+      if (!rush) begin();
       publish();
     },
     update(dt, input) {
       if (disposed || done) return;
       clock += dt;
+      if (rush && !rush.done) { // 채우기 연출 중에는 움직이지 않음 → 끝나면 대사
+        rush.update(dt); motion.update(dt, false);
+        if (rush.done) rush.begin();
+        publish(); return;
+      }
       for (const command of input.commands ?? []) {
         if (card) { if (command === 'act') { card = false; sound.play('ui-button'); } continue; }
         const key = talkKey(command, talk, clock);
@@ -230,15 +250,17 @@ export function createRoomScene({ p, onFinish, report, step, assets = {} }) {
     draw() {
       if (assets.room) p.image(assets.room, 0, 0, 640, 360);
       else drawFallbackBackground();
+      if (data.night) { p.noStroke(); p.fill(18, 24, 62, 120); p.rect(0, 0, 640, 360); } // 저녁: 방 전체를 푸르스름하게
       drawReflection();
       drawGuinea(p, x, y, direction, 32, motion.pose);
+      if (rush && !rush.done) { rush.draw(p); return; }
       if (!talk && !card && !done) drawMarker(currentTarget());
       if (card) drawGuide();
     },
     // 기니를 누르면 움찔(살펴보기 동작). 소리는 app/main.js가 냄
     // 안내 오버레이가 떠 있으면 화면을 눌러 닫기
     pointer() { if (disposed || !card) return false; card = false; sound.play('ui-button'); publish(); return true; },
-    guineaAt(px, py) { return !disposed && !done && !card && guineaHit(x, y, px, py); }, // 마우스가 기니 위인지(커서·하트)
+    guineaAt(px, py) { return !disposed && !done && !card && !(rush && !rush.done) && guineaHit(x, y, px, py); }, // 마우스가 기니 위인지(커서·하트)
     pet(px, py) {
       if (!this.guineaAt(px, py)) return false;
       motion.interact(); return true;
