@@ -1,4 +1,4 @@
-// 로딩 화면(시안): 게임 안내 카드 직전 4초 · 처음 켤 때. 픽셀 마루 바탕 + 또잉또잉 뛰는 정면 기니 + LOADING 막대 + Tip.
+// 로딩 화면: 게임 4개의 안내 카드 직전 4초 · 처음 켤 때(app/main.js startLoading). 픽셀 마루 바탕 + 또잉또잉 뛰는 정면 기니 + LOADING 막대 + Tip.
 // 모양은 app/ui.css의 .loading-screen, 시안 페이지는 tools/loading-guide.html.
 // 기니 그림은 이동 장면과 같은 정면 그림(guinea-idle-down 첫 장)을 3배로 씁니다.
 // 누가 계속 콕콕 누르는 것처럼 4초에 7번 또잉 뛰어요(app/ui.css ld-boing).
@@ -43,13 +43,16 @@ export function loadingProgress(t) {
 }
 
 // root 안의 .loading-screen 막대·% 를 seconds 동안 채우고 onDone(). 멈추려면 돌려준 함수를 부름
-export function runLoading(root, { seconds = LOADING_SECONDS, onDone } = {}) {
+// isReady가 있으면 그게 true가 될 때까지 95%에서 기다림(처음 켤 때 그림을 다 받을 때까지)
+export function runLoading(root, { seconds = LOADING_SECONDS, onDone, isReady } = {}) {
   const pct = root.querySelector('.ld-pct'), cells = [...root.querySelectorAll('.ld-bar i')];
   const start = performance.now();
   let frame = 0, stopped = false;
   const step = (now) => {
     if (stopped) return;
-    const p = loadingProgress((now - start) / 1000 / seconds), lit = Math.floor(p * cells.length + 1e-6);
+    let p = loadingProgress((now - start) / 1000 / seconds);
+    if (isReady && !isReady()) p = Math.min(p, .95);
+    const lit = Math.floor(p * cells.length + 1e-6);
     pct.textContent = `${Math.round(p * 100)}%`;
     cells.forEach((c, i) => c.classList.toggle('on', i < lit));
     if (p >= 1) { stopped = true; onDone?.(); return; }
@@ -57,4 +60,23 @@ export function runLoading(root, { seconds = LOADING_SECONDS, onDone } = {}) {
   };
   frame = requestAnimationFrame(step);
   return () => { stopped = true; cancelAnimationFrame(frame); };
+}
+
+// 무대 위 로딩 층(#loading)에 띄움: 검은 바탕에서 서서히 나타남 → 막대가 다 차면 잠깐 머문 뒤 서서히 검게 → 층을 걷고 onDone()
+// (onDone에서 아래 장면을 검은 화면에서 밝혀 주면 됨). 멈추려면 돌려준 함수를 부름. DOM이 없으면(테스트) 바로 onDone
+export const LOADING_FADE = { in: .35, hold: .25, out: .3 };
+export function showLoading(layer, { tip = '', base = './', seconds = LOADING_SECONDS, isReady, onDone } = {}) {
+  if (!layer?.classList || typeof requestAnimationFrame !== 'function') { onDone?.(); return () => {}; }
+  let timer = null, stop = () => {};
+  const clear = () => { layer.hidden = true; layer.innerHTML = ''; layer.classList.remove('in', 'out'); };
+  layer.innerHTML = loadingScreen({ tip, base });
+  layer.classList.remove('in', 'out'); layer.hidden = false;
+  void layer.offsetWidth; layer.classList.add('in');
+  stop = runLoading(layer, { seconds, isReady, onDone: () => {
+    timer = setTimeout(() => {
+      layer.classList.add('out');
+      timer = setTimeout(() => { clear(); onDone?.(); }, LOADING_FADE.out * 1000);
+    }, LOADING_FADE.hold * 1000);
+  } });
+  return () => { stop(); clearTimeout(timer); clear(); };
 }

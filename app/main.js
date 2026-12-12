@@ -23,6 +23,7 @@ import { endingCrowd, endingPopupDue, endingLines } from './ending-crowd.js';
 import { randomName, NAME_MAX, clampName } from './names.js';
 import { createHomePet } from './home-pet.js';
 import { drawHomePet, homePetButton, syncHomePetButton } from './home-pet-view.js';
+import { showLoading, LOADING_TIPS } from './loading.js';
 
 const $ = (id) => document.getElementById(id);
 const controls = createGameInput();
@@ -131,6 +132,7 @@ function focusNickname() {
 }
 function showError(error) {
   console.error(error);
+  stopLoading();
   clearInput(); flow?.dispose(); flow = null;
   pInst?.noLoop();
   $('overlay').hidden = false;
@@ -184,6 +186,27 @@ const FADE = {
   room: { out: .8, hold: .4, in: .9 },   // 침대에서 잠든 뒤 → 기니의 방에서 깨어남
 };
 let fadeKey = null, fadeIn = FADE.normal.in, leaving = false;
+// 로딩 화면(app/loading.js): 게임 4개(LOADING_TIPS에 있는 장면)의 안내 카드 직전 · 처음 켤 때. 떠 있는 동안 입력은 받지 않음
+let loadingStop = null, loadingIndex = -1, loadedIndex = -1;
+function startLoading(tip, { isReady, onDone } = {}) {
+  loadingStop?.();
+  $('stage').dataset.loading = '1';
+  loadingStop = showLoading($('loading'), { tip, isReady, onDone: () => {
+    loadingStop = null; delete $('stage').dataset.loading; clearInput(); // 로딩 중 눌린 키는 버림
+    revealFromBlack(FADE.normal.in); // 로딩이 검게 사라진 자리에서 다음 화면이 밝아짐
+    onDone?.();
+  } });
+}
+function stopLoading() { if (!loadingStop) return; loadingStop(); loadingStop = null; delete $('stage').dataset.loading; }
+// 화면을 바로 검게 덮었다가 seconds 동안 밝힘
+function revealFromBlack(seconds) {
+  const veil = $('fade');
+  if (!veil?.classList) return;
+  veil.style.setProperty('--fade-in', `${seconds}s`); veil.style.setProperty('--fade-out', '0s');
+  veil.classList.remove('play'); veil.classList.add('cover');
+  const reveal = () => { veil.classList.remove('cover', 'play'); void veil.offsetWidth; veil.classList.add('play'); };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(reveal)); else reveal();
+}
 function fadeOnSceneChange(key) {
   if (key === fadeKey) return;
   const first = fadeKey === null; fadeKey = key;
@@ -250,7 +273,13 @@ function advancePrologueTitle() {
 }
 function render(next) {
   if (prologueTitleTimer !== null) { clearTimeout(prologueTitleTimer); prologueTitleTimer = null; }
-  for (const cue of screenSounds(state, next)) sound.play(cue.name, cue); // 대사 넘김·팝업·결과 소리
+  if (next.screen === 'home') loadedIndex = -1; // 처음부터 다시 하면 로딩도 다시
+  if (loadingIndex >= 0 && (next.index !== loadingIndex || !['brief', 'game'].includes(next.screen))) { stopLoading(); loadingIndex = -1; } // 로딩 중 다른 화면으로 바뀜(처음으로·장면 이동)
+  // 이 게임에 새로 들어옴(다시 하기는 제외). 안내 카드가 없는 조감도 장면(사장실 조사)은 게임이 시작되기 직전에(로딩 동안 멈춤)
+  const loadNow = (next.screen === 'brief' || (next.screen === 'game' && next.step?.kind === 'explore')) && LOADING_TIPS[next.step?.id] && loadedIndex !== next.index;
+  if (loadNow) loadedIndex = next.index;
+  for (const cue of screenSounds(state, next)) if (!(loadNow && cue.name === 'ui-popup')) sound.play(cue.name, cue); // 대사 넘김·팝업·결과 소리(안내 카드 소리는 로딩이 끝나고)
+  if (loadNow && !loadingStop) { loadingIndex = next.index; startLoading(LOADING_TIPS[next.step.id], { onDone: () => { loadingIndex = -1; sound.play('ui-popup', { delay: .05 }); } }); }
   // 게임 → 실패 결과: 캔버스에 남아 있는 마지막 장면을 찍어 두고 결과 창 뒤에 그대로 보여 줍니다.
   if (next.screen === 'result' && !next.result?.success && state?.screen === 'game' && pInst) lastFrame = pInst.get();
   else if (next.screen !== 'result') lastFrame = null;
@@ -403,6 +432,8 @@ function backdrop(p, image) {
 }
 
 async function boot() {
+  applyTheme($('stage')); // 처음 로딩 화면도 같은 색·글꼴
+  startLoading(LOADING_TIPS.boot, { isReady: () => !!flow }); // 그림을 다 받을 때까지(최소 4초)
   if (!window.p5) {
     await new Promise((resolve, reject) => {
       if (window.p5) return resolve();
@@ -440,7 +471,7 @@ async function boot() {
       if (!flow) { p.background('#27344b'); return; }
       if (!firstPaint) { p.noSmooth();render(state);firstPaint=true; }
       if (state.screen === 'game') {
-        if (!document.hidden && exhibitionNoticeAt === null && !homeConfirm) { // 전시 안내·'처음으로' 확인 팝업이 떠 있으면 게임을 멈춤
+        if (!document.hidden && exhibitionNoticeAt === null && !homeConfirm && !loadingStop) { // 전시 안내·'처음으로' 확인 팝업·로딩 화면이 떠 있으면 게임을 멈춤
           flow.update(frameSeconds(p.deltaTime,state.step.id,resumed),controls.read());
           resumed=false;
         }
@@ -502,6 +533,7 @@ function closeHomeConfirm() {
 }
 function act(action) {
   if (!flow) return;
+  if (loadingStop) return; // 로딩 화면이 떠 있는 동안은 입력 안 받음
   if (action === 'exhibition-restart') { exhibitionHome(); return; }
   if (action === 'exhibition-continue') { exhibitionContinue(); return; }
   if (exhibitionNoticeAt !== null) return;
@@ -662,6 +694,7 @@ $('talk').addEventListener('click', (event) => { event.currentTarget.blur(); con
 document.addEventListener('keydown',(event) => {
   sound.unlock();
   if (event.target.matches?.('input,textarea,select,[contenteditable="true"]')) return;
+  if (loadingStop) { if (event.code === 'KeyM' && !event.repeat) sound.toggleMute(); else event.preventDefault(); return; } // 로딩 중: 소리 켜기/끄기만
   if(state?.screen==='home'&&homePet.acceptsKey(event.code)) {
     event.preventDefault();homeControls.keyDown(event.code,event.repeat);return;
   }

@@ -52,8 +52,6 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 #home-button{z-index:4;font-size:calc(var(--u)*11)}#talk{z-index:2} /* 처음으로: 버튼을 66×34로 줄인 만큼 글자도 15 → 11 */
 /* 알림 카드(전시 안내·'처음으로' 확인)가 떠 있을 때: 이동 장면의 대화창(#talk)보다 위에 */
 .stage[data-notice] .overlay{z-index:3}
-.loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*12);text-align:center}
-.loading h1{margin:0;font-size:calc(var(--u)*var(--t-title))}.loading p{margin:0;font-size:calc(var(--u)*var(--t-body))}
 /* 터치 기기용 방향·말하기 버튼(마우스가 있는 기기에서는 숨김) */
 .touch-controls{position:absolute;z-index:4;bottom:calc(var(--u)*12);right:calc(var(--u)*24);display:grid;grid-template-columns:repeat(3,auto);gap:calc(var(--u)*6)}
 .touch-controls button{height:max(40px,calc(var(--u)*48));width:max(40px,calc(var(--u)*48));background:var(--night);color:var(--light);border:calc(var(--u)*var(--bd)) solid var(--nightLine);
