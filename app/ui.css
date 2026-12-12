@@ -151,9 +151,19 @@
   font-size:calc(var(--u)*var(--t-title));line-height:1.35;
   font-weight:700;white-space:nowrap;
 }
+.final-choice-portrait{
+  display:flex;align-items:center;justify-content:center;
+  height:calc(var(--u)*82);margin:calc(var(--u)*10) auto 0;
+  overflow:hidden;
+}
+.final-choice-portrait img{
+  display:block;width:calc(var(--u)*105);height:calc(var(--u)*105);
+  object-fit:contain;object-position:center center;
+  image-rendering:pixelated;
+}
 .final-choice-question{
-  margin:calc(var(--u)*23) 0 calc(var(--u)*25);
-  padding-top:calc(var(--u)*17);
+  margin:calc(var(--u)*7) 0 calc(var(--u)*23);
+  padding-top:calc(var(--u)*14);
   border-top:calc(var(--u)*1) solid rgba(122,95,71,.3);
   color:var(--ink);font-size:calc(var(--u)*var(--t-body));
   font-weight:500;line-height:1.5;
