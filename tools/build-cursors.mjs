@@ -1,6 +1,6 @@
 // 마우스 커서 그림(픽셀, 16×16 → 2배 32×32 PNG)을 만듭니다: node tools/build-cursors.mjs
 //  assets/ui/cursor-point.png = 평소(흰 장갑, 검지만 편 손) · 끝점(hotspot) 11 1
-//  assets/ui/cursor-pet.png   = 기니 위(쓰다듬는 손바닥)       · 끝점 16 16
+//  assets/ui/cursor-pet.png   = 기니 위(쓰다듬는 주먹 손)       · 끝점 16 16
 // 쓰는 곳: app/ui.css (커서 자리), app/main.js (기니 위에서 data-pet-hover)
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -16,11 +16,11 @@ export const CURSORS = {
     'KWWWKWWWWWWWWSK.', '.KWWWWWWWWWWWSK.', '..KWWWWWWWWWWSK.', '..KWWWWWWWWWSK..',
     '...KWWWWWWWWSK..', '....KWWWWWWWK...', '....KGGGGGGGK...', '....KKKKKKKKK...',
   ],
-  'cursor-pet': [
-    '...KKKKKKKKK....', '...KGGGGGGGK....', '...KGGGGGGGK....', '...KWWWWWWWK....',
-    '.KKWWWWWWWWWK...', 'KWWKWWWWWWWWK...', 'KWWKWWWWWWWWWK..', '.KWWWWWWWWWWSK..',
-    '..KWWWWWWWWWSK..', '..KWWKWWKWWKWSK.', '..KWWKWWKWWKWSK.', '..KWWKWWKWWKWSK.',
-    '..KWWKWWKWWKWSK.', '..KWWKWWKWWKWSK.', '...KK.KK.KK.KK..', '................',
+  'cursor-pet': [ // 쓰다듬기: 손가락을 오므린 주먹(흰 손 + 검은 외곽선, 왼쪽 엄지)
+    '................', '....KK.KK.KK.KK.', '...KWWKWWKWWKWWK', '...KWWKWWKWWKWWK',
+    '.KKKWWKWWKWWKWWK', 'KWWKWWKWWKWWKWWK', 'KWWKWWKWWKWWKWWK', 'KWWWKWWWWWWWWWWK',
+    '.KWWWKWWWWWWWWSK', '.KWWWWWWWWWWWWSK', '..KWWWWWWWWWWSK.', '...KWWWWWWWWSK..',
+    '...KWWWWWWWWSK..', '...KKKKKKKKKKK..', '................', '................',
   ],
 };
 
