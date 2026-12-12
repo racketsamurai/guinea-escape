@@ -222,7 +222,12 @@ function report({ seconds, progress, food, combo, completed, phase, reaction, pr
 // 지금 장면의 배경음악(assets/sound/bgm.js)
 const sceneMusic = () => sound.music(bgmFor(state?.screen === 'home' ? 'home' : state?.step?.id ?? 'ending', themePick()));
 const themePick = () => { try { return localStorage.getItem(THEME_KEY) ?? undefined; } catch { return undefined; } };
+let prologueTitleTimer = null;
+function advancePrologueTitle() {
+  if (state?.screen === 'story' && state.step?.id === 'prologue' && state.lineIndex === 0 && !leaving) flow?.next();
+}
 function render(next) {
+  if (prologueTitleTimer !== null) { clearTimeout(prologueTitleTimer); prologueTitleTimer = null; }
   for (const cue of screenSounds(state, next)) sound.play(cue.name, cue); // 대사 넘김·팝업·결과 소리
   // 게임 → 실패 결과: 캔버스에 남아 있는 마지막 장면을 찍어 두고 결과 창 뒤에 그대로 보여 줍니다.
   if (next.screen === 'result' && !next.result?.success && state?.screen === 'game' && pInst) lastFrame = pInst.get();
@@ -258,7 +263,12 @@ function render(next) {
   } else if (state.screen === 'story') {
     // 대사 화면(확대 일러스트): 대화창을 누르거나 Enter·Space로 다음 줄
     const line = step.lines[state.lineIndex];
+    if (step.id === 'prologue' && state.lineIndex === 0) {
+      $('overlay').innerHTML = '<div class="prologue-shade"></div><button type="button" class="prologue-title" data-action="next" data-primary aria-label="프롤로그 넘기기"><span class="prologue-kicker">PROLOGUE</span><span class="prologue-headline">모두가 부러워하는<br>슈퍼스타, 기니.</span><span class="prologue-hint">SPACE · 다음</span></button>';
+      prologueTitleTimer = setTimeout(advancePrologueTitle, 2000);
+    } else {
     $('overlay').innerHTML = `<button type="button" class="talk-box panel" data-action="next" data-primary>${talkInner({ ...line, index: state.lineIndex, total: step.lines.length })}</button>`;
+    }
   } else if (state.screen === 'brief') {
     $('overlay').innerHTML = briefCard(step);
   } else if (state.screen === 'game') {
