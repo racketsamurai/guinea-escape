@@ -117,50 +117,45 @@
 .prologue-hint{position:absolute;bottom:calc(var(--u)*28);right:calc(var(--u)*38);font-size:calc(var(--u)*12);color:#e4ddce}
 .prologue-title:focus-visible{outline:calc(var(--u)*3) solid #e5c58b;outline-offset:calc(var(--u)*-7)}
 
-/* 마지막 선택: 기존 서류를 보는 기니 배경 재사용, 선택지는 같은 색상 */
+/* 엔딩 선택 전용: 기존 서류 장면을 온전히 보여주고 두 선택지는 동일하게 */
 .final-choice-screen{
-  position:absolute;inset:0;box-sizing:border-box;z-index:5;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:calc(var(--u)*22) calc(var(--u)*36);
-  background:linear-gradient(rgba(17,20,33,.68),rgba(17,20,33,.68)),url('../assets/story/bg-guinea-study-night.png') center/cover no-repeat;
+  position:absolute;inset:0;z-index:5;box-sizing:border-box;
+  background:linear-gradient(to bottom,rgba(17,20,33,.56) 0%,rgba(17,20,33,.42) 52%,rgba(17,20,33,.68) 100%),
+    url('../assets/story/bg-guinea-study-night.png') center/cover no-repeat;
   color:#f5ecdb;font-family:var(--font);text-align:center;
 }
 .final-choice-kicker{
-  font-size:calc(var(--u)*11);letter-spacing:.1em;color:#d9bf8d;
-  margin-bottom:calc(var(--u)*14);
+  position:absolute;top:calc(var(--u)*57);left:0;width:100%;
+  font-size:calc(var(--u)*11);letter-spacing:.09em;color:#e3c997;
 }
 .final-choice-title{
-  margin:0 0 calc(var(--u)*145);font-size:calc(var(--u)*26);line-height:1.4;
+  position:absolute;top:calc(var(--u)*82);left:0;width:100%;
+  margin:0;font-size:calc(var(--u)*27);line-height:1.35;
   font-weight:700;white-space:nowrap;
+  text-shadow:0 calc(var(--u)*2) calc(var(--u)*3) #161a28;
 }
-
 .final-choice-options{
+  position:absolute;left:50%;bottom:calc(var(--u)*86);
+  transform:translateX(-50%);
   display:flex;align-items:stretch;justify-content:center;
-  width:100%;max-width:calc(var(--u)*470);gap:calc(var(--u)*12);
+  width:calc(var(--u)*475);max-width:85%;gap:calc(var(--u)*12);
 }
-.final-choice-option{
-  position:relative;flex:1;min-width:0;min-height:calc(var(--u)*46);
-  padding:calc(var(--u)*8) calc(var(--u)*12);
-  border:calc(var(--u)*1) solid rgba(233,223,203,.55);
-  background:rgba(27,30,43,.86);color:#f4ecdf;
+.final-choice-option,.final-choice-option.selected{
+  position:relative;flex:1;min-width:0;height:calc(var(--u)*47);
+  padding:calc(var(--u)*8) calc(var(--u)*9);
+  border:calc(var(--u)*1) solid #c9bda9;
+  background:#e8decd;color:#302e37;
   font:700 calc(var(--u)*15)/1.4 var(--font);
-  cursor:pointer;box-shadow:none;outline:none;
+  cursor:pointer;box-shadow:none;outline:none;filter:none;
 }
-.final-choice-option.selected{
-  background:rgba(48,51,66,.95);color:#fff6e6;
-  border-color:#f1e5d0;
-  box-shadow:inset 0 calc(var(--u)*-2) 0 #f1e5d0;
+.final-choice-option.selected::before{content:none}
+.final-choice-option.selected::after{
+  content:'';position:absolute;left:35%;right:35%;
+  bottom:calc(var(--u)*-8);height:calc(var(--u)*3);
+  background:#e8decd;
 }
-.final-choice-option.selected::before{
-  content:'›';position:absolute;left:calc(var(--u)*12);
-  top:50%;transform:translateY(-53%);
-  font-size:calc(var(--u)*23);font-weight:700;color:#f1e5d0;
-}
-.final-choice-option:focus-visible{
-  outline:calc(var(--u)*1) solid #f1e5d0;
-  outline-offset:calc(var(--u)*2);
-}
+.final-choice-option:focus-visible{outline:none}
 .final-choice-help{
-  margin:calc(var(--u)*20) 0 0;
-  font-size:calc(var(--u)*11);color:#d0c6b8;
+  position:absolute;bottom:calc(var(--u)*47);left:0;width:100%;
+  margin:0;font-size:calc(var(--u)*11);color:#ded3c1;
 }
