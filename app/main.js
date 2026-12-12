@@ -102,7 +102,7 @@ const displaySpeaker = (speaker) => (speaker === '기니' || speaker === '나' ?
 // 대사 속 기호: [!] = 방에서 쓰는 픽셀 느낌표, [Space] = 키보드 키 모양(크기는 ui.css .ico-bang·.key)
 const BANG_ICON = `<svg class="ico-bang" role="img" aria-label="느낌표" viewBox="0 0 ${BANG[0].length} ${BANG.length}" shape-rendering="crispEdges">${BANG.flatMap((row, y) => [...row].map((c, x) => (BANG_COLORS[c] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${BANG_COLORS[c]}"/>` : ''))).join('')}</svg>`;
 const lineText = (text) => safe(text).replaceAll('[!]', BANG_ICON).replace(/\[(Space|Enter|E)\]/g, '<kbd class="key">$1</kbd>');
-const talkInner = ({ speaker, text, aside, index, total }) => `<span class="name-tag">${safe(displaySpeaker(speaker))}</span>${aside ? `<span class="aside">${safe(aside)}</span>` : ''}<p class="line">${lineText(text)}</p><span class="next">${index+1} / ${total} · Space ▼</span>`;
+const talkInner = ({ speaker, text, aside, index, total }) => `<span class="name-tag">${safe(displaySpeaker(speaker))}</span>${aside ? `<span class="aside">${safe(aside)}</span>` : ''}<p class="line">${String(text).split("\\n").map(part => `<span class="talk-line-row">${lineText(part)}</span>`).join("")}</p><span class="next">${index+1} / ${total} · Space ▼</span>`;
 
 function clearInput() { controls.clear();homeControls.clear(); }
 function focusNickname() {
