@@ -142,26 +142,30 @@
   text-shadow:0 calc(var(--u)*2) calc(var(--u)*3) #161a28;
 }
 .final-choice-options{
-  position:absolute;left:50%;bottom:calc(var(--u)*100);
+  position:absolute;left:50%;bottom:calc(var(--u)*101);
   transform:translateX(-50%);
-  display:flex;align-items:center;justify-content:center;
-  width:calc(var(--u)*445);max-width:76%;gap:calc(var(--u)*22);
+  display:flex;align-items:stretch;justify-content:center;
+  width:calc(var(--u)*460);max-width:78%;gap:calc(var(--u)*12);
 }
 .final-choice-option,.final-choice-option.selected{
-  position:relative;flex:1;min-width:0;min-height:calc(var(--u)*44);
-  padding:calc(var(--u)*8) calc(var(--u)*4);
-  border:0;background:transparent;color:#fff2db;
-  font:700 calc(var(--u)*17)/1.5 var(--font);
+  position:relative;flex:1;min-width:0;min-height:calc(var(--u)*52);
+  padding:calc(var(--u)*10) calc(var(--u)*10);
+  border:calc(var(--u)*1) solid rgba(245,232,207,.65);
+  background:rgba(26,30,43,.68);color:#fff2db;
+  font:700 calc(var(--u)*16)/1.45 var(--font);
   cursor:pointer;box-shadow:none;outline:none;filter:none;
-  text-shadow:0 calc(var(--u)*2) calc(var(--u)*3) #151723;
+  text-shadow:0 calc(var(--u)*2) calc(var(--u)*2) #151723;
 }
-.final-choice-option.selected::before{content:none}
-.final-choice-option.selected::after{
-  content:'';position:absolute;left:30%;right:30%;
-  bottom:calc(var(--u)*-2);height:calc(var(--u)*2);
-  background:#ead3a7;
+.final-choice-option.selected::before{
+  content:'선택 중';position:absolute;left:50%;top:calc(var(--u)*-24);
+  transform:translateX(-50%);white-space:nowrap;
+  color:#f5e7cc;font:700 calc(var(--u)*11)/1.4 var(--font);
 }
-.final-choice-option:focus-visible{outline:calc(var(--u)*1) solid #ead3a7;outline-offset:calc(var(--u)*2)}
+.final-choice-option.selected::after{content:none}
+.final-choice-option:focus-visible{
+  outline:calc(var(--u)*1) solid #f5e7cc;
+  outline-offset:calc(var(--u)*2);
+}
 .final-choice-help{
   position:absolute;bottom:calc(var(--u)*46);left:0;width:100%;
   margin:0;font-size:calc(var(--u)*11);color:#ded3c1;
