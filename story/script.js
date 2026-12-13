@@ -66,7 +66,7 @@ export const storySteps = [
     night: true,                     // 방에 저녁 어둠을 씌움
     start: { x: 416, y: 250, direction: 'down' }, // 밥그릇 바로 앞에서 시작
     satietyRush: true,               // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출(games/hall/rush.js)
-    opening: [me('후, 이제 좀 살겠다.'), me('아, 벌써 어두워졌네? 밖으로 나가볼까?')],
+    opening: { closeup: true, lines: [me('후, 이제 좀 살겠다.', 'sunset'), me('아, 벌써 어두워졌네? 밖으로 나가볼까?')] }, // 저녁 노을 방 그림(현서 PR #68)
     sequence: [],
     objectives: { door: '문으로 나가자' },
     spots: {},                       // 문 앞에서 Space → 바로 복도(대사를 넣으려면 spots.door)
@@ -154,6 +154,7 @@ export const storySteps = [
       me('사람들에게 알려야겠어.', 'safeOpenCalm'),
       { speaker: 'SNS', text: '화려해 보이는 제 삶의 진짜 모습은 달랐습니다. 수많은 활동 끝에 제가 받은 정산금은 단 20,260원이었습니다.', look: 'disclosurePhone' },
       { speaker: '속보', text: '인기 스타 기니, 충격 폭로… “정산금 단 20,260원”', look: 'breakingNews' },
+      { silent: true, look: 'pressAnnouncement' }, // 기자회견 예고 기사 그림만(대사는 담당자가 정함)
     ],
   },
   {
@@ -198,8 +199,8 @@ export const storySteps = [
   {
     id: 'guinea-ending', kind: 'story', chapter: '09', title: '새로운 시작',
     lines: [
-      { speaker: '안내', text: '몇 달 후…', look: 'studyNight' },
-      me('나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠어.', 'studyNight'),
+      { speaker: '안내', text: '몇 달 후…', look: 'newOffice' },
+      me('나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠어.', 'newOffice'),
       me('이제는 내가 다른 친구들을 도울 차례야.', 'fundraiser'),
       me('누구나 자신의 권리를 지킬 수 있어야 해.', 'speech'),
       { speaker: 'SNS', text: '기니대학교, 오늘 개교합니다.', look: 'snsOpening' },

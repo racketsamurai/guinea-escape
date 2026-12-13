@@ -17,6 +17,11 @@ const BG = {
   studyNight: art('bg-guinea-study-night'),
   fundraiser: art('bg-guinea-fundraiser-day'),
   speech: art('bg-guinea-university-speech'),
+  // 12/13 최종 보완(현서 PR #68)
+  floorPov: art('bg-guinea-room-floor-pov'),          // 01 앞발 확인: 기니가 내려다보는 나무 마루
+  sunset: art('bg-guinea-room-sunset'),               // 02 먹이 게임 뒤 저녁 노을 방
+  pressAnnouncement: art('bg-guinea-press-announcement'), // 07 속보 뒤 '긴급 기자회견 예정!' 기사(글자까지 그려진 완성 컷)
+  studyOffice: art('bg-guinea-study-office'),         // 09 기니의 새 사무실(빈 의자 → 기니 얼굴 그림을 겹침)
 };
 // 상반신 일러스트. 아래쪽은 대화창 뒤로 살짝 가려집니다(자리: app/game-theme.js ART.portrait)
 const FACE = {
@@ -48,13 +53,15 @@ export const LOOKS = {
   plain: look(BG.roomDay, FACE.neutral), // look을 안 정한 확대 대사의 기본값
   // 01 기니의 방(아침)
   wake: look(BG.roomDay, FACE.neutral),
-  paws: look(BG.roomDay, null, [PROP.paws]),
+  paws: look(BG.floorPov, null, [PROP.paws]),
   mirror: look(BG.mirror, null),
   mirrorCalm: look(BG.mirror, null),
   realize: look(BG.roomDay, FACE.neutral),
   doubt: look(BG.roomDay, FACE.suspicious),
   night: look(BG.roomNight, FACE.neutral),
   hungry: look(BG.roomNight, FACE.weak),
+  // 02 먹이 게임 뒤 다시 기니의 방(저녁 노을)
+  sunset: look(BG.sunset, FACE.neutral),
   // 조감도 대화 중 휴대폰 화면만 띄움(배경 없음)
   bank: { phone: { kind: 'bank', balance: '32,000원', recent: '20,260원' } },
   managerMsg: { phone: { kind: 'message', from: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.' } },
@@ -68,12 +75,14 @@ export const LOOKS = {
   // SNS 폭로 글: 다른 SNS 장면처럼 왼쪽 기니 + 오른쪽 휴대폰(완성 컷 bg-guinea-sns-disclosure-phone은 팔이 길어 안 씀)
   disclosurePhone: look(BG.safeOpen, FACE.neutral, [], DISCLOSURE_POST),
   breakingNews: look(BG.breakingNews, null),
+  pressAnnouncement: look(BG.pressAnnouncement, null), // 기자회견 예고 기사
   // 09 에필로그: 기자회견이 끝난 밤 뉴스·SNS(기니의 밤 방 + 휴대폰) → 몇 달 후 → 개교
   newsDisclosure: look(BG.roomNight, null, [], { kind: 'sns', image: SNS.disclosure, likes: '25.6만' }),
   newsPress: look(BG.roomNight, null, [], { kind: 'sns', image: SNS.press, likes: '31.2만' }),
   newsEvidence: look(BG.roomNight, null, [], { kind: 'sns', image: SNS.evidence, likes: '18.4만' }),
   newsArrest: look(BG.roomNight, null, [], { kind: 'sns', image: SNS.arrest, likes: '40.1만' }),
   studyNight: look(BG.studyNight, null),
+  newOffice: look(BG.studyOffice, FACE.neutral), // 몇 달 후 기니의 새 사무실
   fundraiser: look(BG.fundraiser, null),
   speech: look(BG.speech, null),
   snsOpening: look(BG.university, null, [], { kind: 'sns', image: SNS.opening, likes: '52.3만' }),
