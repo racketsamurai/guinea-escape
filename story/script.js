@@ -40,7 +40,7 @@ export const storySteps = [
       mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('이 얼굴… 어제 보던 그 기니잖아.', 'mirrorCalm'), me('말도 안 돼. 내가 기니가 됐다고?', 'mirrorCalm')] },
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('그렇게 유명한데 잔액이 3만 2천 원이라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('밥도 직접 해결하라고?')],
       bowl: [me('먹을 게 하나도 없네…')],
-      leave: { closeup: true, lines: [me('아무리 봐도 내가 기니가 된 것 같아.', 'night'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다른데…', 'night'), me('일단 배부터 채우자.', 'hungry')] },
+      leave: { closeup: true, lines: [me('아무리 봐도 내가 기니가 된 것 같아.', 'realize'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다른데…', 'realize'), me('일단 배부터 채우자.', 'weak')] }, // 먹이 게임 전이라 낮 방
     },
   },
   {
@@ -63,7 +63,7 @@ export const storySteps = [
     // 상태표 스테이지는 따로 세지 않고 바로 앞(먹이 게임)과 같은 칸(sameStage)
     id: 'room-night', kind: 'explore', chapter: '02', title: '기니의 방',
     sameStage: true,
-    night: true,                     // 방에 저녁 어둠을 씌움
+    night: true,                     // 방을 노을빛으로 물들임(games/room/game.js drawSunset)
     start: { x: 416, y: 250, direction: 'down' }, // 밥그릇 바로 앞에서 시작
     satietyRush: true,               // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출(games/hall/rush.js)
     opening: { closeup: true, lines: [me('후, 이제 좀 살겠다.', 'sunset'), me('아, 벌써 어두워졌네? 밖으로 나가볼까?')] }, // 저녁 노을 방 그림(현서 PR #68)

@@ -12,7 +12,7 @@ const SPOT_SOUND = { phone: 'phone-open', bowl: 'bowl-empty' }; // 살펴보기 
 
 // 기니 방: 현재 목표를 하나씩 따라 거울 → 휴대폰 → 밥그릇 순서로 확인하고, 밥그릇(step.exit)에서 먹이 게임으로 넘어갑니다.
 // 먹이 게임 뒤 다시 들어오는 밤의 방(step 'room-night')도 같은 장면: 밥그릇 앞에서 시작(step.start) → 포만도 채우기(step.satietyRush)
-// → 대사 → 문(exit 기본값 'door')으로 나가면 복도. step.night면 방에 저녁 어둠을 씌웁니다.
+// → 대사 → 문(exit 기본값 'door')으로 나가면 복도. step.night면 방을 노을빛으로 물들입니다(drawSunset).
 // 코드 좌표 640×360(화면 960×540), 위쪽 48(화면 72)px는 공통 HUD 자리입니다.
 // 배경 그림 assets/room/bg-room-pixel.png는 tools/build-room-bg.mjs로 만듭니다(가구 위치 = 화면 좌표 ÷ 1.5).
 // 방: x 64~576, 벽 67~168, 바닥 170~338. 왼쪽 위 창문, 선반·침대·협탁, 벽에 붙은 거울·포스터, 오른쪽 벽의 문.
@@ -122,6 +122,18 @@ export function createRoomScene({ p, onFinish, report, step, assets = {}, satiet
   function rect(a, b, w, h, c) { p.fill(c); p.rect(a, b, w, h); }
 
   // 배경 그림을 못 불러왔을 때의 임시 그림(같은 배치를 네모로)
+  // 노을: 방 전체를 장밋빛으로 곱해 어둡게 → 위쪽은 보랏빛, 창 쪽(왼쪽 위)에서 주황 햇살이 비스듬히
+  function drawSunset() {
+    p.push(); p.noStroke();
+    const multiply = p.blendMode && p.MULTIPLY != null;
+    if (multiply) { p.blendMode(p.MULTIPLY); p.fill(214, 146, 140); p.rect(0, 0, 640, 360); p.blendMode(p.BLEND); }
+    else { p.fill(120, 50, 30, 90); p.rect(0, 0, 640, 360); }
+    for (let i = 0; i < 8; i++) { p.fill(60, 26, 76, 28 - i * 3); p.rect(0, i * 14, 640, 14); } // 천장 쪽 보랏빛
+    p.fill(255, 150, 70, 34); // 창에서 들어오는 햇살 줄기
+    for (const [x0, w] of [[86, 18], [110, 12], [128, 8]]) p.quad(x0, 104, x0 + w, 104, x0 + w + 130, 300, x0 + 130, 300);
+    p.pop();
+  }
+
   function drawFallbackBackground() {
     p.background(COLORS.void); p.noStroke();
     rect(64, 52, 512, 302, '#7c5438');                                     // 방 틀
@@ -250,7 +262,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {}, satiet
     draw() {
       if (assets.room) p.image(assets.room, 0, 0, 640, 360);
       else drawFallbackBackground();
-      if (data.night) { p.noStroke(); p.fill(18, 24, 62, 120); p.rect(0, 0, 640, 360); } // 저녁: 방 전체를 푸르스름하게
+      if (data.night) drawSunset(); // 먹이 게임 뒤: 노을 진 방(story 그림 bg-guinea-room-sunset과 같은 톤)
       drawReflection();
       drawGuinea(p, x, y, direction, 32, motion.pose);
       if (rush && !rush.done) { rush.draw(p); return; }

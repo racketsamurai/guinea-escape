@@ -22,6 +22,15 @@ test('every look used in the script is defined', () => {
   for (const name of used) assert.ok(LOOKS[name], `look '${name}' 없음`);
 });
 
+test('the first room (before the food game) only uses daytime backgrounds', () => {
+  const room = storySteps.find((s) => s.id === 'room');
+  const groups = [room.opening, ...Object.values(room.spots)];
+  for (const group of groups) for (const line of (Array.isArray(group) ? group : group.lines)) {
+    const bg = line.look && LOOKS[line.look].bg;
+    if (bg) assert.doesNotMatch(bg, /night|sunset/, `${line.text}: 낮 배경이어야 함`);
+  }
+});
+
 test('PR #68 pictures sit in the scenes they were drawn for', () => {
   const step = (id) => storySteps.find((s) => s.id === id);
   assert.match(LOOKS.paws.bg, /bg-guinea-room-floor-pov\.png$/);
