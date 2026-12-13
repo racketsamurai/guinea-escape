@@ -58,6 +58,8 @@ export const LOOKS = {
   mirrorCalm: look(BG.mirror, null),
   realize: look(BG.roomDay, FACE.neutral),
   doubt: look(BG.roomDay, FACE.suspicious),
+  weak: look(BG.roomDay, FACE.weak), // 배고픈 얼굴(낮)
+  // 밤 방(지금 대본에서는 안 씀: 먹이 게임 전 첫 방은 모두 낮)
   night: look(BG.roomNight, FACE.neutral),
   hungry: look(BG.roomNight, FACE.weak),
   // 02 먹이 게임 뒤 다시 기니의 방(저녁 노을)
