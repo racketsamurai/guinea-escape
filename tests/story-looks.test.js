@@ -39,7 +39,7 @@ test('PR #68 pictures sit in the scenes they were drawn for', () => {
   assert.match(LOOKS[night.lines[0].look].bg, /bg-guinea-room-sunset\.png$/);
   const evidence = step('office-evidence').lines;
   const last = evidence.at(-1);
-  assert.equal(last.silent, true, '기자회견 예고는 그림만(대사 없음)');
+  assert.equal(last.text, '기니, 긴급 기자회견 예정!');
   assert.match(LOOKS[last.look].bg, /bg-guinea-press-announcement\.png$/);
   assert.match(LOOKS[step('guinea-ending').lines[0].look].bg, /bg-guinea-study-office\.png$/);
 });

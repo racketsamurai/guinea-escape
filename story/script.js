@@ -154,7 +154,7 @@ export const storySteps = [
       me('사람들에게 알려야겠어.', 'safeOpenCalm'),
       { speaker: 'SNS', text: '화려해 보이는 제 삶의 진짜 모습은 달랐습니다. 수많은 활동 끝에 제가 받은 정산금은 단 20,260원이었습니다.', look: 'disclosurePhone' },
       { speaker: '속보', text: '인기 스타 기니, 충격 폭로… “정산금 단 20,260원”', look: 'breakingNews' },
-      { silent: true, look: 'pressAnnouncement' }, // 기자회견 예고 기사 그림만(대사는 담당자가 정함)
+      { speaker: '속보', text: '기니, 긴급 기자회견 예정!', look: 'pressAnnouncement' }, // 기자회견 예고 기사
     ],
   },
   {
