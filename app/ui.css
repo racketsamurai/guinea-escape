@@ -235,3 +235,60 @@
 .loading-layer.in .loading-screen{opacity:1}
 .loading-layer.in.out .loading-screen{opacity:0;transition:opacity .3s ease-in}
 @media (prefers-reduced-motion: reduce){.loading-layer .loading-screen{transition:none}.ld-dots i{animation:none}.ld-guinea,.ld-shadow{animation:none}}
+
+/* ── 엔딩 뒤 화면(12/14): 처음으로·명예의 전당·게임 즐기기 (app/hall-view.js, app/main.js renderExtra) ── */
+.ending-popup .actions .btn{min-width:calc(var(--u)*150)}
+.stage textarea{cursor:text}
+.brief-card.extra-card{width:calc(var(--u)*760);z-index:5}
+.extra-card .brief-ribbon{padding:calc(var(--u)*8) calc(var(--u)*24) calc(var(--u)*10)}
+.extra-card .brief-ribbon h1{font-size:calc(var(--u)*26)}
+.extra-card .brief-body{padding:calc(var(--u)*14) calc(var(--u)*24) calc(var(--u)*18)}
+/* 명예의 전당: 탭 3개 + 남색 판 + 아래 쪽 넘기기·버튼 */
+.hall-tabs{display:flex;gap:calc(var(--u)*6)}
+.hall-tab{flex:1;height:calc(var(--u)*36);border:calc(var(--u)*3) solid var(--outline);border-bottom:0;background:var(--paperShade);color:var(--inkSoft);font:inherit;font-size:calc(var(--u)*var(--t-small));font-weight:700}
+.hall-tab.on{background:var(--night);color:var(--gold)}
+.hall-board{height:calc(var(--u)*250);box-sizing:border-box;background:var(--night);border:calc(var(--u)*3) solid var(--outline);padding:calc(var(--u)*14) calc(var(--u)*16);color:var(--light);font-size:calc(var(--u)*var(--t-body))}
+.hall-people{list-style:none;margin:0;padding:0;height:100%;display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),minmax(0,1fr));grid-template-columns:repeat(var(--cols),minmax(0,1fr));column-gap:calc(var(--u)*14)}
+.hall-name{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:calc(var(--u)*2) dashed rgba(232,188,108,.3);color:var(--light);font:inherit;padding:calc(var(--u)*3) calc(var(--u)*6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hall-name:hover,.hall-name:focus-visible{background:rgba(232,188,108,.2);outline:none}
+.hall-name.me{color:var(--gold)}
+.hall-name.me::after{content:' ★'}
+.hall-rank{list-style:none;margin:0;padding:0;height:100%;display:grid;grid-template-rows:repeat(8,minmax(0,1fr))}
+.hall-rank li{display:flex;align-items:center;gap:calc(var(--u)*10);border-bottom:calc(var(--u)*2) dashed rgba(232,188,108,.2)}
+.hall-rank .rank{flex:none;width:calc(var(--u)*30);height:calc(var(--u)*22);display:grid;place-items:center;font-weight:700;background:#3a3f4c;color:var(--light)}
+.hall-rank .r1 .rank{background:var(--gold);color:var(--outline)}.hall-rank .r2 .rank{background:#c9cdd6;color:var(--outline)}.hall-rank .r3 .rank{background:#c98a52;color:var(--outline)}
+.hall-rank .hall-name{flex:1;border-bottom:0;padding-block:0}
+.hall-rank .score{flex:none;min-width:calc(var(--u)*100);text-align:right;font-weight:700;color:var(--gold)}
+.hall-empty{display:grid;place-items:center;align-content:center;gap:calc(var(--u)*12);height:100%;margin:0;text-align:center;line-height:1.7}
+.hall-foot{display:flex;justify-content:space-between;align-items:center;margin-top:calc(var(--u)*14)}
+.hall-pager{display:flex;align-items:center;gap:calc(var(--u)*10);font-size:calc(var(--u)*var(--t-body));font-weight:700}
+.hall-page{width:calc(var(--u)*36);height:calc(var(--u)*32);border:0;background:var(--wood);color:var(--paper);box-shadow:0 calc(var(--u)*3) 0 var(--woodDark);font:inherit}
+.hall-page:disabled{opacity:.35}
+.hall-acts{display:flex;gap:calc(var(--u)*12)}
+.hall-acts .btn{min-width:calc(var(--u)*130)}
+.hall-offline{margin:calc(var(--u)*6) 0 0;font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);text-align:center}
+.hall-detail .hall-comment{position:relative;margin:0 0 calc(var(--u)*16);padding:calc(var(--u)*12) calc(var(--u)*16);background:var(--paper);color:var(--ink);font-size:calc(var(--u)*var(--t-talk));line-height:1.5;font-weight:700;box-shadow:calc(var(--u)*3) calc(var(--u)*3) 0 var(--outline);word-break:keep-all;overflow-wrap:anywhere}
+.hall-detail .muted{color:var(--inkSoft);font-weight:400}
+.hall-detail .brief-rules li{font-size:calc(var(--u)*var(--t-body))}
+.hall-detail .brief-rules .chip{min-width:calc(var(--u)*130)}
+.hall-form{height:auto;display:flex;flex-direction:column;gap:calc(var(--u)*8)}
+.hall-form-name{display:flex;align-items:center;gap:calc(var(--u)*10);margin:0}
+.hall-form-name b{font-size:calc(var(--u)*var(--t-talk));color:var(--gold)}
+.hall-form .chip{flex:none;min-width:calc(var(--u)*64);padding:calc(var(--u)*4) calc(var(--u)*6);text-align:center;background:#3a3f4c;color:var(--light);font-size:calc(var(--u)*var(--t-small));font-weight:700}
+.hall-form-label small{color:#b9b2a6}
+.hall-form textarea{width:100%;box-sizing:border-box;padding:calc(var(--u)*8) calc(var(--u)*10);border:calc(var(--u)*3) solid var(--outline);background:#fffaf0;color:var(--ink);font:inherit;font-size:calc(var(--u)*var(--t-body));line-height:1.5;resize:none}
+.hall-form .brief-rules{margin:0}
+.hall-form .brief-start{margin-top:calc(var(--u)*4)}
+.hall-form .brief-start .btn{min-width:calc(var(--u)*150)}
+.hall-error{margin:0;color:#ffb4a8;text-align:center}
+/* 게임 즐기기: 하드 모드 카드 두 장 */
+.arcade-picks{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*18);margin-bottom:calc(var(--u)*18)}
+.arcade-pick{display:flex;flex-direction:column;gap:calc(var(--u)*10);min-height:calc(var(--u)*200);padding:calc(var(--u)*16) calc(var(--u)*18);text-align:left;background:var(--night);color:var(--light);border:calc(var(--u)*3) solid var(--outline);box-shadow:0 calc(var(--u)*4) 0 var(--outline);font:inherit}
+.arcade-pick b{font-size:calc(var(--u)*var(--t-talk));color:var(--gold)}
+.arcade-pick ul{margin:0;padding-left:1.1em;font-size:calc(var(--u)*var(--t-body));line-height:1.7}
+.arcade-pick .best{margin-top:auto;align-self:flex-start;padding:calc(var(--u)*4) calc(var(--u)*10);background:var(--wood);color:var(--paper);font-size:calc(var(--u)*var(--t-small));font-weight:700}
+.arcade-pick:hover,.arcade-pick:focus-visible{outline:calc(var(--u)*3) solid var(--gold);outline-offset:calc(var(--u)*3)}
+.brief-card.extra-card.arcade-result{width:calc(var(--u)*600)}
+.arcade-result .brief-rules li{font-size:calc(var(--u)*var(--t-body))}
+.arcade-result .brief-start .btn{min-width:calc(var(--u)*150)}
+.hall-board .brief-rules .chip:not(.good):not(.bad):not(.info){background:#6c4a2e;color:#fff0d2} /* 남색 판 위 기본 칩은 갈색 */
