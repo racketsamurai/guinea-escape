@@ -133,7 +133,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     sound.play('progress-up');
     if (!done && O.required.every((required) => seen.has(required))) say(step.complete, finish);
     else if (['memo', 'diary'].includes(id) && seen.has('memo') && seen.has('diary')) {
-      say([{ speaker: '기니', text: '사장실 금고 위치와 비밀번호를 3분 안에 빨리 찾아야겠어기니!' }]);
+      say([{ speaker: '기니', text: '사장실 금고 위치와 비밀번호를 3분 안에 빨리 찾아야겠다기니!' }]);
     }
   };
   const finish = () => {

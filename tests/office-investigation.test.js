@@ -263,13 +263,13 @@ test('calendar and car use the requested dialogue', () => {
   const spots = storySteps.find(({ id }) => id === 'office-investigation').spots;
   assert.deepEqual(spots.calendar, [
     { speaker: '기니', text: '오늘도 돈이 들어오고, 늘 통장 잔고는 불어나네?' },
-    { speaker: '기니', text: '윽 이 노잼 2행시는 뭐야기니?' },
+    { speaker: '기니', text: '윽 이 노잼 2행시는 뭐기니?' },
   ]);
   assert.deepEqual(spots.memo, [
     { speaker: '메모', text: '금고 비밀번호는 까먹지 않게\n중요한 날짜 4자리로 해둬야겠어.\n일기에도 특별하게 적어두면\n고품격 아재개그는 나만 이해하겠지 ㅎㅎ' },
   ]);
   assert.deepEqual(spots.car, [
-    { speaker: '기니', text: '람보르기니를 정말 갖고 싶었나 보네. 사장에게 중요한 의미일 수 있겠어기니.' },
+    { speaker: '기니', text: '람보르기니를 정말 갖고 싶었나 보네. 사장에게 중요한 의미일 수도 있겠다기니.' },
   ]);
   assert.equal(OFFICE_INVESTIGATION.spots.trophy.mark, undefined, 'trophies should not have a marker position');
 });
@@ -830,7 +830,7 @@ test('reading both the memo and diary prompts Guinea to find the safe and its co
   for (let page = 0; page < 5; page++) update(context, { commands: ['right'] });
   interact(context);
   assert.equal(context.reports.at(-1).talk?.text,
-    '사장실 금고 위치와 비밀번호를 3분 안에 빨리 찾아야겠어기니!');
+    '사장실 금고 위치와 비밀번호를 3분 안에 빨리 찾아야겠다기니!');
   interact(context);
   context.bangRects.length = 0;
   context.game.draw();
@@ -970,18 +970,18 @@ test('after every marker is checked, Guinea wonders where the safe is, then hint
   interact(context);
   closeTalk(context);
   for (const id of ['calendar', 'car']) {
-    assert.notEqual(context.reports.at(-1).talk?.text, '금고가 과연 어디 있을까기니?', `no hint while ${id} still has a marker`);
+    assert.notEqual(context.reports.at(-1).talk?.text, '금고는 과연 어디 있기니?', `no hint while ${id} still has a marker`);
     walkTo(context, spots[id].x, spots[id].y);
     interact(context);
-    while (context.reports.at(-1).talk && context.reports.at(-1).talk.text !== '금고가 과연 어디 있을까기니?') interact(context);
+    while (context.reports.at(-1).talk && context.reports.at(-1).talk.text !== '금고는 과연 어디 있기니?') interact(context);
   }
   update(context);
-  assert.equal(context.reports.at(-1).talk?.text, '금고가 과연 어디 있을까기니?');
+  assert.equal(context.reports.at(-1).talk?.text, '금고는 과연 어디 있기니?');
   closeTalk(context);
   for (let t = 0; t < 29; t += .5) { context.game.update(.5, {}); context.game.draw(); }
   assert.equal(context.reports.at(-1).talk, null, 'the floor hint should wait 30 seconds');
   for (let t = 0; t < 2; t += .5) { context.game.update(.5, {}); context.game.draw(); }
-  assert.equal(context.reports.at(-1).talk?.text, '뭔가 흔적이 있을 거야. 바닥을 자세히 보자기니.');
+  assert.equal(context.reports.at(-1).talk?.text, '뭔가 흔적이 있을 거야. 바닥을 자세히 봐야겠다기니.');
   closeTalk(context);
   for (let t = 0; t < 40; t += .5) { context.game.update(.5, {}); context.game.draw(); }
   assert.equal(context.reports.at(-1).talk, null, 'each hint appears only once');
@@ -995,7 +995,7 @@ test('no safe hints appear once the curtain is already open', () => {
   walkTo(context, spots.curtain.x, spots.curtain.y);
   interact(context);
   for (let t = 0; t < 60; t += .5) { context.game.update(.5, {}); context.game.draw(); }
-  assert.ok(!context.reports.some(({ talk }) => talk?.text === '금고가 과연 어디 있을까기니?' || talk?.text?.startsWith('뭔가 흔적')));
+  assert.ok(!context.reports.some(({ talk }) => talk?.text === '금고는 과연 어디 있기니?' || talk?.text?.startsWith('뭔가 흔적')));
 });
 
 test('the closed curtains hang still in straight folds and fold into the tied shape when opened', () => {
