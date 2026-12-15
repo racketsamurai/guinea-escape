@@ -39,7 +39,7 @@ test('PR #68 pictures sit in the scenes they were drawn for', () => {
   assert.match(LOOKS[night.lines[0].look].bg, /bg-guinea-room-sunset\.png$/);
   const evidence = step('office-evidence').lines;
   const last = evidence.at(-1);
-  assert.equal(last.text, '좋아, 이제 직접 나서서 말하자.'); // 기사 제목은 그림에 있어 대사로 반복하지 않음
+  assert.equal(last.text, '좋아, 이제 직접 나서서 말하자기니!'); // 기사 제목은 그림에 있어 대사로 반복하지 않음
   assert.match(LOOKS[last.look].bg, /bg-guinea-press-announcement\.png$/);
   assert.match(LOOKS[step('guinea-ending').lines[0].look].bg, /bg-guinea-study-office\.png$/);
   const shown = (id) => step(id).lines.map((line) => line.look);
