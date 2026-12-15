@@ -199,7 +199,7 @@ export const storySteps = [
       { speaker: 'SNS', text: '오늘은 스케줄 없는 날!\n햇볕 아래에서 건초 먹는 중이다기니~', look: 'humanDaily' },
       { speaker: 'SNS', text: '사과 더하기 사과는… 사과 아니었다기니?', look: 'humanGoofy' },
       { speaker: 'SNS', text: '오랜만에 팬분들을 만난다기니! 모두 놀러 오라기니~', look: 'humanFanmeeting' },
-      { speaker: '나', text: '이건 꼭 가야지.', look: 'scroll' },
+      { speaker: '나', text: '기니 팬미팅이라니! 이건 무조건 가야지. 얼른 보러 가자!', look: 'scroll' },
       { speaker: '슈퍼스타 기니', text: '와 줘서 고맙기니~', look: 'fanmeeting' }, // '기니'로 쓰면 이름표에 플레이어 이름이 나옴
       { speaker: '나', text: '기니야, 앞으로 부당계약 당하지 말고 행복하게 살아야 한다~', look: 'polaroid' },
     ],
