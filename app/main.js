@@ -24,6 +24,10 @@ import { randomName, NAME_MAX, clampName } from './names.js';
 import { createHomePet } from './home-pet.js';
 import { drawHomePet, homePetButton, syncHomePetButton } from './home-pet-view.js';
 import { showLoading, LOADING_TIPS } from './loading.js';
+import { createHallStore, cleanComment, better, pageOfEntry } from './hall-store.js';
+import { createHallView, ARCADE, hallPageCount, pxIcon, SKULL_ICON } from './hall-view.js';
+import { boardHtml, boardDetailHtml, boardPageCount, BOARD_REFRESH_MS } from './home-board.js';
+import { createDodgeHardGame } from '../games/arcade/dodge-hard.js';
 
 const $ = (id) => document.getElementById(id);
 const controls = createGameInput();
@@ -35,23 +39,63 @@ let resumed = false;
 let homeMode = 'title';
 let playerName = '기니';
 // 전시 모드: 35초 동안 입력이 없으면 게임을 멈추고 '이어서 하기 / 처음부터'를 묻습니다.
-// 안내창은 누군가 고를 때까지 그대로 둡니다(자동으로 넘어가지 않음). 정상 엔딩은 20초 보여준 뒤 홈으로 돌아갑니다.
-const EXHIBITION = { idleMs: 35000, endingMs: 20000 };
+// 안내창은 누군가 고를 때까지 그대로 둡니다(자동으로 넘어가지 않음).
+// 엔딩(과 그 뒤 명예의 전당·게임하기)은 '처음으로'를 누를 때까지 그대로 둡니다(12/14: 20초 뒤 자동으로 홈 가던 것 없앰).
+const EXHIBITION = { idleMs: 35000 };
 let lastActivityAt = Date.now();
 let exhibitionNoticeAt = null;
-let endingStartedAt = null;
 // 엔딩: 들어온 시각(ms)과 '고마워요' 팝업을 띄웠는지. 기니들이 3초 뛴 뒤 팝업(app/ending-crowd.js)
 let endingAt = null, endingPopupShown = false;
 const endingPets = new Map(); // 엔딩 기니 번호 → 누른 시각(ms). 누른 기니만 잠깐 움찔
 const ENDING_PET_MS = 700;
 let endingPictures = {};
+// ── 엔딩 뒤: 명예의 전당·게임하기(12/14) ──
+// run = 이번 판 기록. startedAt = 홈 '시작하기'를 누른 시각, playMs = 엔딩 화면이 뜰 때까지 걸린 시간(ms),
+// food·dodgeMs = 하드 모드 최고 기록, entry = 명예의 전당에 올라갔으면 { id, token }(그 뒤 기록·소감은 여기로 올라감)
+// 12/15: '시작하기'부터 쭉 해서 엔딩에 오면 이름·플레이타임으로 자동 등록(pending = 저장하는 중인 Promise). 소감은 나중에 '소감 남기기'
+const freshRun = () => ({ startedAt: null, playMs: null, food: null, dodgeMs: null, entry: null, pending: null });
+let run = freshRun();
+// extra = 엔딩 위에 띄운 화면(null이면 엔딩 팝업)
+//  { kind: 'arcade' } 게임 목록 · { kind: 'play', game, active } 하드 모드 하는 중 · { kind: 'arcade-result', game, score, best, newBest }
+//  { kind: 'hall', tab, page, entries, loading, error, detail, form } 명예의 전당
+let extra = null;
+const hallStore = createHallStore();
+let hallView = null;
+const views = () => (hallView ??= createHallView({ button, safe }));
+// 홈·이름 화면 왼쪽 위 명예의 전당 판(app/home-board.js). at = 마지막으로 불러온 시각(0이면 곧 다시 불러옴)
+const homeBoard = { entries: null, loading: false, error: null, page: 0, detail: null, at: 0 };
+function loadBoard() {
+  if (homeBoard.loading) return;
+  homeBoard.loading = true; homeBoard.at = Date.now();
+  hallStore.list().then((entries) => { homeBoard.entries = entries; homeBoard.error = null; })
+    .catch((error) => { console.warn(error); homeBoard.error = '명예의 전당을 불러오지 못했어요.'; })
+    .finally(() => { homeBoard.loading = false; homeBoard.page = Math.min(homeBoard.page, boardPageCount(homeBoard) - 1); syncBoard(); });
+}
+// 판·상세 카드만 다시 그림(이름 입력칸은 그대로)
+function syncBoard() {
+  if (state?.screen !== 'home') return;
+  const board = $('home-board'), detail = $('board-detail');
+  if (board) board.outerHTML = boardHtml(homeBoard, safe);
+  if (detail) detail.innerHTML = boardDetailHtml(homeBoard, safe, button);
+  $('stage').dataset.boardDetail = homeBoard.detail ? '1' : '';
+}
+function boardAct(action, data = {}) {
+  if (action === 'board-page') homeBoard.page = Math.max(0, Math.min(boardPageCount(homeBoard) - 1, homeBoard.page + Number(data.id || 0)));
+  else if (action === 'board-person') homeBoard.detail = data.id;
+  else if (action === 'board-close') homeBoard.detail = null;
+  syncBoard();
+  if (action === 'board-person') $('board-detail')?.querySelector('[data-action="board-close"].btn')?.focus?.({ preventScroll: true });
+  if (action === 'board-close' && homeMode === 'name') focusNickname();
+}
+setInterval(() => { if (state?.screen === 'home' && !homeBoard.detail && Date.now() - homeBoard.at >= (homeBoard.at ? BOARD_REFRESH_MS : 0)) loadBoard(); }, 250).unref?.();
 function markExhibitionActivity() {
   if (exhibitionNoticeAt === null && state?.screen !== 'ending') lastActivityAt = Date.now();
 }
 function exhibitionHome() {
   exhibitionNoticeAt = null;
-  endingStartedAt = null;
   lastActivityAt = Date.now();
+  closeExtra(); run = freshRun(); // 이번 판 기록(플레이타임·하드 모드)은 버림. 등록한 건 명예의 전당에 남아 있음
+  Object.assign(homeBoard, { page: 0, detail: null, at: 0 }); // 홈에 오면 명예의 전당 판을 새로 불러옴(방금 깬 사람이 맨 위)
   homeMode = 'title';
   playerName = '기니';
   homePet.release(); clearInput(); // 홈 기니는 메뉴 입력으로 돌려 둠
@@ -86,12 +130,7 @@ function exhibitionTick() {
   if (!flow || !state) return;
   const now = Date.now();
   if (exhibitionNoticeAt !== null) return; // 안내창이 떠 있으면 누군가 고를 때까지 기다림
-  if (state.screen === 'ending') {
-    if (endingStartedAt === null) endingStartedAt = now;
-    if (now - endingStartedAt >= EXHIBITION.endingMs) exhibitionHome();
-    return;
-  }
-  endingStartedAt = null;
+  if (state.screen === 'ending') return; // 엔딩 뒤는 '처음으로'를 누를 때까지 그대로
   if (state.screen !== 'home' && now - lastActivityAt >= EXHIBITION.idleMs) exhibitionNotice();
 }
 
@@ -264,7 +303,7 @@ function report({ seconds, progress, food, combo, completed, phase, reaction, pr
 
 // 메인 테마 후보 중 고른 것(/tools/sound-board.html에서 고르면 이 브라우저에 저장). 없으면 기본 테마
 // 지금 장면의 배경음악(assets/sound/bgm.js)
-const sceneMusic = () => sound.music(bgmFor(state?.screen === 'home' ? 'home' : state?.step?.id ?? 'ending', themePick()));
+const sceneMusic = () => sound.music(bgmFor(extra?.kind === 'play' ? ARCADE[extra.game].music : state?.screen === 'home' ? 'home' : state?.step?.id ?? 'ending', themePick())); // 하드 모드 중엔 그 게임 음악
 const themePick = () => { try { return localStorage.getItem(THEME_KEY) ?? undefined; } catch { return undefined; } };
 let endingSelection = 'human';
 let prologueTitleTimer = null;
@@ -284,8 +323,11 @@ function render(next) {
   if (next.screen === 'result' && !next.result?.success && state?.screen === 'game' && pInst) lastFrame = pInst.get();
   else if (next.screen !== 'result') lastFrame = null;
   if(state?.screen==='home'&&next.screen!=='home'){homePet.release();homeControls.clear();}
-  if (next.screen !== 'ending') endingAt = null;
-  else if (state?.screen !== 'ending' || endingAt === null) { endingAt = Date.now(); endingPopupShown = false; endingPets.clear(); }
+  if (next.screen !== 'ending') { endingAt = null; if (extra) closeExtra(); }
+  else if (state?.screen !== 'ending' || endingAt === null) {
+    endingAt = Date.now(); endingPopupShown = false; endingPets.clear();
+    if (run.startedAt != null && run.playMs == null) { run.playMs = endingAt - run.startedAt; autoRegister(); } // 플레이타임: 시작하기 → 엔딩 화면
+  }
   state = next;
   if (homeConfirm) { homeConfirm = false; delete $('stage').dataset.notice; } // 화면이 바뀌면 확인 팝업은 닫힘
   if (!leaving) sceneMusic(); // 화면이 어두워지는 중엔 leaveWithFade가 이미 다음 곡을 정함
@@ -308,9 +350,12 @@ function render(next) {
   syncPreview();
   if (state.screen === 'home') {
     $('stage').dataset.homeMode=homeMode;
-    $('overlay').innerHTML = homePetButton()+(homeMode === 'name'
-      ? `<section class="home-title panel name-panel"><span class="note">PLAYER</span><h1 class="name-title">어떻게 불러드릴까요?</h1><form id="name-form"><div class="name-row"><input id="player-name" name="playerName" maxlength="${NAME_MAX}" autocomplete="off" placeholder="이름을 입력하세요" aria-label="플레이어 이름" value="${nameSuggestion}"><button type="button" id="name-dice" class="name-dice" aria-label="랜덤 이름 바꾸기" title="랜덤 이름">랜덤</button></div><button type="submit" class="btn" data-primary>확인<span aria-hidden="true">▶</span></button></form></section>`
-      : `<section class="home-title panel home-menu"><div class="home-copy"><h1>기니의<br>탈출 작전</h1></div>${button('start','시작하기')}</section>`);
+    // 홈·이름 판은 안내·결과 카드와 같은 모양(나무 리본 제목 + 종이 몸통, 12/15). 왼쪽 위 = 명예의 전당 판
+    $('overlay').innerHTML = homePetButton()+boardHtml(homeBoard, safe)+(homeMode === 'name'
+      ? `<section class="home-title brief-card name-panel" aria-labelledby="name-title"><header class="brief-ribbon"><span class="chapter">PLAYER</span><h1 id="name-title" class="name-title">어떻게 불러드릴까요?</h1></header><form id="name-form" class="brief-body"><div class="name-row"><input id="player-name" name="playerName" maxlength="${NAME_MAX}" autocomplete="off" placeholder="이름을 입력하세요" aria-label="플레이어 이름" value="${nameSuggestion}"><button type="button" id="name-dice" class="name-dice" aria-label="랜덤 이름 바꾸기" title="랜덤 이름">랜덤</button></div><div class="brief-start"><button type="submit" class="btn" data-primary>확인<span aria-hidden="true">▶</span></button><span class="press">Enter</span></div></form></section>`
+      : `<section class="home-title brief-card home-menu" aria-labelledby="home-title-text"><header class="brief-ribbon"><h1 id="home-title-text">기니의<br>탈출 작전</h1></header><div class="brief-body"><div class="brief-start">${button('start','시작하기')}<span class="press">Space</span></div></div></section>`)
+      +`<div id="board-detail">${boardDetailHtml(homeBoard, safe, button)}</div>`;
+    $('stage').dataset.boardDetail = homeBoard.detail ? '1' : '';
     syncHomePetButton($('home-pet'),homePet.snapshot());
   } else if (state.screen === 'story') {
     // 대사 화면(확대 일러스트): 대화창을 누르거나 Enter·Space로 다음 줄
@@ -338,25 +383,124 @@ function render(next) {
   } else if (state.screen === 'result') {
     $('overlay').innerHTML = resultCard(step, state.result);
   } else if (state.screen === 'ending') {
-    $('overlay').innerHTML = endingPopupShown ? endingPopup() : ''; // 처음 3초는 기니들만(캔버스), 그 뒤 팝업
-    if (endingPopupShown) fitEndingTitle();
+    renderExtra(); // 처음 3초는 기니들만(캔버스), 그 뒤 팝업. 명예의 전당·게임하기를 열었으면 그 화면
   }
 }
-// 엔딩 팝업: 기니들이 플레이어 이름에게 고마워함 → 처음(홈)으로
-const endingPopup = () => state?.endingChoice === 'human'
-  ? `<section class="popup panel ending-popup" role="dialog" aria-labelledby="ending-title"><h1 id="ending-title">다시 돌아온 일상</h1><p>기니의 새로운 시작을 응원해 주세요!</p><div class="actions">${button('home','처음부터 다시 해보기',false,{mark:false})}</div></section>`
-  : `<section class="popup panel ending-popup" role="dialog" aria-labelledby="ending-title"><h1 id="ending-title">${endingLines(playerName).map((line) => `<span class="line">${safe(line)}</span>`).join('')}</h1><div class="actions">${button('home','처음부터 다시 해보기',false,{mark:false})}</div></section>`;
+// 엔딩 팝업 버튼(12/15): 처음으로 · 명예의 전당(주 버튼, Space) · 게임하기(해골 아이콘). 세 칸 같은 너비
+const endingButtons = () => button('home', '처음으로', false, { alt: true, mark: false }) + button('hall', '명예의 전당', false, { mark: false }) + button('arcade', `<span class="btn-label">${pxIcon(SKULL_ICON)}게임하기</span>`, false, { alt: true, mark: false });
+// 엔딩 팝업(12/15): 안내·결과 카드와 같은 나무 리본 + 종이 몸통. 왼쪽 위에 두어 가운데 정문(샤)을 가리지 않음.
+// 기니 엔딩 = 기니들이 플레이어 이름에게 고마워함(줄 나눔 app/ending-crowd.js endingLines), 사람 엔딩 = 다시 돌아온 일상
+const endingPopup = () => {
+  const body = state?.endingChoice === 'human'
+    ? '<p class="ending-thanks"><span class="line">다시 돌아온 일상</span><span class="line sub">기니의 새로운 시작을 응원해 주세요!</span></p>'
+    : `<p class="ending-thanks">${endingLines(playerName).map((line) => `<span class="line">${safe(line)}</span>`).join('')}</p>`;
+  return `<section class="brief-card ending-popup" role="dialog" aria-labelledby="ending-title"><header class="brief-ribbon"><h1 id="ending-title">THE END</h1></header><div class="brief-body">${body}<div class="ending-actions">${endingButtons()}</div></div></section>`;
+};
 function showEndingPopup() {
-  if (endingPopupShown || state?.screen !== 'ending' || exhibitionNoticeAt !== null) return;
+  if (endingPopupShown || extra || state?.screen !== 'ending' || exhibitionNoticeAt !== null) return;
   endingPopupShown = true;
   sound.play('ui-popup');
   $('overlay').innerHTML = endingPopup();
   fitEndingTitle();
 }
-// 혹시 글꼴 차이로 한 줄이 팝업보다 넓으면 글자를 한 단계 줄입니다(10글자 이름은 원래 크기로 들어감).
+// 고마워요 글: 한 줄이라도 양옆 여백이 12px보다 좁아지면 글자를 한 단계(21 → 18) 줄입니다(긴 이름).
 function fitEndingTitle() {
-  const title = $('ending-title');
-  if (title && title.scrollWidth > title.clientWidth + 1) title.classList.add('tight');
+  const text = document.querySelector('.ending-thanks'); if (!text) return;
+  const u = $('stage').getBoundingClientRect().width / 960, room = text.clientWidth - 24 * u;
+  if ([...text.querySelectorAll('.line')].some((line) => line.getBoundingClientRect().width > room)) text.classList.add('tight');
+}
+// 엔딩에 들어오면 이름·플레이타임으로 명예의 전당에 자동 등록(12/15). 실패하면 명예의 전당의 '등록하기'로 다시 할 수 있음
+function autoRegister() {
+  const r = run;
+  if (r.entry || r.pending) return;
+  r.pending = hallStore.register({ name: playerName, comment: '', playtimeMs: r.playMs, food: r.food, dodgeMs: r.dodgeMs })
+    .then((entry) => { r.entry = entry; if (run === r && extra?.kind === 'hall' && !extra.form) loadHall(); else if (run === r && extra) renderExtra(); })
+    .catch((error) => console.warn('명예의 전당 자동 등록 실패', error))
+    .finally(() => { r.pending = null; });
+}
+// ── 명예의 전당·게임하기 화면 ──
+function closeExtra() { if (extra?.kind === 'play') extra.active?.dispose(); extra = null; delete $('stage').dataset.extra; }
+function renderExtra() {
+  const o = $('overlay'), touch = $('touch-controls');
+  if (extra?.kind === 'play') { o.hidden = true; o.innerHTML = ''; touch.hidden = false; touch.dataset.game = extra.game === 'food' ? 'seed' : 'press'; $('stage').dataset.extra = `play-${extra.game}`; return; }
+  touch.hidden = true; o.hidden = false;
+  if (!extra) { delete $('stage').dataset.extra; o.innerHTML = endingPopupShown ? endingPopup() : ''; if (endingPopupShown) fitEndingTitle(); return; }
+  $('stage').dataset.extra = extra.kind;
+  const v = views();
+  if (extra.kind === 'arcade') o.innerHTML = v.arcadeMenu(run);
+  else if (extra.kind === 'arcade-result') o.innerHTML = v.arcadeResult({ ...extra, registered: !!run.entry });
+  else if (extra.kind === 'hall') o.innerHTML = v.hall({ ...extra, online: hallStore.online }, run);
+}
+function showExtra(next) { closeExtra(); extra = next; endingPopupShown = true; clearInput(); sceneMusic(); renderExtra(); }
+function playArcade(game) {
+  if (!pInst || !ARCADE[game]) return;
+  const finish = (result) => { if (extra?.kind === 'play' && extra.active === active) finishArcade(game, result.score); };
+  const active = game === 'food' ? createSeedGame({ p: pInst, onFinish: finish, report, mode: 'hard' }) : createDodgeHardGame({ p: pInst, onFinish: finish });
+  active.start();
+  showExtra({ kind: 'play', game, active });
+  resumed = true;
+}
+function finishArcade(game, score) {
+  const field = ARCADE[game].field, old = run[field], newBest = old == null || score > old;
+  run[field] = better(old, score);
+  const view = { kind: 'arcade-result', game, score, best: run[field], newBest };
+  showExtra(view);
+  if (run.entry && newBest) hallStore.record(run.entry, { food: run.food, dodgeMs: run.dodgeMs }).catch((error) => {
+    console.warn(error); view.saveNote = '명예의 전당에 저장하지 못했어요. 인터넷 연결을 확인해 주세요.'; if (extra === view) renderExtra();
+  });
+}
+function openHall(patch = {}) { showExtra({ kind: 'hall', tab: 'people', page: 0, entries: null, loading: true, error: null, detail: null, form: null, ...patch }); loadHall(); }
+function loadHall(after) {
+  const view = extra; if (view?.kind !== 'hall') return;
+  view.loading = true; view.error = null;
+  hallStore.list().then((entries) => { view.entries = entries; view.loading = false; after?.(view); if (extra === view) renderExtra(); })
+    .catch((error) => { console.warn(error); view.loading = false; view.error = '명예의 전당을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; if (extra === view) renderExtra(); });
+}
+function hallAct(action, data = {}) {
+  const view = extra;
+  if (action === 'hall-tab') Object.assign(view, { tab: data.id, page: 0, detail: null });
+  else if (action === 'hall-page') view.page = Math.max(0, Math.min(hallPageCount(view) - 1, view.page + Number(data.id || 0)));
+  else if (action === 'hall-person') view.detail = data.id;
+  else if (action === 'hall-list') view.detail = null;
+  else if (action === 'hall-register') { // 자동 등록됐으면 소감만(지금 소감을 채워 둠), 아니면 이름+소감 등록
+    const mine = run.entry ? (view.entries ?? []).find((e) => e.id === run.entry.id) : null;
+    view.form = { name: playerName, comment: mine?.comment ?? '', mode: run.entry || run.pending ? 'comment' : 'register' };
+    renderExtra(); $('hall-comment')?.focus?.(); return;
+  }
+  else if (action === 'hall-cancel') view.form = null;
+  else if (action === 'hall-reload') { loadHall(); }
+  renderExtra();
+}
+async function submitHall() {
+  const view = extra;
+  if (view?.kind !== 'hall' || !view.form || view.form.busy) return;
+  view.form.comment = cleanComment($('hall-comment')?.value ?? '');
+  view.form.busy = true; view.form.error = null; renderExtra();
+  try {
+    if (run.pending) await run.pending; // 자동 등록이 아직 저장 중이면 끝날 때까지
+    if (run.entry) await hallStore.comment(run.entry, view.form.comment);
+    else run.entry = await hallStore.register({ name: playerName, comment: view.form.comment, playtimeMs: run.playMs, food: run.food, dodgeMs: run.dodgeMs });
+    sound.play('game-clear');
+    if (extra !== view) return;
+    Object.assign(view, { form: null, tab: 'people', detail: null });
+    loadHall((v) => { v.page = pageOfEntry(v.entries, run.entry.id); }); // 내 이름이 있는 쪽으로
+    renderExtra();
+  } catch (error) {
+    console.warn(error);
+    view.form.busy = false; view.form.error = '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+    if (extra === view) renderExtra();
+  }
+}
+function extraBack() {
+  if (extra?.kind === 'hall' && (extra.detail || extra.form)) { extra.detail = null; extra.form = null; renderExtra(); return; }
+  closeExtra(); sceneMusic(); renderExtra();
+}
+// 하드 모드 한 판(640×360 좌표로 그리고 1.5배 확대)
+function drawArcade(p) {
+  const game = extra.active;
+  if (!document.hidden && exhibitionNoticeAt === null && !homeConfirm) { game.update(frameSeconds(p.deltaTime, extra.game === 'food' ? 'seed' : 'arcade', resumed), controls.read()); resumed = false; }
+  if (extra?.kind !== 'play' || extra.active !== game) return; // 한 판이 끝나 결과 화면으로 바뀜
+  p.noSmooth(); p.push(); p.scale(CODE_SCALE); game.draw(); p.pop();
 }
 // 엔딩 장면: 배경 + 작은 기니들이 총총총(960×540 그대로). 기니 엔딩 = 서울기니대학교 정문, 사람 엔딩 = 팬미팅 현장
 function drawEnding(p) {
@@ -488,7 +632,7 @@ async function boot() {
         if (state.screen === 'result' && lastFrame) { p.noSmooth(); p.image(lastFrame, 0, 0, SCREEN.width, SCREEN.height); return; } // 실패: 멈춘 마지막 장면
         if (preview) { p.noSmooth(); p.push(); p.scale(CODE_SCALE); preview.drawScene(); p.pop(); return; } // 안내: 실제 게임 장면(UI 없음)
         p.noSmooth();
-        if (state.screen === 'ending') { drawEnding(p); return; }
+        if (state.screen === 'ending') { if (extra?.kind === 'play') drawArcade(p); else drawEnding(p); return; }
         if(state.screen==='home') {
           if(!document.hidden) {
             const input=homeControls.read(),before=homePet.snapshot();
@@ -531,7 +675,7 @@ function closeHomeConfirm() {
   if (state?.screen === 'game') { $('overlay').innerHTML = ''; $('overlay').hidden = true; $('home-button').hidden = false; } // 게임 중이면 팝업만 걷음(상태표 값 유지)
   else render(state); // 대사·안내·결과 화면은 그대로 다시 그림
 }
-function act(action) {
+function act(action, data = {}) {
   if (!flow) return;
   if (loadingStop) return; // 로딩 화면이 떠 있는 동안은 입력 안 받음
   if (action === 'exhibition-restart') { exhibitionHome(); return; }
@@ -542,6 +686,7 @@ function act(action) {
   if (homeConfirm) return;
   markExhibitionActivity();
   if (action === 'start' && state?.screen === 'home') {
+    run = freshRun(); run.startedAt = Date.now(); // 플레이타임은 '시작하기'를 누른 순간부터
     homeMode = 'name';
     nameSuggestion = randomName(nameSuggestion); // 들어올 때마다 새 랜덤 이름
     render(state);
@@ -549,6 +694,14 @@ function act(action) {
     return;
   }
   if (action === 'home') { exhibitionHome(); return; }
+  if (action.startsWith('board-') && state?.screen === 'home') { boardAct(action, data); return; } // 홈 왼쪽 위 명예의 전당 판
+  if (state?.screen === 'ending') { // 엔딩 뒤 화면들
+    if (action === 'hall') { openHall(); return; }
+    if (action === 'arcade') { showExtra({ kind: 'arcade' }); return; }
+    if (action === 'arcade-food' || action === 'arcade-dodge') { playArcade(action.slice(7)); return; }
+    if (action === 'extra-back') { extraBack(); return; }
+    if (action.startsWith('hall-') && extra?.kind === 'hall') { hallAct(action, data); return; }
+  }
   if (state?.screen === 'choice') {
     if (action === 'choose-human' || action === 'choose-guinea') { endingSelection = action === 'choose-human' ? 'human' : 'guinea'; flow.chooseEnding(endingSelection); return; }
     if (action === 'choice-move') {
@@ -583,7 +736,7 @@ $('overlay').addEventListener('click', (event) => {
   const target=event.target.closest('[data-action]'); if(!target) return;
   if (target.dataset.action === 'play') sound.play('ui-start'); // 안내 카드 '시작하기' = 출발 소리
   else if (!(target.dataset.action === 'next' && state?.screen === 'story')) sound.play('ui-button'); // 대사 넘김은 render가 소리 냄
-  act(target.dataset.action);
+  act(target.dataset.action, target.dataset);
 });
 // 대사 화면: 대화창 밖(그림 위)을 눌러도 다음 대사로
 $('stage').addEventListener('click', (event) => {
@@ -608,6 +761,7 @@ $('overlay').addEventListener('click', (event) => { // 이름 화면 '랜덤' �
 });
 $('overlay').addEventListener('input', (event) => { if (event.target.id === 'player-name') sound.play('ui-type'); });
 $('overlay').addEventListener('submit', (event) => {
+  if (event.target.id === 'hall-form') { event.preventDefault(); sound.play('ui-button'); submitHall(); return; } // 명예의 전당 등록
   if (event.target.id !== 'name-form') return;
   event.preventDefault();
   sound.play('ui-button');
@@ -625,6 +779,7 @@ $('home-button').addEventListener('click', (event) => {
 });
 // 효과음: 첫 키·클릭 때 오디오 켜기(브라우저 자동재생 제한), M 키나 오른쪽 아래 버튼으로 음소거
 window.guineaSound = sound; // 확인용: 콘솔에서 guineaSound.history
+window.guineaArcade = { get active() { return extra?.kind === 'play' ? extra.active : null; }, get run() { return { ...run }; } }; // 확인용: 하드 모드 진행·이번 판 기록
 document.addEventListener('pointerdown', () => sound.unlock(), true);
 $('sound-toggle')?.addEventListener('click', (event) => { sound.unlock(); sound.toggleMute(); event.currentTarget.blur(); });
 sound.onChange((muted) => {
@@ -637,8 +792,8 @@ sound.onChange((muted) => {
 // 시간 싸움인 미니게임(먹이·길찾기·기자회견)에서는 받지 않습니다. 홈 기니는 home-pet이 따로 처리합니다.
 // 누른 곳 → 화면 좌표(960×540). 버튼·대화창·팝업 위면 null
 function stagePoint(event) {
-  if (!flow || exhibitionNoticeAt !== null || homeConfirm || leaving) return null;
-  if (event.target.closest?.('button,select,input,label,a,form,#talk,.popup')) return null; // 버튼·대화창·팝업을 누른 건 제외
+  if (!flow || exhibitionNoticeAt !== null || homeConfirm || leaving || extra) return null; // 명예의 전당·하드 모드 중엔 엔딩 기니 쓰다듬기 없음
+  if (event.target.closest?.('button,select,input,label,a,form,#talk,.popup,.brief-card')) return null; // 버튼·대화창·팝업·카드를 누른 건 제외
   const box = $('stage').getBoundingClientRect(); if (!box.width) return null;
   return { x: (event.clientX - box.left) / box.width * SCREEN.width, y: (event.clientY - box.top) / box.height * SCREEN.height };
 }
@@ -695,6 +850,11 @@ document.addEventListener('keydown',(event) => {
   sound.unlock();
   if (event.target.matches?.('input,textarea,select,[contenteditable="true"]')) return;
   if (loadingStop) { if (event.code === 'KeyM' && !event.repeat) sound.toggleMute(); else event.preventDefault(); return; } // 로딩 중: 소리 켜기/끄기만
+  if (state?.screen === 'home' && homeBoard.detail) { // 홈 명예의 전당 상세 카드: Esc·Enter·Space = 닫기
+    if (['Escape', 'Enter', 'Space'].includes(event.code) && !event.repeat) { event.preventDefault(); act('board-close'); }
+    else if (event.code !== 'Tab') event.preventDefault();
+    return;
+  }
   if(state?.screen==='home'&&homePet.acceptsKey(event.code)) {
     event.preventDefault();homeControls.keyDown(event.code,event.repeat);return;
   }
@@ -718,7 +878,11 @@ document.addEventListener('keydown',(event) => {
     }
     return;
   }
-  if (state?.screen === 'game') {
+  if (state?.screen === 'ending' && extra && extra.kind !== 'play') { // 명예의 전당·게임 목록: Esc = 뒤로, ← → = 쪽 넘기기
+    if (event.code === 'Escape') { event.preventDefault(); act('extra-back'); return; }
+    if (extra.kind === 'hall' && !extra.form && !extra.detail && !event.repeat && (event.code === 'ArrowLeft' || event.code === 'ArrowRight')) { event.preventDefault(); act('hall-page', { id: event.code === 'ArrowLeft' ? '-1' : '1' }); return; }
+  }
+  if (state?.screen === 'game' || extra?.kind === 'play') {
     if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','Backspace','KeyE','KeyP'].includes(event.code)
       || /^(?:Digit|Numpad)\d$/u.test(event.code)) { event.preventDefault(); controls.keyDown(event.code,event.repeat); }
     return;

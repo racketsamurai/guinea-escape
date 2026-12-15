@@ -66,89 +66,31 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 
 /* 홈 타이틀: 배경은 그대로 두고 오른쪽 패널의 정보 위계를 정돈합니다. */
 .stage[data-screen="home"] .overlay{pointer-events:none}
-.stage[data-screen="home"] .home-title,.stage[data-screen="home"] .home-pet{pointer-events:auto}
+.stage[data-screen="home"] .home-title,.stage[data-screen="home"] .home-pet,.stage[data-screen="home"] .home-board,.stage[data-screen="home"] #board-detail>*{pointer-events:auto}
 .home-pet{position:absolute;left:calc(var(--u)*var(--pet-x));top:calc(var(--u)*var(--pet-y));width:calc(var(--u)*var(--pet-w));height:calc(var(--u)*var(--pet-h));padding:0;border:0;background:transparent;touch-action:none;user-select:none}
 .home-pet,.home-pet:focus,.home-pet:focus-visible{outline:none;box-shadow:none}
-.home-title.home-menu{
-  left:calc(var(--u)*568);
-  top:calc(var(--u)*238);
-  width:calc(var(--u)*344);
-  height:calc(var(--u)*254);
-  padding:calc(var(--u)*24);
-  justify-content:space-between;
-}
-.home-menu .home-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;flex:1}
-.home-title.home-menu h1{
-  margin:0;
-  font-size:calc(var(--u)*44);
-  line-height:1.08;
-  letter-spacing:-.04em;
-}
-.home-title.home-menu .btn{
-  width:100%;
-  height:calc(var(--u)*52);
-  font-size:calc(var(--u)*20);
-}
+/* 홈·이름 판(12/15): 안내·결과 카드(.brief-card)와 같은 나무 리본 제목 + 종이 몸통 + 검은 외곽선. 글자 크기는 5단계(15·18·21·30·48)만 */
+.home-title.brief-card{transform:none;height:auto;padding:0;display:block}
+.home-title.home-menu{left:calc(var(--u)*568);top:calc(var(--u)*244);width:calc(var(--u)*344)}
+.home-menu .brief-ribbon{padding:calc(var(--u)*16) calc(var(--u)*24) calc(var(--u)*18)}
+.home-title.home-menu .brief-ribbon h1{margin:0;font-size:calc(var(--u)*var(--t-display));line-height:1.15;letter-spacing:-.02em;color:var(--paper)}
+.home-menu .brief-body{padding:calc(var(--u)*20) calc(var(--u)*24) calc(var(--u)*22)}
+.home-menu .brief-start .btn{flex:1;height:calc(var(--u)*48);font-size:calc(var(--u)*var(--t-talk))}
 
-/* 홈 이름 입력: 기존 UI는 유지하되 이 화면만 충분한 공간을 확보합니다. */
-.home-title.name-panel{
-  left:calc(var(--u)*436)!important;
-  top:calc(var(--u)*104)!important;
-  width:calc(var(--u)*500)!important;
-  height:auto!important;
-  padding:calc(var(--u)*28)!important;
-  justify-content:flex-start!important;
-  gap:calc(var(--u)*16)!important;
-  overflow:hidden;
-}
-.home-title.name-panel .note{
-  display:block;
-  font-size:calc(var(--u)*var(--t-small));
-  color:var(--inkSoft);
-  line-height:1;
-}
-.home-title.name-panel h1.name-title{
-  margin:0!important;
-  font-size:calc(var(--u)*24)!important;
-  line-height:1.2!important;
-  white-space:nowrap!important;
-  letter-spacing:-.02em;
-}
-.home-title.name-panel form{
-  display:flex;
-  flex-direction:column;
-  gap:calc(var(--u)*12);
-  margin-top:calc(var(--u)*6);
-}
-.home-title.name-panel .name-row{display:flex;gap:calc(var(--u)*8)}
-.home-title.name-panel input{
-  flex:1;
-  min-width:0;
-  width:100%;
-  height:calc(var(--u)*46);
-  background:var(--paperShade);
-  color:var(--ink);
-  border:calc(var(--u)*3) solid var(--frame);
-  border-radius:0;
-  padding:0 calc(var(--u)*14);
-  font:700 calc(var(--u)*var(--t-body))/1 var(--font);
-  outline:none;
-}
-.home-title.name-panel input:focus{border-color:var(--gold)}
-.home-title.name-panel input::placeholder{color:var(--inkSoft)}
-.home-title.name-panel .btn{align-self:stretch;width:100%}
-.home-title.name-panel .name-dice{
-  flex:none;
-  height:calc(var(--u)*46);
-  padding:0 calc(var(--u)*14);
-  background:var(--paperShade);
-  color:var(--ink);
-  border:calc(var(--u)*3) solid var(--frame);
-  border-radius:0;
-  font:700 calc(var(--u)*var(--t-small))/1 var(--font);
-  cursor:pointer;
-}
-.home-title.name-panel .name-dice:hover,.home-title.name-panel .name-dice:focus-visible{border-color:var(--gold);outline:none}
+.home-title.name-panel{left:calc(var(--u)*436);top:calc(var(--u)*104);width:calc(var(--u)*500)}
+.home-title.name-panel .brief-ribbon h1.name-title{margin:calc(var(--u)*2) 0 0;font-size:calc(var(--u)*var(--t-title));line-height:1.2;white-space:nowrap;color:var(--paper)}
+.name-panel .brief-body{display:flex;flex-direction:column;gap:calc(var(--u)*16)}
+.name-panel .name-row{display:flex;gap:calc(var(--u)*8)}
+.name-panel input{flex:1;min-width:0;width:100%;height:calc(var(--u)*48);box-sizing:border-box;padding:0 calc(var(--u)*12);
+  background:#fffaf0;color:var(--ink);border:calc(var(--u)*3) solid var(--outline);border-radius:0;box-shadow:inset 0 calc(var(--u)*3) 0 var(--paperShade);
+  font:700 calc(var(--u)*var(--t-body))/1 var(--font);outline:none}
+.name-panel input:focus{box-shadow:inset 0 calc(var(--u)*3) 0 var(--paperShade),0 0 0 calc(var(--u)*3) var(--gold)}
+.name-panel input::placeholder{color:var(--inkSoft)}
+.name-panel .name-dice{flex:none;height:calc(var(--u)*48);padding:0 calc(var(--u)*14);background:#fffaf0;color:var(--ink);
+  border:calc(var(--u)*3) solid var(--outline);border-radius:0;box-shadow:inset 0 calc(var(--u)*-4) 0 var(--paperShade),0 calc(var(--u)*3) 0 var(--outline);
+  font:700 calc(var(--u)*var(--t-small))/1 var(--font);cursor:pointer}
+.name-panel .name-dice:hover,.name-panel .name-dice:focus-visible{background:var(--gold);outline:none}
+.name-panel .brief-start .btn{flex:1}
 
 /* 안내 팝업(미션 카드): 픽셀 게임 창처럼 두꺼운 외곽선 + 나무 리본 제목 + 키캡 + 규칙 칩. 뒤에는 UI 없는 실제 게임 장면(main.js syncPreview) */
 .dim-back.light{opacity:.3}

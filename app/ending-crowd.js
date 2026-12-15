@@ -27,9 +27,10 @@ export function endingCrowd(t, { reduced = false } = {}) {
   });
 }
 
-// 팝업 글의 줄 나눔. 이름이 짧으면(3글자까지) 두 줄, 길면 이름을 한 줄에 따로 둬서 세 줄.
-// 이름 칸은 최대 10글자(app/names.js)라 세 줄이면 원래 글자 크기로 들어갑니다.
-export const ENDING_SHORT_NAME = 3;
+// 팝업 글의 줄 나눔. 이름이 8글자까지면 두 줄(랜덤 이름은 6~8글자), 더 길면 이름을 한 줄에 따로 둬서 세 줄.
+// 12/15: 엔딩 팝업을 왼쪽 위로 옮기면서 정문(샤)을 안 가리게 카드 높이를 두 줄에 맞춤.
+// 첫 줄이 카드보다 넓으면 main.js fitEndingTitle이 글자를 한 단계(21 → 18) 줄입니다.
+export const ENDING_SHORT_NAME = 8;
 export function endingLines(name) {
   return [...name].length <= ENDING_SHORT_NAME
     ? [`기니들이 모두 “${name}”에게`, '고마워하고 있습니다']

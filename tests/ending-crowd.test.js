@@ -29,6 +29,9 @@ test('with reduced motion the guineas stand still', () => {
 
 test('the thank-you text splits by name length: short names on one line, longer names on their own line', () => {
   assert.deepEqual(endingLines('기니'), ['기니들이 모두 “기니”에게', '고마워하고 있습니다']);
-  assert.deepEqual(endingLines('햄찌네집'), ['기니들이 모두', '“햄찌네집”에게', '고마워하고 있습니다']);
+  assert.deepEqual(endingLines('햄찌네집'), ['기니들이 모두 “햄찌네집”에게', '고마워하고 있습니다']);
+  assert.deepEqual(endingLines('든든한 고구마'), ['기니들이 모두 “든든한 고구마”에게', '고마워하고 있습니다']); // 랜덤 이름(6~8글자)도 두 줄
+  assert.deepEqual(endingLines('가나다라마바사아'), ['기니들이 모두 “가나다라마바사아”에게', '고마워하고 있습니다']);
+  assert.deepEqual(endingLines('가나다라마바사아자'), ['기니들이 모두', '“가나다라마바사아자”에게', '고마워하고 있습니다']);
   assert.deepEqual(endingLines('가나다라마바사아자차'), ['기니들이 모두', '“가나다라마바사아자차”에게', '고마워하고 있습니다']);
 });

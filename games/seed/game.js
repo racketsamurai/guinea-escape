@@ -1,4 +1,4 @@
-import { FOODS, createFoodRound, ROUND_SECONDS, DISCARD_COUNT } from './round.js';
+import { FOODS, HARD_FOODS, HARD, hardFoodSeconds, createFoodRound, ROUND_SECONDS, DISCARD_COUNT } from './round.js';
 import { makeGuineaSprites, makeFoodBackdrop, drawMenuFood, drawKey, drawFoodGauge } from './art.js';
 import { drawServingMachine } from './serving-art.js';
 import { portraitState, portraitPose } from './presentation.js';
@@ -20,7 +20,11 @@ function cue(before,after){
 // 게이지(초상화 오른쪽 세로 막대) = 진행도(round.js의 fullness, 옛 ENERGY 0→100).
 // 성공하면 결과 팝업 없이 "성공!" 뒤 화면이 닫히고, 다음 복도 장면(games/hall)에서 이 게이지가 포만도로 옮겨 갑니다.
 export const SUCCESS_SECONDS = { hold: .55, close: .45 };
-export function createSeedGame({p,onFinish,report,satiety=20}) {
+// mode: 'hard' = 엔딩 뒤 '게임 즐기기'의 하드 모드(round.js HARD). 처음 틀리면 "끝!"을 잠깐 보여 주고
+// onFinish({ success: true, score: 먹은 음식 + 버린 금지 음식 개수, hard: true })로 끝납니다.
+export const HARD_OVER_SECONDS = 1.3;
+export function createSeedGame({p,onFinish,report,satiety=20,mode='story'}) {
+  const hard=mode==='hard',foods=hard?HARD_FOODS:FOODS;
   let round,view,sprites,backdrop,clock=0,finished=false,disposed=false;
   let ending=null; // 성공 후 남은 연출 시간(초)
   const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -64,14 +68,19 @@ export function createSeedGame({p,onFinish,report,satiety=20}) {
       rect(bar.x,bar.y,bar.w*(view.itemLeft/view.foodSeconds),bar.h,view.itemLeft<1?'#e07871':'#d4b87f');
     }
     p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.body);p.noStroke();
-    const feedback={wrong:'놓쳤어요!',poison:'앗, 금지 음식!',success:'+10',discard:'버리기',timeout:'시간 초과'};
+    const feedback={wrong:'놓쳤어요!',poison:'앗, 금지 음식!',success:hard?'+1':'+10',discard:hard?'버리기 +1':'버리기',timeout:'시간 초과'};
     if(feedback[view.reaction]) {p.fill(view.reaction==='success'?'#badd94':view.reaction==='discard'?'#a9c4d6':'#ef9b91');p.text(feedback[view.reaction],L.feedback.x,L.feedback.y);}
   }
   function legend() {
     const g=L.legend;
-    Object.values(FOODS).forEach((food,i)=>{
+    Object.values(foods).forEach((food,i)=>{
       const y=g.y+i*g.row;drawMenuFood(p,food,g.x+g.icon/2,y+g.icon/2,g.icon);
-      if(food.forbidden){ // 금지 음식: ↓ × 5
+      if(food.forbidden&&hard){ // 하드 모드 금지 음식: ↓ ×7 → →
+        const downs=HARD.discard.filter((k)=>k==='down').length;
+        drawKey(p,'down',g.keyX,y,g.key,{forbidden:true});
+        p.noStroke();p.fill('#efb4a3');p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.small);p.text(`×${downs}`,g.keyX+g.key+3,y+g.key/2);
+        drawKey(p,'right',g.keyX+g.key+26,y,g.key,{forbidden:true});
+      }else if(food.forbidden){ // 금지 음식: ↓ × 5
         drawKey(p,'down',g.keyX,y,g.key,{forbidden:true});
         p.noStroke();p.fill('#efb4a3');p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.small);p.text(`×${DISCARD_COUNT} 버리기`,g.keyX+g.key+4,y+g.key/2);
       }else food.combo.forEach((key,j)=>drawKey(p,key,g.keyX+j*g.keyStep,y,g.key));
@@ -82,19 +91,28 @@ export function createSeedGame({p,onFinish,report,satiety=20}) {
     p.fill(ink);p.noStroke();p.textSize(size);p.textAlign(p.RIGHT,p.CENTER);p.text(`${left}`,right,y-1);
     p.noFill();p.stroke(ink);p.strokeWeight(2);p.circle(iconX,y,iconR*2);p.line(iconX,y,iconX,y-iconR+4);p.line(iconX,y,iconX+iconR-4,y);
   }
+  // 하드 모드 기록판(왼쪽 위): 지금까지 성공한 개수 + 지금 음식 하나 제한시간(5개마다 빨라짐)
+  function hardCounter() {
+    rect(8,8,124,50,'#17161b');rect(10,10,120,46,'#2b2430');rect(10,10,120,2,'#e8bc6c');
+    p.noStroke();p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.small);p.fill('#e8bc6c');p.text('먹이 게임 HARD',16,20);
+    p.textSize(TEXT.body);p.fill('#fff0d2');p.text(`성공 ${view.cleared}개`,16,35);
+    p.textSize(TEXT.small);p.fill('#c8b8a6');p.text(`하나에 ${view.foodSeconds.toFixed(1)}초`,16,49);
+  }
   // 배경·벨트·배출구(UI 없음)
   function scene() {p.background(COLORS.void);p.noSmooth();p.image(backdrop,0,0,640,L.backdrop.h);drawServingMachine(p,view,{clock,reduced});}
   return {
     // UI 없는 장면(안내 팝업 뒤 배경): 배경·벨트·배출구와 기니 뒷모습. 초상화·게이지·키·조합표·타이머는 빼요.
     drawScene() {scene();const gn=L.guinea;p.image(sprites.backs.neutral,gn.x,gn.y,gn.size,gn.size);},
-    start() { round=createFoodRound();sprites=makeGuineaSprites(p);backdrop=makeFoodBackdrop(p,Object.keys(FOODS),{h:L.backdrop.h,wallY:L.wall.y,wallH:L.wall.h,food:L.food.size});view=round.snapshot();disposed=false;finished=false;publish(); },
+    start() { round=hard?createFoodRound({foods,foodSeconds:HARD.foodSeconds,endless:true,speedUp:hardFoodSeconds}):createFoodRound();sprites=makeGuineaSprites(p);backdrop=makeFoodBackdrop(p,Object.keys(FOODS),{h:L.backdrop.h,wallY:L.wall.y,wallH:L.wall.h,food:L.food.size});view=round.snapshot();disposed=false;finished=false;publish(); },
     update(dt,input) {
       if(disposed||finished)return;
+      if(ending?.over){ending.t+=dt;publish();if(ending.t>=HARD_OVER_SECONDS){finished=true;onFinish({success:true,score:view.cleared,hard:true,reason:`${view.cleared}개 성공!`});}return;}
       if(ending){ending.t+=dt;publish();if(ending.t>=SUCCESS_SECONDS.hold+SUCCESS_SECONDS.close){finished=true;onFinish({success:true,score:view.eaten,reason:'볼이 빵빵해졌어요. 이제 출발해요!'});}return;}
       clock+=dt;round.tick(dt);
       for(const key of input.commands??[])round.press(key);
       const before=view;view=round.snapshot();cue(before,view);publish();
-      if(view.outcome==='success'){ending={t:0};sound.play('game-clear',{delay:.3});} // 결과 팝업 대신 짧은 성공 연출
+      if(view.outcome==='over'){ending={t:0,over:true};sound.play('game-fail',{delay:.2});} // 하드 모드: 처음 틀린 순간 끝
+      else if(view.outcome==='success'){ending={t:0};sound.play('game-clear',{delay:.3});} // 결과 팝업 대신 짧은 성공 연출
       else if(view.outcome){finished=true;onFinish({success:false,score:view.eaten,reason:`${ROUND_SECONDS}초가 지났어요. 한 번 더 도전해요.`});}
     },
     draw() {
@@ -106,7 +124,12 @@ export function createSeedGame({p,onFinish,report,satiety=20}) {
       const gn=L.guinea;
       p.image(sprites.backs[mood]??sprites.backs.neutral,gn.x+wobble,gn.y+squash,gn.size,gn.size-squash);
       commands(); // 남은 시간은 왼쪽 위 공통 상태표(app/gauge.js)에 나옴
-      if(ending){ // "성공!" → 화면 닫힘
+      if(hard)hardCounter();
+      if(ending?.over){ // 하드 모드 끝: "끝!" + 기록
+        const a=Math.min(1,ending.t/.15)*255;p.noStroke();p.fill(23,22,27,a);p.rect(240,176,160,44);p.fill(20,22,28,a);p.rect(242,178,156,40);p.fill(239,155,145,a);p.rect(242,178,156,2);
+        p.textAlign(p.CENTER,p.CENTER);p.textSize(20);p.text('끝!',320,192);p.textSize(TEXT.small);p.fill(255,240,210,a);p.text(`${view.cleared}개 성공`,320,208);
+      }
+      else if(ending){ // "성공!" → 화면 닫힘
         const a=Math.min(1,ending.t/.15)*255;p.noStroke();p.fill(23,22,27,a);p.rect(266,180,108,34);p.fill(20,22,28,a);p.rect(268,182,104,30);p.fill(186,221,148,a);p.rect(268,182,104,2);p.textAlign(p.CENTER,p.CENTER);p.textSize(20);p.text('성공!',320,198);
         const close=Math.max(0,Math.min(1,(ending.t-SUCCESS_SECONDS.hold)/SUCCESS_SECONDS.close));
         if(close>0){const ctx=p.drawingContext;ctx.save();ctx.globalAlpha=close;ctx.fillStyle=COLORS.void;ctx.fillRect(0,0,640,360);ctx.restore();}
