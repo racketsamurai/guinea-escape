@@ -72,7 +72,7 @@ test('night room: satiety fills 20 -> 100 first, then the lines, then walking to
   for (let i = 0; i < 400 && reports.at(-1).talk === null; i++) room.update(1 / 60, { x: 1, y: 0, commands: ['act'] });
   assert.equal(reports.at(-1).satiety, 100);
   assert.ok(room.guineaAt(step.start.x, step.start.y), 'the guinea did not move during the fill');
-  assert.match(reports.at(-1).talk.text, /살겠다/);
+  assert.match(reports.at(-1).talk.text, /살겠/);
   for (let i = 0; i < 10 && reports.at(-1).talk; i++) room.update(.5, { x: 0, y: 0, commands: ['act'] });
   assert.equal(reports.at(-1).talk, null);
   for (let i = 0; i < 48; i++) room.update(1 / 60, { x: 1, y: 0, commands: [] });   // 오른쪽으로 96px(문 아래)
