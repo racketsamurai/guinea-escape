@@ -196,7 +196,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     safeHintClock += Number.isFinite(dt) ? Math.max(0, dt) : 0;
     if (safeHintClock < SAFE_HINT_DELAY) return;
     safeHint = 2;
-    say(spotLines.safeFloor ?? [{ speaker: '기니', text: '뭔가 흔적이 있을 거야. 바닥을 자세히 보자.' }]);
+    say(spotLines.safeFloor ?? [{ speaker: '기니', text: '뭔가 흔적이 있을 거야. 바닥을 자세히 봐야겠기니!' }]);
   }
 
   function moveKeypad(dx, dy) {

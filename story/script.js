@@ -5,8 +5,8 @@
 //       look이 없는 대사는 같은 묶음의 바로 앞 look을 이어서 씁니다.
 const me = (text, look) => ({ speaker: '기니', text, ...(look && { look }) });
 // 기니 말투(12/15 윤정): 기니들은 원래 이렇게 말한다는 설정.
-//  · 붙임: 기니 몸으로 하는 혼잣말 중 놀람·투덜·기쁨·궁금함·결심, 슈퍼스타 기니의 SNS와 말, 기니대학교 소식
-//  · 안 붙임: 사람일 때(프롤로그·사람 엔딩의 '나'), 뉴스·안내·메모, 단서와 증거를 읽고 따지는 말, 차분히 상황을 받아들이거나 다음 할 일을 정하는 말, 조용하고 진지한 말(폭로 글·마지막 고민·연설)
+//  · 붙임: 기니가 화면에 보이는 장면의 주인공 대사 전부, 슈퍼스타 기니의 SNS와 말, 기니대학교 소식
+//  · 안 붙임: 사람일 때(프롤로그·사람 엔딩의 '나'), 뉴스·안내·메모, 적힌 글을 그대로 읽는 말(2행시·관리 메모), 폭로 글, 마지막 연설
 export const storySteps = [
   {
     // 프롤로그: 현재 있는 SNS 사진 4장을 재사용합니다.
@@ -40,10 +40,10 @@ export const storySteps = [
     exit: 'bowl', // 밥그릇을 살펴보면(대사 → leave 대사) 이 장면이 끝나고 바로 먹이 게임(02 한 입의 용기)
     objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '밥그릇을 확인해보자' },
     spots: {
-      mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('이 얼굴… 어제 보던 그 기니잖아.', 'mirrorCalm'), me('말도 안 돼. 내가 기니가 되어버렸다기니?', 'mirrorCalm')] },
-      phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('그렇게 유명한데 잔액이 3만 2천 원이라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('밥도 직접 해결하라고?')],
+      mirror: { closeup: true, lines: [me('뭐야… 이게 나기니?', 'mirror'), me('이 얼굴… 어제 보던 그 기니랑 똑같다기니…', 'mirrorCalm'), me('말도 안 돼. 내가 기니가 되어버렸다기니?', 'mirrorCalm')] },
+      phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('그렇게 유명한데 잔액이 3만 2천 원뿐이라기니?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('밥도 직접 해결하라는 거기니?')],
       bowl: [me('먹을 게 하나도 없다기니…')],
-      leave: { closeup: true, lines: [me('아무리 봐도 내가 기니가 된 것 같아.', 'realize'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다른데…', 'realize'), me('일단 배부터 채워야겠기니!', 'weak'), me('건초가 왜 이렇게 맛있어 보인다기니?'), me('기니가 되어서 그런가… 기니?')] }, // 먹이 게임 전이라 낮 방
+      leave: { closeup: true, lines: [me('아무리 봐도 내가 기니가 된 것 같다기니.', 'realize'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다르다기니…', 'realize'), me('일단 배부터 채워야겠기니!', 'weak'), me('건초가 왜 이렇게 맛있어 보인다기니?'), me('기니가 되어서 그런가… 기니?')] }, // 먹이 게임 전이라 낮 방
     },
   },
   {
@@ -78,7 +78,7 @@ export const storySteps = [
     // 기니의 방을 나온 뒤의 탑뷰 복도(games/hall). 끝의 문을 Space로 엽니다.
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
     opening: [{ speaker: '안내', text: '방향키로 복도 끝의 문을 향해 이동하세요.' }],
-    door: [me('일단 여기가 어딘지부터 알아봐야겠어.')],
+    door: [me('일단 여기가 어딘지부터 알아봐야겠기니!')],
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 사무실',
@@ -86,7 +86,7 @@ export const storySteps = [
       { speaker: '기니', text: '여긴 회사 사무실인가기니?', aside: '늦은 밤 — 사무실', look: 'corridor' },
       { speaker: '기니', text: '아직 사람이 남아 있다기니기니…', look: 'corridorSneak' },
       { speaker: '기니', text: '저쪽이 사장실인 것 같다기니.', aside: '사무실 안쪽', look: 'corridorSneak' },
-      { speaker: '기니', text: '기니의 방에서 본 것도 그렇고… 사장실에 가서 확인해 봐야겠어.', look: 'corridorSneak' },
+      { speaker: '기니', text: '기니의 방에서 본 것도 그렇고… 사장실에 가서 확인해 봐야겠기니!', look: 'corridorSneak' },
     ],
   },
   {
@@ -115,38 +115,38 @@ export const storySteps = [
     opening: [{ speaker: '기니', text: '일단 눈에 띄는 것부터 살펴봐야겠기니~' }],
     guide: [{ speaker: '안내', text: '사장이 기니와 체결한 부당계약의 증거를 찾으세요. [!]가 뜬 물건 가까이에서 Space로 조사해 보세요.' }],
     complete: [
-      me('이 정도면 충분한 증거가 되겠지?'),
-      me('일단 중요한 자료부터 챙기자.'),
+      me('이 정도면 충분한 증거가 되겠지기니?'),
+      me('일단 중요한 자료부터 챙겨야겠기니!'),
     ],
     spots: {
       memo: [{ speaker: '메모', text: '금고 비밀번호는 까먹지 않게\n중요한 날짜 4자리로 해둬야겠어.\n일기에도 특별하게 적어두면\n고품격 아재개그는 나만 이해하겠지 ㅎㅎ' }],
-      memoRead: [{ speaker: '기니', text: '일기에 금고 비밀번호 힌트가 있나 보다.' }],
+      memoRead: [{ speaker: '기니', text: '일기에 금고 비밀번호 힌트가 있는 것 같다기니.' }],
       calendar: [
         { speaker: '기니', text: '오늘도 돈이 들어오고, 늘 통장 잔고는 불어나네?' },
         { speaker: '기니', text: '윽 이 노잼 2행시는 뭐기니?' },
       ],
       safeWhere: [{ speaker: '기니', text: '금고가 과연 어디 있을까기니?' }], // 느낌표를 다 확인해도 커튼을 못 열었을 때
-      safeFloor: [{ speaker: '기니', text: '뭔가 흔적이 있을 거야. 바닥을 자세히 보자.' }], // 그 뒤로 30초 더 못 찾았을 때
-      safe: [{ speaker: '기니', text: '네 자리 비밀번호라… 단서를 떠올려 보자.' }],
+      safeFloor: [{ speaker: '기니', text: '뭔가 흔적이 있을 거야. 바닥을 자세히 봐야겠기니!' }], // 그 뒤로 30초 더 못 찾았을 때
+      safe: [{ speaker: '기니', text: '네 자리 비밀번호라… 단서를 떠올려 봐야겠기니.' }],
       safeWrong: [{ speaker: '기니', text: '아닌가기니? 단서를 다시 확인해보자.' }],
       safeOpened: [{ speaker: '기니', text: '열렸다기니! 안에 서류가 있어.' }],
       settlement: [
-        { speaker: '기니', text: '광고랑 방송을 이렇게 많이 했는데… 최근 정산금은 20,260원이라고?' },
-        me('방에서 봤던 금액과 똑같아. 이게 정산 원본이구나.'),
+        { speaker: '기니', text: '광고랑 방송을 이렇게 많이 했는데… 최근 정산금은 20,260원뿐이라기니?' },
+        me('방에서 봤던 금액과 똑같아. 이게 정산 원본이다기니.'),
       ],
       management: [
         { speaker: '기니', text: '“세부 정산 내역은 기니에게 전달하지 않음.”' },
-        me('기니가 관심이 없었던 게 아니야. 확인할 수 있는 정보를 받지 못했던 거야.'),
+        me('기니가 관심이 없었던 게 아니야. 확인할 수 있는 정보를 받지 못했던 거다기니.'),
       ],
       contract: [
-        { speaker: '기니', text: '이 계약서… 수익 배분과 위약금이 한쪽에만 너무 유리하게 적혀 있어.' },
+        { speaker: '기니', text: '이 계약서… 수익 배분과 위약금이 한쪽에만 너무 유리하게 적혀 있다기니.' },
         me('이게 부당계약서구나. 원본을 챙겨야겠기니!'),
       ],
       diary: [
         { speaker: '기니', text: '사장 일기네. 한번 볼까기니?' },
         me('뭐? 기니 돈으로 람보르기니를 샀다고? 기니기니!!'),
       ],
-      car: [{ speaker: '기니', text: '람보르기니를 정말 갖고 싶었나 보네. 사장에게 중요한 의미일 수 있겠어.' }],
+      car: [{ speaker: '기니', text: '람보르기니를 정말 갖고 싶었나 보네. 사장에게 중요한 의미일 수 있겠기니.' }],
     },
   },
   {
@@ -182,7 +182,7 @@ export const storySteps = [
       { speaker: '속보', text: '기니, 정산 자료 공개… 소속사 해명 요구', look: 'newsEvidence' },
       { speaker: '속보', text: '기니 소속사 사장, 정산금 횡령 혐의로 체포', look: 'newsArrest' },
       me('드디어 다 끝났다기니~', 'studyNight'),
-      me('근데… 이제 난 어떻게 하지?', 'studyNight'),
+      me('근데… 이제 난 어떻게 하지기니?', 'studyNight'),
     ],
   },
   {
@@ -207,7 +207,7 @@ export const storySteps = [
     id: 'guinea-ending', kind: 'story', chapter: '09', title: '새로운 시작',
     lines: [
       { speaker: '안내', text: '몇 달 후, 기니의 새 사무실…', look: 'newOffice' },
-      me('나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠어.', 'newOffice'),
+      me('나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠다기니.', 'newOffice'),
       me('이제는 내가 다른 친구들을 도울 차례야, 기니!', 'fundraiser'),
       me('누구나 자신의 권리를 지킬 수 있어야 해.', 'speech'),
       { speaker: '안내', text: '기니, 초대 총장으로 임명되다!', look: 'president' },

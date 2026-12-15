@@ -269,7 +269,7 @@ test('calendar and car use the requested dialogue', () => {
     { speaker: '메모', text: '금고 비밀번호는 까먹지 않게\n중요한 날짜 4자리로 해둬야겠어.\n일기에도 특별하게 적어두면\n고품격 아재개그는 나만 이해하겠지 ㅎㅎ' },
   ]);
   assert.deepEqual(spots.car, [
-    { speaker: '기니', text: '람보르기니를 정말 갖고 싶었나 보네. 사장에게 중요한 의미일 수 있겠어.' },
+    { speaker: '기니', text: '람보르기니를 정말 갖고 싶었나 보네. 사장에게 중요한 의미일 수 있겠기니.' },
   ]);
   assert.equal(OFFICE_INVESTIGATION.spots.trophy.mark, undefined, 'trophies should not have a marker position');
 });
@@ -981,7 +981,7 @@ test('after every marker is checked, Guinea wonders where the safe is, then hint
   for (let t = 0; t < 29; t += .5) { context.game.update(.5, {}); context.game.draw(); }
   assert.equal(context.reports.at(-1).talk, null, 'the floor hint should wait 30 seconds');
   for (let t = 0; t < 2; t += .5) { context.game.update(.5, {}); context.game.draw(); }
-  assert.equal(context.reports.at(-1).talk?.text, '뭔가 흔적이 있을 거야. 바닥을 자세히 보자.');
+  assert.equal(context.reports.at(-1).talk?.text, '뭔가 흔적이 있을 거야. 바닥을 자세히 봐야겠기니!');
   closeTalk(context);
   for (let t = 0; t < 40; t += .5) { context.game.update(.5, {}); context.game.draw(); }
   assert.equal(context.reports.at(-1).talk, null, 'each hint appears only once');
