@@ -4,6 +4,9 @@
 // look: 그 대사에서 보일 그림 구성(배경·표정·소품·휴대폰 화면). 이름 목록과 배치는 story/looks.js.
 //       look이 없는 대사는 같은 묶음의 바로 앞 look을 이어서 씁니다.
 const me = (text, look) => ({ speaker: '기니', text, ...(look && { look }) });
+// 기니 말투(12/15 윤정): 기니들은 원래 이렇게 말한다는 설정.
+//  · 붙임: 기니 몸으로 하는 혼잣말 중 놀람·투덜·기쁨·궁금함·결심, 슈퍼스타 기니의 SNS와 말, 기니대학교 소식
+//  · 안 붙임: 사람일 때(프롤로그·사람 엔딩의 '나'), 뉴스·안내·메모, 단서와 증거를 읽고 따지는 말, 조용하고 진지한 말(폭로 글·마지막 고민·연설)
 export const storySteps = [
   {
     // 프롤로그: 현재 있는 SNS 사진 4장을 재사용합니다.
@@ -103,7 +106,7 @@ export const storySteps = [
     id: 'outro', kind: 'story', chapter: '05', title: '문 너머의 비밀',
     lines: [
       { speaker: '기니', text: '드디어 도착했다기니!', aside: '사장실 앞', look: 'bossDoor' },
-      { speaker: '기니', text: '여기엔 뭐가 있을까?', look: 'bossDoor' },
+      { speaker: '기니', text: '여기엔 뭐가 있을까기니?', look: 'bossDoor' },
     ],
   },
   {
@@ -112,7 +115,7 @@ export const storySteps = [
     opening: [{ speaker: '기니', text: '일단 눈에 띄는 것부터 살펴봐야겠기니~' }],
     guide: [{ speaker: '안내', text: '사장이 기니와 체결한 부당계약의 증거를 찾으세요. [!]가 뜬 물건 가까이에서 Space로 조사해 보세요.' }],
     complete: [
-      me('이 정도면 충분한 증거가 되겠지?'),
+      me('이 정도면 충분한 증거가 되겠지기니?'),
       me('일단 중요한 자료부터 챙기자, 기니!'),
     ],
     spots: {
@@ -192,8 +195,8 @@ export const storySteps = [
       { silent: true, look: 'asleep' },
       { speaker: '나', text: '…진짜 돌아왔네.', look: 'scroll' },
       { speaker: '나', text: '기니는 잘 지내고 있으려나?', look: 'scroll' },
-      { speaker: 'SNS', text: '오늘은 스케줄 없는 날! 햇볕 아래에서 건초 먹는 중이기니~', look: 'humanDaily' },
-      { speaker: 'SNS', text: '사과 더하기 사과는… 사과 아니기니?', look: 'humanGoofy' },
+      { speaker: 'SNS', text: '오늘은 스케줄 없는 날! 햇볕 아래에서 건초 먹는 중이다기니~', look: 'humanDaily' },
+      { speaker: 'SNS', text: '사과 더하기 사과는… 사과 아니었다기니?', look: 'humanGoofy' },
       { speaker: 'SNS', text: '오랜만에 팬분들을 만난다기니! 모두 놀러 오라기니~', look: 'humanFanmeeting' },
       { speaker: '나', text: '이건 꼭 가야지.', look: 'scroll' },
       { speaker: '슈퍼스타 기니', text: '와 줘서 고맙기니~', look: 'fanmeeting' }, // '기니'로 쓰면 이름표에 플레이어 이름이 나옴
@@ -208,7 +211,7 @@ export const storySteps = [
       me('이제는 내가 다른 친구들을 도울 차례야, 기니!', 'fundraiser'),
       me('누구나 자신의 권리를 지킬 수 있어야 해.', 'speech'),
       { speaker: '안내', text: '기니, 초대 총장으로 임명되다!', look: 'president' },
-      { speaker: 'SNS', text: '서울기니대학교, 오늘 개교합니다.', look: 'snsOpening' },
+      { speaker: 'SNS', text: '서울기니대학교, 오늘 개교한다기니!', look: 'snsOpening' },
       { speaker: '안내', text: '서울기니대학교에 오신 것을 환영합니다!', look: 'university' },
     ],
   },
