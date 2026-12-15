@@ -80,10 +80,10 @@ export const storySteps = [
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 사무실',
     lines: [
-      { speaker: '기니', text: '여긴 회사 사무실인가?', aside: '늦은 밤 — 사무실', look: 'corridor' },
+      { speaker: '기니', text: '여긴 회사 사무실인가기니?', aside: '늦은 밤 — 사무실', look: 'corridor' },
       { speaker: '기니', text: '아직 사람이 남아 있다기니기니…', look: 'corridorSneak' },
       { speaker: '기니', text: '저쪽이 사장실인 것 같은데.', aside: '사무실 안쪽', look: 'corridorSneak' },
-      { speaker: '기니', text: '기니의 방에서 본 것도 그렇고… 사장실에 가서 확인해 봐야겠어.', look: 'corridorSneak' },
+      { speaker: '기니', text: '기니의 방에서 본 것도 그렇고… 사장실에 가서 확인해 봐야겠기니!', look: 'corridorSneak' },
     ],
   },
   {
@@ -122,10 +122,10 @@ export const storySteps = [
         { speaker: '기니', text: '오늘도 돈이 들어오고, 늘 통장 잔고는 불어나네?' },
         { speaker: '기니', text: '윽 이 노잼 2행시는 뭐기니?' },
       ],
-      safeWhere: [{ speaker: '기니', text: '금고가 과연 어디 있을까?' }], // 느낌표를 다 확인해도 커튼을 못 열었을 때
+      safeWhere: [{ speaker: '기니', text: '금고가 과연 어디 있을까기니?' }], // 느낌표를 다 확인해도 커튼을 못 열었을 때
       safeFloor: [{ speaker: '기니', text: '뭔가 흔적이 있을 거야. 바닥을 자세히 보자.' }], // 그 뒤로 30초 더 못 찾았을 때
       safe: [{ speaker: '기니', text: '네 자리 비밀번호라… 단서를 떠올려 보자.' }],
-      safeWrong: [{ speaker: '기니', text: '아닌가? 단서를 다시 확인해보자.' }],
+      safeWrong: [{ speaker: '기니', text: '아닌가기니? 단서를 다시 확인해보자.' }],
       safeOpened: [{ speaker: '기니', text: '열렸다기니! 안에 서류가 있어.' }],
       settlement: [
         { speaker: '기니', text: '광고랑 방송을 이렇게 많이 했는데… 최근 정산금은 20,260원이라고?' },
@@ -140,7 +140,7 @@ export const storySteps = [
         me('이게 부당계약서구나. 원본을 챙겨야겠기니!'),
       ],
       diary: [
-        { speaker: '기니', text: '사장 일기네. 한번 볼까?' },
+        { speaker: '기니', text: '사장 일기네. 한번 볼까기니?' },
         me('뭐? 기니 돈으로 람보르기니를 샀다고? 기니기니!!'),
       ],
       car: [{ speaker: '기니', text: '람보르기니를 정말 갖고 싶었나 보네. 사장에게 중요한 의미일 수 있겠어.' }],

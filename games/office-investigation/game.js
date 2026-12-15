@@ -190,7 +190,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       if (!seen.has('memo') || markerTargets().length) return; // 아직 느낌표가 남아 있음
       safeHint = 1;
       safeHintClock = 0;
-      say(spotLines.safeWhere ?? [{ speaker: '기니', text: '금고가 과연 어디 있을까?' }]);
+      say(spotLines.safeWhere ?? [{ speaker: '기니', text: '금고가 과연 어디 있을까기니?' }]);
       return;
     }
     safeHintClock += Number.isFinite(dt) ? Math.max(0, dt) : 0;

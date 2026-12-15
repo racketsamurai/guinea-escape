@@ -970,13 +970,13 @@ test('after every marker is checked, Guinea wonders where the safe is, then hint
   interact(context);
   closeTalk(context);
   for (const id of ['calendar', 'car']) {
-    assert.notEqual(context.reports.at(-1).talk?.text, '금고가 과연 어디 있을까?', `no hint while ${id} still has a marker`);
+    assert.notEqual(context.reports.at(-1).talk?.text, '금고가 과연 어디 있을까기니?', `no hint while ${id} still has a marker`);
     walkTo(context, spots[id].x, spots[id].y);
     interact(context);
-    while (context.reports.at(-1).talk && context.reports.at(-1).talk.text !== '금고가 과연 어디 있을까?') interact(context);
+    while (context.reports.at(-1).talk && context.reports.at(-1).talk.text !== '금고가 과연 어디 있을까기니?') interact(context);
   }
   update(context);
-  assert.equal(context.reports.at(-1).talk?.text, '금고가 과연 어디 있을까?');
+  assert.equal(context.reports.at(-1).talk?.text, '금고가 과연 어디 있을까기니?');
   closeTalk(context);
   for (let t = 0; t < 29; t += .5) { context.game.update(.5, {}); context.game.draw(); }
   assert.equal(context.reports.at(-1).talk, null, 'the floor hint should wait 30 seconds');
@@ -995,7 +995,7 @@ test('no safe hints appear once the curtain is already open', () => {
   walkTo(context, spots.curtain.x, spots.curtain.y);
   interact(context);
   for (let t = 0; t < 60; t += .5) { context.game.update(.5, {}); context.game.draw(); }
-  assert.ok(!context.reports.some(({ talk }) => talk?.text === '금고가 과연 어디 있을까?' || talk?.text?.startsWith('뭔가 흔적')));
+  assert.ok(!context.reports.some(({ talk }) => talk?.text === '금고가 과연 어디 있을까기니?' || talk?.text?.startsWith('뭔가 흔적')));
 });
 
 test('the closed curtains hang still in straight folds and fold into the tied shape when opened', () => {
