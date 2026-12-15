@@ -56,8 +56,8 @@ test('guard flashlight cones are translucent', () => {
   assert.ok(context.fills.some((fill) => fill[0] === 255 && fill[1] === 223 && fill[2] === 142 && fill[3] === 118));
 });
 
-test('all office sofas are lowered by three pixels', () => {
-  assert.deepEqual(OFFICE_LAYOUT.filter(({ type }) => type === 'sofa').map(({ y }) => y), [105, 133, 133]);
+test('office sofas sit where #77 placed them', () => {
+  assert.deepEqual(OFFICE_LAYOUT.filter(({ type }) => type === 'sofa').map(({ y }) => y), [108, 136]); // #77: 소파 2개
 });
 
 test('guard patrol routes stay clear of furniture', () => {
@@ -114,7 +114,7 @@ const SAFE_ROUTE = [[320, 316], [320, 276], [450, 276], [450, 180], { wait: 0.9 
 
 test('the maze route reaches the boss door', () => {
   const context = setup();
-  assert.equal(context.reports[0].seconds, 25);
+  assert.equal(context.reports[0].seconds, 30);
   assert.equal(context.reports[0].progress, 0);
   assert.equal(GUARD_PATROLS.length, 2);
   assert.ok(GUARD_PATROLS.some(({ route }) => route.length >= 2));
@@ -176,10 +176,10 @@ test('furniture blocks movement', () => {
   assert.equal(FURNITURE_SIZE['desk-quad'].w, 199 * 2 / 3);
 });
 
-test('time runs out after 25 seconds', () => {
+test('time runs out after 30 seconds', () => {
   const context = setup([]);
-  assert.equal(context.reports[0].seconds, 25);
-  context.game.update(24, {});
+  assert.equal(context.reports[0].seconds, 30);
+  context.game.update(29, {});
   assert.equal(context.result(), undefined);
   assert.equal(context.reports.at(-1).seconds, 1);
   context.game.update(1, {});

@@ -262,7 +262,7 @@ test('the trophies are decoration without an exclamation mark or interaction dia
 test('calendar and car use the requested dialogue', () => {
   const spots = storySteps.find(({ id }) => id === 'office-investigation').spots;
   assert.deepEqual(spots.calendar, [
-    { speaker: '기니', text: '오늘도 돈이 들어오고, 늘 통장 잔고는 불어나네?' },
+    { speaker: '기니', text: '생: 생일 선물은\n일: 일 년 내내 기다려지는 법 ㅎㅎ' },
     { speaker: '기니', text: '윽 이 노잼 2행시는 뭐기니?' },
   ]);
   assert.deepEqual(spots.memo, [
@@ -700,7 +700,7 @@ test('the boss diary pages turn between dated entries with corner arrow buttons'
     ['소속사 운영이 힘들다...', '하지만 무슨 수를 써서라도', '반드시 난 부자가 될 거야.'],
     ['스타성 있는 기니피그 한 마리를 발견했다.', '지능이 그렇게 높은 것 같지도 않고..', '얘를 잘만 키우면 떼돈을 벌 것 같다.'],
     ['기니를 초고속으로 데뷔시켰다.', '미디어 반응은 꽤 나쁘지 않다.', '역시 내 안목이란.', '벌써부터 돈냄새가 솔솔 나는 기분~'],
-    ['일평생 본 적 없는 금액이 통장에 찍혀 있다.', '영원한 드림카였던 람보르기니도 계약했다.', '공부를 못 하니까 정산이 이상한 줄도 모른다 ㅋㅋ', '사장의 삶이 이렇게 행복하다니..'],
+    ['일평생 본 적 없는 금액이 통장에 찍혀 있다.', '영원한 드림카였던 람보르기니도 계약했다.', '영 머리가 나쁘면 정산이 이상한 줄도 모른다 ㅋ', '사장의 삶이 이렇게 행복하다니..'],
     ['만약에 기니가 회사 나간다고 하면', '터뜨릴 이슈를 좀 모아야겠다.', '기자 인맥도 미리 좀 쌓아둬야겠다.'],
     ['갑자기 누가 내 금고를 털어가는 악몽을 꿨다.', '깨자마자 얼마나 식겁했는지..', '불법 침입이 감지되면 3분 안에', '보안업체가 출동하도록 해야겠다.'],
   ];

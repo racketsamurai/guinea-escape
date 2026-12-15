@@ -35,8 +35,8 @@ test('the guide cursor glides to the guinea, clicks it, and repeats',()=>{
   }
   assert.equal(pressed,3,'one click per loop');
   assert.equal(interacts,3,'the guinea reacts to each click');
-  assert.ok(near.every((d)=>d<50),'the cursor clicks on the guinea body');
-  assert.ok(near.length&&pet.snapshot().direction==='up','the guinea faces away, so the poke lands on its back');
+  assert.ok(near.every((d)=>d<30),'the cursor clicks on the guinea body');
+  assert.ok(near.length&&pet.snapshot().direction==='down','the guinea faces the player on the first screen');
   assert.ok(Math.hypot(at0.x-245,at0.y-428)>80,'the cursor rests away from the guinea between clicks');
 });
 
