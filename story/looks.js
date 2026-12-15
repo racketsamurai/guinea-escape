@@ -22,6 +22,9 @@ const BG = {
   sunset: art('bg-guinea-room-sunset'),               // 02 먹이 게임 뒤 저녁 노을 방
   pressAnnouncement: art('bg-guinea-press-announcement'), // 07 속보 뒤 '긴급 기자회견 예정!' 기사(글자까지 그려진 완성 컷)
   studyOffice: art('bg-guinea-study-office'),         // 09 기니의 새 사무실(빈 의자 → 기니 얼굴 그림을 겹침)
+  fanmeeting: art('bg-guinea-fanmeeting-venue'),      // 09 사람 엔딩: 팬미팅 현장
+  polaroid: art('bg-guinea-fanmeeting-polaroid'),     // 09 사람 엔딩: 주인공과 기니의 사인 폴라로이드
+  president: art('bg-guinea-president-appointment'),  // 09 기니 엔딩: 총장 임명장
 };
 // 상반신 일러스트. 아래쪽은 대화창 뒤로 살짝 가려집니다(자리: app/game-theme.js ART.portrait)
 const FACE = {
@@ -42,6 +45,8 @@ const SNS = {
   // 09 에필로그 뉴스·SNS(현서 PR #54)
   disclosure: art('sns-guinea-disclosure'), press: art('sns-guinea-press-conference'),
   evidence: art('sns-settlement-evidence'), arrest: art('sns-agency-director-arrest'), opening: art('sns-university-opening'),
+  // 09 사람 엔딩 SNS(현서 PR #68)
+  daily: art('sns-guinea-daily-life'), goofy: art('sns-guinea-goofy'), fanNotice: art('sns-guinea-fanmeeting-announcement'),
 };
 export const PHONE_FRAME = art('phone-frame'); // 288×384, 화면 자리 (648, 120)
 // 07 SNS 폭로 글(휴대폰 화면 내용)
@@ -87,6 +92,7 @@ export const LOOKS = {
   newOffice: look(BG.studyOffice, FACE.neutral), // 몇 달 후 기니의 새 사무실
   fundraiser: look(BG.fundraiser, null),
   speech: look(BG.speech, null),
+  president: look(BG.president, null),
   snsOpening: look(BG.university, null, [], { kind: 'sns', image: SNS.opening, likes: '52.3만' }),
   // 09 에필로그: 서울기니대학교 정문(픽셀)
   university: look(BG.university, null),
@@ -95,7 +101,12 @@ export const LOOKS = {
   snsFan: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.fan, likes: '2.3만' }),
   snsVariety: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.variety, likes: '5.1만' }),
   snsAward: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.award, likes: '12.8만' }),
-  humanOpening: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.opening, likes: '52.3만' }),
+  // 09 사람 엔딩: 휴대폰으로 보는 기니의 근황 → 팬미팅 → 폴라로이드
+  humanDaily: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.daily, likes: '33.7만' }),
+  humanGoofy: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.goofy, likes: '41.5만' }),
+  humanFanmeeting: look(BG.bedroom, null, [PROP.humanPhone], { kind: 'sns', image: SNS.fanNotice, likes: '48.9만' }),
+  fanmeeting: look(BG.fanmeeting, null),
+  polaroid: look(BG.polaroid, null),
   humanRoom: look(BG.bedroom, null),
   scroll: look(BG.bedroom, null, [PROP.humanPhone]),
   asleep: look(BG.bedroom, null, [PROP.humanAsleep]),

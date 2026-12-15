@@ -14,6 +14,7 @@ export const assetManifest = {
 // 엔딩(작은 기니들이 모인 대학교 정문). 없으면 홈 배경으로 대신
 export const endingArt = {
   university: png('story/bg-guinea-university'),
+  fanmeeting: png('story/bg-guinea-fanmeeting-venue'), // 사람 엔딩
 };
 
 // 먹이 게임(960 기준 크기 그대로, 코드에서 2/3로 그림)

@@ -133,7 +133,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
     sound.play('progress-up');
     if (!done && O.required.every((required) => seen.has(required))) say(step.complete, finish);
     else if (['memo', 'diary'].includes(id) && seen.has('memo') && seen.has('diary')) {
-      say([{ speaker: '기니', text: '사장실 금고 위치와 비밀번호를 3분 안에 빨리 찾아야겠어.' }]);
+      say([{ speaker: '기니', text: '사장실 금고 위치와 비밀번호를 3분 안에 빨리 찾아야겠기니!' }]);
     }
   };
   const finish = () => {
@@ -190,13 +190,13 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       if (!seen.has('memo') || markerTargets().length) return; // 아직 느낌표가 남아 있음
       safeHint = 1;
       safeHintClock = 0;
-      say(spotLines.safeWhere ?? [{ speaker: '기니', text: '금고가 과연 어디 있을까?' }]);
+      say(spotLines.safeWhere ?? [{ speaker: '기니', text: '금고가 과연 어디 있을까기니?' }]);
       return;
     }
     safeHintClock += Number.isFinite(dt) ? Math.max(0, dt) : 0;
     if (safeHintClock < SAFE_HINT_DELAY) return;
     safeHint = 2;
-    say(spotLines.safeFloor ?? [{ speaker: '기니', text: '뭔가 흔적이 있을 거야. 바닥을 자세히 보자.' }]);
+    say(spotLines.safeFloor ?? [{ speaker: '기니', text: '뭔가 흔적이 있을 거야. 바닥을 자세히 봐야겠기니!' }]);
   }
 
   function moveKeypad(dx, dy) {
