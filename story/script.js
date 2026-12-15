@@ -23,7 +23,7 @@ export const storySteps = [
   {
     id: 'room', kind: 'explore', chapter: '01', title: '기니의 방',
     // 대사 묶음: [ ... ] = 이동 화면 대화창, { closeup: true, lines: [ ... ] } = 확대 일러스트 대사(대사 화면과 같은 연출)
-    opening: { closeup: true, lines: [me('아, 몇 시지?', 'wake'), me('잠깐, 내 손은 왜 이런다기니?!', 'paws'), me('말투는 또 왜 이래? 기니기니?!')] },
+    opening: { closeup: true, lines: [me('아, 몇 시지?', 'wake'), me('잠깐, 내 손은 왜 이런다기니?!', 'paws'), me('말투는 왜 이런다기니?!')] },
     // 움직이기 시작할 때 게임 화면 위에 반투명하게 뜨는 안내(games/room/game.js drawGuide). Space·클릭으로 닫힘
     guideOverlay: {
       hud: ['지금 몇 번째 단계인지', '기니가 얼마나 배부른지', '제한시간이 있을 때만 줄어요'], // 왼쪽 위 상태표 줄마다
@@ -37,7 +37,7 @@ export const storySteps = [
     exit: 'bowl', // 밥그릇을 살펴보면(대사 → leave 대사) 이 장면이 끝나고 바로 먹이 게임(02 한 입의 용기)
     objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '밥그릇을 확인해보자' },
     spots: {
-      mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('이 얼굴… 어제 보던 그 기니잖아.', 'mirrorCalm'), me('말도 안 돼. 내가 기니가 되어버렸다기니?!', 'mirrorCalm')] },
+      mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('이 얼굴… 어제 보던 그 기니잖아.', 'mirrorCalm'), me('말도 안 돼. 내가 기니가 되어버렸다기니기니?!', 'mirrorCalm')] },
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('그렇게 유명한데 잔액이 3만 2천 원이라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('밥도 직접 해결하라고? 기니?!')],
       bowl: [me('먹을 게 하나도 없다기니…')],
       leave: { closeup: true, lines: [me('아무리 봐도 내가 기니가 된 것 같아.', 'realize'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다른데…', 'realize'), me('일단 배부터 채워야겠기니!', 'weak')] }, // 먹이 게임 전이라 낮 방
@@ -75,13 +75,13 @@ export const storySteps = [
     // 기니의 방을 나온 뒤의 탑뷰 복도(games/hall). 끝의 문을 Space로 엽니다.
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
     opening: [{ speaker: '안내', text: '방향키로 복도 끝의 문을 향해 이동하세요.\n기니를 쓰다듬으면 특별한 반응을 볼 수 있어요!' }],
-    door: [me('일단 여기가 어딘지부터 알아봐야겠기니!')],
+    door: [me('일단 여기가 어딘지부터 알아봐야겠기니기니!')],
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 사무실',
     lines: [
       { speaker: '기니', text: '여긴 회사 사무실인가?', aside: '늦은 밤 — 사무실', look: 'corridor' },
-      { speaker: '기니', text: '아직 사람이 남아 있네. 기니…', look: 'corridorSneak' },
+      { speaker: '기니', text: '아직 사람이 남아 있기니기니…', look: 'corridorSneak' },
       { speaker: '기니', text: '저쪽이 사장실인 것 같은데.', aside: '사무실 안쪽', look: 'corridorSneak' },
       { speaker: '기니', text: '기니의 방에서 본 것도 그렇고… 사장실에 가서 확인해 봐야겠어.', look: 'corridorSneak' },
     ],
@@ -120,7 +120,7 @@ export const storySteps = [
       memoRead: [{ speaker: '기니', text: '일기에 금고 비밀번호 힌트가 있나 보다.' }],
       calendar: [
         { speaker: '기니', text: '오늘도 돈이 들어오고, 늘 통장 잔고는 불어나네?' },
-        { speaker: '기니', text: '윽 이 노잼 2행시는 뭐야? 기니…' },
+        { speaker: '기니', text: '윽 이 노잼 2행시는 뭐기니?' },
       ],
       safeWhere: [{ speaker: '기니', text: '금고가 과연 어디 있을까?' }], // 느낌표를 다 확인해도 커튼을 못 열었을 때
       safeFloor: [{ speaker: '기니', text: '뭔가 흔적이 있을 거야. 바닥을 자세히 보자.' }], // 그 뒤로 30초 더 못 찾았을 때
@@ -149,12 +149,12 @@ export const storySteps = [
   {
     id: 'office-evidence', kind: 'story', chapter: '07', title: '증거를 손에 쥐다',
     lines: [
-      me('기니가 이런 일을 겪고 있었다니… 기니…', 'safeOpen'),
+      me('기니가 이런 일을 겪고 있었다니… 용서할 수 없다기니기니!', 'safeOpen'),
       me('이대로 넘어갈 수는 없어.', 'safeOpenCalm'),
       me('사람들에게 알려야겠기니!', 'safeOpenCalm'),
       { speaker: 'SNS', text: '화려해 보이는 제 삶의 진짜 모습은 달랐습니다. 수많은 활동 끝에 제가 받은 정산금은 단 20,260원이었습니다.', look: 'disclosurePhone' },
       { speaker: '속보', text: '인기 스타 기니, 충격 폭로… “정산금 단 20,260원”', look: 'breakingNews' },
-      me('좋아, 이제 직접 나서서 말하자, 기니!', 'pressAnnouncement'), // 기자회견 예고 기사(제목은 그림에 적혀 있어 대사로 반복하지 않음)
+      me('좋아, 이제 내가 나서서 말해야겠다, 기니!', 'pressAnnouncement'), // 기자회견 예고 기사(제목은 그림에 적혀 있어 대사로 반복하지 않음)
     ],
   },
   {
