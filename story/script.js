@@ -26,7 +26,7 @@ export const storySteps = [
   {
     id: 'room', kind: 'explore', chapter: '01', title: '기니의 방',
     // 대사 묶음: [ ... ] = 이동 화면 대화창, { closeup: true, lines: [ ... ] } = 확대 일러스트 대사(대사 화면과 같은 연출)
-    opening: { closeup: true, lines: [me('아, 몇 시기니?', 'wake'), me('잠깐, 내 손은 왜 이런다기니?!', 'paws'), me('말투는 왜 이런다기니?!')] },
+    opening: { closeup: true, lines: [me('아, 몇 시지? 기니기니…', 'wake'), me('잠깐, 내 손은 왜 이런다기니?!', 'paws'), me('말투는 왜 이런다기니?!')] },
     // 움직이기 시작할 때 게임 화면 위에 반투명하게 뜨는 안내(games/room/game.js drawGuide). Space·클릭으로 닫힘
     guideOverlay: {
       hud: ['지금 몇 번째 단계인지', '기니가 얼마나 배부른지', '제한시간이 있을 때만 줄어요'], // 왼쪽 위 상태표 줄마다
