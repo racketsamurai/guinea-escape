@@ -1,6 +1,7 @@
 -- 기니의 탈출 작전 · 명예의 전당 테이블 (app/hall-store.js)
 -- Supabase 대시보드 → SQL Editor에 통째로 붙여 넣고 Run 하면 됩니다. 여러 번 실행해도 괜찮아요.
--- 공개 키(anon/publishable)로 할 수 있는 일: 목록 읽기(token 제외), 새로 등록하기, 자기 기록 올리기(token이 맞을 때만, 더 좋은 기록만).
+-- 공개 키(anon/publishable)로 할 수 있는 일: 목록 읽기(token 제외), 새로 등록하기, 자기 기록 올리기(token이 맞을 때만, 더 좋은 기록만),
+-- 자기 소감 쓰기(token이 맞을 때만). 12/15: 엔딩에서 자동 등록 → 소감은 나중에 쓰므로 hall_comment 추가.
 -- 고치기·지우기는 공개 키로 안 됩니다(대시보드 Table Editor에서 직접).
 
 create table if not exists public.hall_entries (
@@ -40,3 +41,17 @@ $$;
 
 revoke all on function public.hall_record(uuid, uuid, integer, integer) from public;
 grant execute on function public.hall_record(uuid, uuid, integer, integer) to anon;
+
+-- 엔딩에서 자동 등록된 뒤 '소감 남기기'로 소감 쓰기·고치기(token이 맞을 때만, 60글자까지)
+create or replace function public.hall_comment(p_id uuid, p_token uuid, p_comment text)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.hall_entries set comment = left(btrim(coalesce(p_comment, '')), 60)
+  where id = p_id and token = p_token;
+$$;
+
+revoke all on function public.hall_comment(uuid, uuid, text) from public;
+grant execute on function public.hall_comment(uuid, uuid, text) to anon;

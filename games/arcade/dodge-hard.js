@@ -205,7 +205,7 @@ export function createDodgeHardGame({ p, onFinish, report = () => {}, random = M
         const text = '← → 피하기 · ↑ 점프 · 3번 맞으면 끝', w = p.textWidth(text) + 16;
         rect(320 - w / 2, 84, w, 16, 'rgba(23,22,27,.8)'); p.fill('#fff0d2'); p.text(text, 320, 92);
       }
-      if (phase === 'ready') band('글자 피하기 HARD', '"기" "니"가 끝없이 날아와요 · 점점 빨라져요');
+      if (phase === 'ready') band('글자 피하기 HARD', '글자가 끝없이 날아와요 · 점점 빨라져요');
       if (phase === 'over') band('끝!', `${dodgeSeconds(survivedMs())} 버텼어요`);
     },
     // 확인용(콘솔 guineaArcade.view): 지금 단계·기니 자리·날아오는 글자 수·남은 목숨

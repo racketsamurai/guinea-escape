@@ -62,13 +62,10 @@
 .popup .icon{display:block;width:calc(var(--u)*48);height:calc(var(--u)*48);margin:0 auto calc(var(--u)*12);background:var(--gold);box-shadow:0 calc(var(--u)*3) 0 var(--outline)}
 .popup .icon.fail{background:var(--warn)}
 .popup .actions{display:flex;gap:calc(var(--u)*12);justify-content:center}
-/* 엔딩 팝업 제목: 줄마다 끊기지 않게(줄 나눔은 app/ending-crowd.js endingLines). 넘치면 한 단계 작게 */
-.ending-popup h1 .line{display:block;white-space:nowrap}
 /* 마우스 커서(픽셀 흰 장갑, tools/build-cursors.mjs): 평소엔 검지 손, 기니 위에서는 쓰다듬는 손바닥(app/main.js data-pet-hover) */
 .stage,.stage *{cursor:url('../assets/ui/cursor-point.png') 11 1,pointer}
 .stage input{cursor:text}
 .stage[data-pet-hover="1"],.stage[data-pet-hover="1"] *,.stage .home-pet{cursor:url('../assets/ui/cursor-pet.png') 16 16,grab}
-.ending-popup h1.tight{font-size:calc(var(--u)*var(--t-talk))}
 
 /* 홈 제목 판 */
 .home-title{position:absolute;left:calc(var(--u)*var(--title-x));top:calc(var(--u)*var(--title-y));width:calc(var(--u)*var(--title-w));height:calc(var(--u)*var(--title-h));
@@ -236,8 +233,7 @@
 .loading-layer.in.out .loading-screen{opacity:0;transition:opacity .3s ease-in}
 @media (prefers-reduced-motion: reduce){.loading-layer .loading-screen{transition:none}.ld-dots i{animation:none}.ld-guinea,.ld-shadow{animation:none}}
 
-/* ── 엔딩 뒤 화면(12/14): 처음으로·명예의 전당·게임 즐기기 (app/hall-view.js, app/main.js renderExtra) ── */
-.ending-popup .actions .btn{min-width:calc(var(--u)*150)}
+/* ── 엔딩 뒤 화면(12/14): 처음으로·명예의 전당·게임하기 (app/hall-view.js, app/main.js renderExtra) ── */
 .stage textarea{cursor:text}
 .brief-card.extra-card{width:calc(var(--u)*760);z-index:5}
 .extra-card .brief-ribbon{padding:calc(var(--u)*8) calc(var(--u)*24) calc(var(--u)*10)}
@@ -281,7 +277,7 @@
 .hall-form .brief-start{margin-top:calc(var(--u)*4)}
 .hall-form .brief-start .btn{min-width:calc(var(--u)*150)}
 .hall-error{margin:0;color:#ffb4a8;text-align:center}
-/* 게임 즐기기: 하드 모드 카드 두 장 */
+/* 게임하기: 하드 모드 카드 두 장 */
 .arcade-picks{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*18);margin-bottom:calc(var(--u)*18)}
 .arcade-pick{display:flex;flex-direction:column;gap:calc(var(--u)*10);min-height:calc(var(--u)*200);padding:calc(var(--u)*16) calc(var(--u)*18);text-align:left;background:var(--night);color:var(--light);border:calc(var(--u)*3) solid var(--outline);box-shadow:0 calc(var(--u)*4) 0 var(--outline);font:inherit}
 .arcade-pick b{font-size:calc(var(--u)*var(--t-talk));color:var(--gold)}
@@ -292,3 +288,52 @@
 .arcade-result .brief-rules li{font-size:calc(var(--u)*var(--t-body))}
 .arcade-result .brief-start .btn{min-width:calc(var(--u)*150)}
 .hall-board .brief-rules .chip:not(.good):not(.bad):not(.info){background:#6c4a2e;color:#fff0d2} /* 남색 판 위 기본 칩은 갈색 */
+
+/* ── 12/15: 엔딩 팝업·홈 명예의 전당 판·픽셀 아이콘 ── */
+/* 픽셀 아이콘(12×12·24×24 PNG, tools/build-icons.mjs): 글자 줄 가운데, 24×24로 또렷하게 */
+.px-icon{display:inline-block;width:calc(var(--u)*24);height:calc(var(--u)*24);margin-right:calc(var(--u)*8);vertical-align:middle;image-rendering:pixelated;position:relative;top:calc(var(--u)*-2)}
+.btn-label{display:inline-flex;align-items:center;gap:calc(var(--u)*6)}
+.btn-label .px-icon{margin:0;top:0}
+.hall-tab .px-icon{margin-right:calc(var(--u)*6)}
+
+/* 엔딩 팝업: 안내·결과 카드와 같은 모양, 왼쪽 위. 정문(샤)의 왼쪽 기둥이 (453, 210)에서 왼쪽 아래로 내려오므로
+   384×216 안에 들어가야 안 가림(오른쪽 아래 모서리 408, 240). 고마워요 글은 대화 크기(21), 줄마다 끊김 없이 */
+.brief-card.ending-popup{left:calc(var(--u)*24);top:calc(var(--u)*24);transform:none;width:calc(var(--u)*384);z-index:5}
+.ending-popup .brief-ribbon{padding:calc(var(--u)*6) calc(var(--u)*24) calc(var(--u)*8)}
+.ending-popup .brief-ribbon::before,.ending-popup .brief-ribbon::after{top:calc(var(--u)*20)}
+.ending-popup .brief-body{padding:calc(var(--u)*16) calc(var(--u)*16) calc(var(--u)*20)}
+.ending-thanks{margin:0 0 calc(var(--u)*16);text-align:center;font-size:calc(var(--u)*var(--t-talk));font-weight:700;line-height:1.6;color:var(--ink)}
+.ending-thanks .line{display:block;width:max-content;margin:0 auto;white-space:nowrap}
+.ending-thanks .line.sub{margin-top:calc(var(--u)*4);font-size:calc(var(--u)*var(--t-body));font-weight:400;color:var(--inkSoft)}
+.ending-thanks.tight{font-size:calc(var(--u)*var(--t-body))}
+.ending-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*8)}
+.ending-actions .btn{width:100%;padding:0 calc(var(--u)*4);justify-content:center;white-space:nowrap}
+
+/* 홈·이름 화면 왼쪽 위 명예의 전당 판(app/home-board.js): 최근에 깬 사람부터 8명 · 번호(깬 순서) · 이름 · 플레이타임 */
+.brief-card.home-board{left:calc(var(--u)*24);top:calc(var(--u)*24);transform:none;width:calc(var(--u)*336)}
+.home-board .brief-ribbon{padding:calc(var(--u)*6) calc(var(--u)*16) calc(var(--u)*8)}
+.home-board .brief-ribbon h2{margin:calc(var(--u)*2) 0 0;font-size:calc(var(--u)*var(--t-talk));line-height:1.2;color:var(--paper);text-shadow:calc(var(--u)*2) calc(var(--u)*2) 0 var(--woodDark)}
+.home-board .board-body{padding:calc(var(--u)*10) calc(var(--u)*12) calc(var(--u)*12)}
+.board-head,.board-row{display:flex;align-items:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*8);font-size:calc(var(--u)*var(--t-small))}
+.board-head{padding-bottom:calc(var(--u)*6);border-bottom:calc(var(--u)*2) solid var(--paperShade);color:var(--inkSoft)}
+.board-head .no,.board-row .no{flex:none;width:calc(var(--u)*32);text-align:right}
+.board-head .nm,.board-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board-head .tm,.board-row .tm{flex:none;white-space:nowrap;text-align:right}
+.board-list{list-style:none;margin:calc(var(--u)*4) 0 0;padding:0;display:grid;grid-template-rows:repeat(8,calc(var(--u)*26))}
+.board-row{width:100%;height:100%;box-sizing:border-box;border:0;background:transparent;color:var(--ink);font-family:inherit;text-align:left}
+.board-list li:nth-child(even) .board-row{background:var(--paperShade)}
+.board-row .no{color:var(--inkSoft)}
+.board-row .nm{font-weight:700}
+.board-list .board-row:hover,.board-list .board-row:focus-visible{background:var(--wood);color:var(--paper);outline:none}
+.board-row:hover .no,.board-row:focus-visible .no{color:var(--gold)}
+.board-pager{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*12);margin-top:calc(var(--u)*8);font-size:calc(var(--u)*var(--t-small));font-weight:700}
+.board-pager .hall-page{width:calc(var(--u)*32);height:calc(var(--u)*24)}
+.board-empty{display:grid;place-items:center;height:calc(var(--u)*208);margin:calc(var(--u)*4) 0 0;text-align:center;font-size:calc(var(--u)*var(--t-small));line-height:1.6;color:var(--inkSoft)}
+
+/* 홈 판에서 이름을 누르면: 가운데 카드(소감 · 기록 · 등록한 날짜와 시간) */
+.brief-card.board-detail{width:calc(var(--u)*480);z-index:20}
+.board-detail .hall-comment{margin:0 0 calc(var(--u)*16);padding:calc(var(--u)*12) calc(var(--u)*16);background:var(--paperShade);color:var(--ink);font-size:calc(var(--u)*var(--t-talk));line-height:1.5;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
+.board-detail .muted{font-weight:400}
+.board-detail .brief-rules li{font-size:calc(var(--u)*var(--t-body))}
+.board-detail .brief-rules .chip{min-width:calc(var(--u)*104)}
+.board-detail .brief-start .btn{min-width:calc(var(--u)*160)}

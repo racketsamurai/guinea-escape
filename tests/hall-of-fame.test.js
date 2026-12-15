@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createHallStore, formatPlaytime, formatDodge, ranking, paginate, pageOfEntry, cleanComment, better, peoplePerPage } from '../app/hall-store.js';
-import { hallPageCount } from '../app/hall-view.js';
-import { createFoodRound, HARD, HARD_FOODS, FOODS } from '../games/seed/round.js';
+import { createHallStore, formatPlaytime, formatDodge, formatWhen, newestFirst, ranking, paginate, pageOfEntry, cleanComment, better, peoplePerPage } from '../app/hall-store.js';
+import { hallPageCount, ARCADE } from '../app/hall-view.js';
+import { boardHtml, boardDetailHtml, BOARD_PAGE } from '../app/home-board.js';
+import { createFoodRound, HARD, HARD_FOODS, FOODS, hardFoodSeconds } from '../games/seed/round.js';
 import { createEndlessDodge, dodgeSpeed, DODGE_HARD } from '../games/arcade/dodge-hard.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
@@ -46,9 +47,11 @@ test('without Supabase settings the hall saves in this browser, and records only
   const me = await store.register({ name: '  씩씩한 당근 ', comment: '재밌어요', playtimeMs: 600000.4, food: 3 });
   await store.record(me, { food: 2, dodgeMs: 4000 });      // 먹이는 더 낮아서 그대로, 글자 피하기는 새로
   await store.record({ id: me.id, token: 'wrong' }, { food: 99 }); // token이 틀리면 안 바뀜
+  await store.comment({ id: me.id, token: 'wrong' }, '남의 소감');  // 소감도 token이 맞아야
+  await store.comment(me, '  또  하고 싶어요 ');
   const [entry] = await store.list();
   assert.deepEqual({ name: entry.name, comment: entry.comment, playtimeMs: entry.playtimeMs, food: entry.food, dodgeMs: entry.dodgeMs },
-    { name: '씩씩한 당근', comment: '재밌어요', playtimeMs: 600000, food: 3, dodgeMs: 4000 });
+    { name: '씩씩한 당근', comment: '또 하고 싶어요', playtimeMs: 600000, food: 3, dodgeMs: 4000 });
   assert.equal('token' in entry, false);
 });
 
@@ -65,6 +68,9 @@ test('with Supabase settings the hall talks to the REST API with the public key'
   assert.deepEqual(list[0], { id: 'x', name: '기니', comment: '', playtimeMs: 1000, food: 4, dodgeMs: null, createdAt: '2026-12-14' });
   const me = await store.register({ name: '기니', comment: '안녕', playtimeMs: 5000 });
   await store.record(me, { food: 7 });
+  await store.comment(me, '재밌었어요');
+  assert.match(calls[3].url, /rpc\/hall_comment$/);
+  assert.deepEqual(calls[3].body, { p_id: me.id, p_token: me.token, p_comment: '재밌었어요' });
   assert.match(calls[0].url, /^https:\/\/demo\.supabase\.co\/rest\/v1\/hall_entries\?select=id,name,comment/);
   assert.equal(calls[0].headers.apikey, 'sb_publishable_test');
   assert.equal(calls[1].method, 'POST'); assert.equal(calls[1].headers.Prefer, 'return=minimal');
@@ -96,6 +102,19 @@ test('food HARD: 1.8 seconds a food, forbidden food is ↓×7 then →, and the 
   assert.equal(wrong.snapshot().outcome, 'over');
 });
 
+test('food HARD gets 0.1 s faster every 5 cleared foods and stops at 1.0 s', () => {
+  assert.deepEqual([0, 4, 5, 9, 10, 25, 40, 1000].map(hardFoodSeconds), [1.8, 1.8, 1.7, 1.7, 1.6, 1.3, 1, 1]);
+  const round = createFoodRound({ foods: HARD_FOODS, foodSeconds: HARD.foodSeconds, endless: true, speedUp: hardFoodSeconds, nextFood: () => HARD_FOODS.hay });
+  const ready = () => { for (let i = 0; i < 40 && round.snapshot().phase !== 'ready'; i++) round.tick(.05); };
+  for (let n = 0; n < 5; n++) { ready(); assert.equal(round.snapshot().itemLeft, 1.8); for (const k of HARD_FOODS.hay.combo) round.press(k); }
+  ready();
+  assert.equal(round.snapshot().cleared, 5);
+  assert.equal(round.snapshot().foodSeconds, 1.7);
+  assert.ok(Math.abs(round.snapshot().itemLeft - 1.7) < 1e-9);
+  assert.deepEqual(ARCADE.food.rules, ['먹이를 끝없이 먹어요', '갈수록 빨라져요', '한 번이라도 틀리면 끝']);
+  assert.equal(ARCADE.dodge.rules[0], '글자가 끝없이 날아와요');
+});
+
 test('food HARD timeout is 1.8 seconds', () => {
   const round = createFoodRound({ foods: HARD_FOODS, foodSeconds: HARD.foodSeconds, endless: true, nextFood: () => HARD_FOODS.hay });
   for (let i = 0; i < 20 && round.snapshot().phase !== 'ready'; i++) round.tick(.05);
@@ -123,9 +142,12 @@ test('letter dodge HARD: "기" and "니" keep coming, it speeds up, and three hi
   assert.ok(runner.speed > 2);
 });
 
-test('ending: buttons read 처음으로 · 명예의 전당 · 게임 즐기기, and the ending no longer goes home by itself', () => {
+test('ending: buttons read 처음으로 · 명예의 전당 · 게임하기(해골), it saves the player automatically, and it never goes home by itself', () => {
   const main = readFileSync(new URL('../app/main.js', import.meta.url), 'utf8');
-  assert.match(main, /button\('home', '처음으로'.*button\('hall', '명예의 전당'.*button\('arcade', '게임 즐기기'/);
+  assert.match(main, /button\('home', '처음으로'.*button\('hall', '명예의 전당'.*button\('arcade', `<span class="btn-label">\$\{pxIcon\(SKULL_ICON\)\}게임하기/);
+  assert.doesNotMatch(main, /게임 즐기기/);
+  assert.match(main, /run\.playMs = endingAt - run\.startedAt; autoRegister\(\);/);
+  assert.ok(readFileSync(new URL('../assets/ui/icon-skull.png', import.meta.url)).length > 0);
   assert.doesNotMatch(main, /처음부터 다시 해보기/);
   assert.doesNotMatch(main, /endingMs/);
   assert.match(main, /if \(state\.screen === 'ending'\) return; \/\/ 엔딩 뒤는 '처음으로'를 누를 때까지 그대로/);
@@ -137,4 +159,39 @@ test('the Supabase setup keeps the token private and lets the public key only re
   assert.doesNotMatch(sql, /grant (update|delete)/);
   assert.match(sql, /where id = p_id and token = p_token/);
   assert.match(sql, /greatest\(/);
+});
+
+test('register time reads as month, day, and hour:minute', () => {
+  assert.equal(formatWhen(new Date(2026, 11, 15, 9, 5).toISOString()), '12월 15일 09:05');
+  assert.equal(formatWhen(''), '');
+  assert.equal(formatWhen('not a date'), '');
+});
+
+test('home hall board: newest clear first, 8 a page, numbered by clear order, with playtime; a name opens the detail card', () => {
+  const safe = (t) => String(t).replace(/[&<>"']/g, '');
+  const button = (action, label) => `<button data-action="${action}">${label}</button>`;
+  const entries = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, name: `기니${i}`, comment: i === 9 ? '최고!' : '', playtimeMs: 60000 * (i + 1), food: i === 9 ? 12 : null, dodgeMs: null, createdAt: new Date(2026, 11, 15, 10, i).toISOString() }));
+  assert.equal(BOARD_PAGE, 8);
+  assert.deepEqual(newestFirst(entries).map((e) => e.id).slice(0, 2), ['p9', 'p8']);
+  const first = boardHtml({ entries, page: 0 }, safe);
+  assert.equal((first.match(/class="board-row"/g) ?? []).length, 8);
+  assert.match(first, /<span class="no">10<\/span><span class="nm">기니9<\/span><span class="tm">10분 0초<\/span>/);
+  assert.match(first, /1 \/ 2/);
+  const second = boardHtml({ entries, page: 1 }, safe);
+  assert.equal((second.match(/class="board-row"/g) ?? []).length, 2);
+  assert.match(boardHtml({ entries: [], page: 0 }, safe), /아직 아무도 없어요/);
+  assert.match(boardHtml({ entries: null, loading: true }, safe), /불러오는 중/);
+  const detail = boardDetailHtml({ entries, detail: 'p9' }, safe, button);
+  assert.match(detail, /No\.10/);
+  assert.match(detail, /최고!/);
+  assert.match(detail, /12개 · 1등/);
+  assert.match(detail, /12월 15일 10:09/);
+  assert.equal(boardDetailHtml({ entries, detail: null }, safe, button), '');
+});
+
+test('Supabase: a saved player can write their own comment later (token checked, 60 characters)', () => {
+  const sql = readFileSync(new URL('../docs/명예의전당_supabase.sql', import.meta.url), 'utf8');
+  assert.match(sql, /function public\.hall_comment\(p_id uuid, p_token uuid, p_comment text\)/);
+  assert.match(sql, /left\(btrim\(coalesce\(p_comment, ''\)\), 60\)/);
+  assert.match(sql, /grant execute on function public\.hall_comment\(uuid, uuid, text\) to anon/);
 });

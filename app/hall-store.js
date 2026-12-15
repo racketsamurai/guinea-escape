@@ -7,7 +7,8 @@ import { NAME_MAX, clampName } from './names.js';
 // 한 사람(기니) = { id, name, comment, playtimeMs, food, dodgeMs, createdAt }
 //  · playtimeMs = '시작하기'를 누른 순간부터 엔딩 화면이 뜬 순간까지(ms). 장면 이동으로 엔딩에 오면 null
 //  · food = 먹이 게임 HARD 최고 기록(성공한 개수), dodgeMs = 글자 피하기 HARD 최고 기록(버틴 시간 ms). 안 했으면 null
-// 등록할 때 받은 { id, token }으로만 그 사람의 게임 기록을 올릴 수 있습니다(token은 목록에 안 나옴).
+// 등록할 때 받은 { id, token }으로만 그 사람의 게임 기록·소감을 바꿀 수 있습니다(token은 목록에 안 나옴).
+// 12/15: 엔딩 화면에 들어오면 이름·플레이타임으로 자동 등록되고(app/main.js), 소감은 명예의 전당의 '소감 남기기'로 나중에 씁니다.
 
 export const COMMENT_MAX = 60;
 export const PEOPLE_PAGE = { cols: 3, rows: 6 }; // 사람 목록 한 쪽: 왼쪽 위부터 아래로 6명씩 3줄 = 18명, 다 차면 다음 쪽
@@ -27,6 +28,15 @@ export function formatPlaytime(ms) {
 }
 export const formatDodge = (ms) => (ms == null ? '기록 없음' : `${(Math.floor(Number(ms) / 100) / 10).toFixed(1)}초`);
 export const formatFood = (n) => (n == null ? '기록 없음' : `${n}개`);
+// 등록한 날짜·시간(이 컴퓨터 시간대): '12월 15일 15:42'
+export function formatWhen(iso) {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return '';
+  const two = (n) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+// 최근에 깬 사람이 위(홈 화면 목록)
+export const newestFirst = (entries) => [...entries].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 
 // 순위: 기록이 있는 사람만, 높은 순(같으면 먼저 등록한 사람이 위). 같은 기록은 같은 등수
 export function ranking(entries, field) {
@@ -87,6 +97,16 @@ export function createHallStore({ config = HALL_DB, fetchImpl = globalThis.fetch
         writeLocal(rows); return;
       }
       await call('rpc/hall_record', { method: 'POST', headers: headers(), body: JSON.stringify({ p_id: id, p_token: token, p_food: intOrNull(food), p_dodge_ms: intOrNull(dodgeMs) }) });
+    },
+    // 등록한 사람의 소감 쓰기·고치기
+    async comment({ id, token }, text) {
+      const comment = cleanComment(text);
+      if (!online) {
+        const rows = readLocal(), row = rows.find((r) => r.id === id && r.token === token);
+        if (!row) return;
+        row.comment = comment; writeLocal(rows); return;
+      }
+      await call('rpc/hall_comment', { method: 'POST', headers: headers(), body: JSON.stringify({ p_id: id, p_token: token, p_comment: comment }) });
     },
   };
 }

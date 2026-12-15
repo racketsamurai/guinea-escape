@@ -1,4 +1,4 @@
-import { FOODS, HARD_FOODS, HARD, createFoodRound, ROUND_SECONDS, DISCARD_COUNT } from './round.js';
+import { FOODS, HARD_FOODS, HARD, hardFoodSeconds, createFoodRound, ROUND_SECONDS, DISCARD_COUNT } from './round.js';
 import { makeGuineaSprites, makeFoodBackdrop, drawMenuFood, drawKey, drawFoodGauge } from './art.js';
 import { drawServingMachine } from './serving-art.js';
 import { portraitState, portraitPose } from './presentation.js';
@@ -91,18 +91,19 @@ export function createSeedGame({p,onFinish,report,satiety=20,mode='story'}) {
     p.fill(ink);p.noStroke();p.textSize(size);p.textAlign(p.RIGHT,p.CENTER);p.text(`${left}`,right,y-1);
     p.noFill();p.stroke(ink);p.strokeWeight(2);p.circle(iconX,y,iconR*2);p.line(iconX,y,iconX,y-iconR+4);p.line(iconX,y,iconX+iconR-4,y);
   }
-  // 하드 모드 기록판(왼쪽 위): 지금까지 성공한 개수
+  // 하드 모드 기록판(왼쪽 위): 지금까지 성공한 개수 + 지금 음식 하나 제한시간(5개마다 빨라짐)
   function hardCounter() {
-    rect(8,8,124,40,'#17161b');rect(10,10,120,36,'#2b2430');rect(10,10,120,2,'#e8bc6c');
+    rect(8,8,124,50,'#17161b');rect(10,10,120,46,'#2b2430');rect(10,10,120,2,'#e8bc6c');
     p.noStroke();p.textAlign(p.LEFT,p.CENTER);p.textSize(TEXT.small);p.fill('#e8bc6c');p.text('먹이 게임 HARD',16,20);
     p.textSize(TEXT.body);p.fill('#fff0d2');p.text(`성공 ${view.cleared}개`,16,35);
+    p.textSize(TEXT.small);p.fill('#c8b8a6');p.text(`하나에 ${view.foodSeconds.toFixed(1)}초`,16,49);
   }
   // 배경·벨트·배출구(UI 없음)
   function scene() {p.background(COLORS.void);p.noSmooth();p.image(backdrop,0,0,640,L.backdrop.h);drawServingMachine(p,view,{clock,reduced});}
   return {
     // UI 없는 장면(안내 팝업 뒤 배경): 배경·벨트·배출구와 기니 뒷모습. 초상화·게이지·키·조합표·타이머는 빼요.
     drawScene() {scene();const gn=L.guinea;p.image(sprites.backs.neutral,gn.x,gn.y,gn.size,gn.size);},
-    start() { round=hard?createFoodRound({foods,foodSeconds:HARD.foodSeconds,endless:true}):createFoodRound();sprites=makeGuineaSprites(p);backdrop=makeFoodBackdrop(p,Object.keys(FOODS),{h:L.backdrop.h,wallY:L.wall.y,wallH:L.wall.h,food:L.food.size});view=round.snapshot();disposed=false;finished=false;publish(); },
+    start() { round=hard?createFoodRound({foods,foodSeconds:HARD.foodSeconds,endless:true,speedUp:hardFoodSeconds}):createFoodRound();sprites=makeGuineaSprites(p);backdrop=makeFoodBackdrop(p,Object.keys(FOODS),{h:L.backdrop.h,wallY:L.wall.y,wallH:L.wall.h,food:L.food.size});view=round.snapshot();disposed=false;finished=false;publish(); },
     update(dt,input) {
       if(disposed||finished)return;
       if(ending?.over){ending.t+=dt;publish();if(ending.t>=HARD_OVER_SECONDS){finished=true;onFinish({success:true,score:view.cleared,hard:true,reason:`${view.cleared}개 성공!`});}return;}
