@@ -23,7 +23,7 @@ export const storySteps = [
   {
     id: 'room', kind: 'explore', chapter: '01', title: '기니의 방',
     // 대사 묶음: [ ... ] = 이동 화면 대화창, { closeup: true, lines: [ ... ] } = 확대 일러스트 대사(대사 화면과 같은 연출)
-    opening: { closeup: true, lines: [me('아, 몇 시지?', 'wake'), me('잠깐, 내 손은 왜 이런다기니?!', 'paws'), me('말투는 왜 이런다기니?!')] },
+    opening: { closeup: true, lines: [me('아, 몇 시지기니?', 'wake'), me('잠깐, 내 손은 왜 이런다기니?!', 'paws'), me('말투는 왜 이런다기니?!')] },
     // 움직이기 시작할 때 게임 화면 위에 반투명하게 뜨는 안내(games/room/game.js drawGuide). Space·클릭으로 닫힘
     guideOverlay: {
       hud: ['지금 몇 번째 단계인지', '기니가 얼마나 배부른지', '제한시간이 있을 때만 줄어요'], // 왼쪽 위 상태표 줄마다
@@ -66,7 +66,7 @@ export const storySteps = [
     night: true,                     // 방을 노을빛으로 물들임(games/room/game.js drawSunset)
     start: { x: 416, y: 250, direction: 'down' }, // 밥그릇 바로 앞에서 시작
     satietyRush: true,               // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출(games/hall/rush.js)
-    opening: { closeup: true, lines: [me('후, 이제 좀 살겠기니~', 'sunset'), me('벌써 해가 지네. 밖으로 나가볼까?')] }, // 저녁 노을 방 그림(현서 PR #68)
+    opening: { closeup: true, lines: [me('후, 이제 좀 살겠기니~', 'sunset'), me('벌써 해가 지네. 밖으로 나가볼까기니?')] }, // 저녁 노을 방 그림(현서 PR #68)
     sequence: [],
     objectives: { door: '문으로 나가자' },
     spots: {},                       // 문 앞에서 Space → 바로 복도(대사를 넣으려면 spots.door)
@@ -74,7 +74,7 @@ export const storySteps = [
   {
     // 기니의 방을 나온 뒤의 탑뷰 복도(games/hall). 끝의 문을 Space로 엽니다.
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
-    opening: [{ speaker: '안내', text: '방향키로 복도 끝의 문을 향해 이동하세요.\n기니를 쓰다듬으면 특별한 반응을 볼 수 있어요!' }],
+    opening: [{ speaker: '안내', text: '방향키로 복도 끝의 문을 향해 이동하세요.' }],
     door: [me('일단 여기가 어딘지부터 알아봐야겠기니기니!')],
   },
   {
