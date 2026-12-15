@@ -113,7 +113,7 @@ export const storySteps = [
     id: 'office-investigation', kind: 'explore', chapter: '06', title: '사장실 조사',
     satietyOnEnter: 60,
     opening: [{ speaker: '기니', text: '일단 눈에 띄는 것부터 살펴봐야겠기니~' }],
-    guide: [{ speaker: '안내', text: '사장이 기니와 체결한 부당계약의 증거를 찾으세요. [!]가 뜬 물건 가까이에서 Space로 조사해 보세요.' }],
+    guide: [{ speaker: '안내', text: '사장이 기니와 체결한 부당계약의 증거를 찾으세요.\n[!]가 뜬 물건 가까이에서 [Space]로 조사해 보세요.' }],
     complete: [
       me('이 정도면 충분한 증거가 되겠지기니?'),
       me('일단 중요한 자료부터 챙기자, 기니기니!'),
@@ -122,7 +122,7 @@ export const storySteps = [
       memo: [{ speaker: '메모', text: '금고 비밀번호는 까먹지 않게\n중요한 날짜 4자리로 해둬야겠어.\n일기에도 특별하게 적어두면\n고품격 아재개그는 나만 이해하겠지 ㅎㅎ' }],
       memoRead: [{ speaker: '기니', text: '일기에 금고 비밀번호 힌트가 있는 것 같다기니.' }],
       calendar: [
-        { speaker: '기니', text: '오늘도 돈이 들어오고, 늘 통장 잔고는 불어나네?' },
+        { speaker: '기니', text: '생: 생일 선물은\n일: 일 년 내내 기다려지는 법 ㅎㅎ' },
         { speaker: '기니', text: '윽 이 노잼 2행시는 뭐기니?' },
       ],
       safeWhere: [{ speaker: '기니', text: '금고가 과연 어디 있을까기니?' }], // 느낌표를 다 확인해도 커튼을 못 열었을 때

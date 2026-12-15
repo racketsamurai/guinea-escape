@@ -8,16 +8,16 @@ import { sound } from '../../app/sound.js';
 
 const GAME_WIDTH = 640;
 const GAME_HEIGHT = 360;
-const TIME_LIMIT = 25;
+const TIME_LIMIT = 30;
 const MOVE_SPEED = 150;
 const PLAYER_HALF_WIDTH = 14;
 const PLAYER_HALF_HEIGHT = 10;
-const FLASHLIGHT_RANGE = 72;
+const FLASHLIGHT_RANGE = 69;
 const FLASHLIGHT_HALF_ANGLE = Math.PI / 7;
 const FLASHLIGHT_RAYS = 14;
-const DARKNESS_ALPHA = 232;
-const PLAYER_FLASHLIGHT_RANGE = 48;
-const PLAYER_FLASHLIGHT_HALF_ANGLE = Math.PI / 6;
+const DARKNESS_ALPHA = 247;
+const PLAYER_FLASHLIGHT_RANGE = 48.5;
+const PLAYER_FLASHLIGHT_HALF_ANGLE = 35 * Math.PI / 180;
 const FLASHLIGHT_COLOR = [255, 223, 142];
 const FLASHLIGHT_ALPHA = 118;
 const GOAL_REACH = 18;
@@ -29,7 +29,7 @@ const GRID = 8; // 진행도(남은 거리) 계산 칸
 export const FLOOR = { x: 24, y: 108, w: 588, h: 228 };
 export const START = { x: 44, y: 316 }; // 하단 입구에서 시작
 export const GOAL = { x: 572, y: 118 }; // 배경 오른쪽 위 사장실 문 앞
-const GOAL_MARK_Y = 98; // 느낌표 아래끝(문 그림 위)
+const GOAL_MARK_Y = 102; // 느낌표 아래끝(문 그림 위)
 // 사장실 문짝 자리(코드 좌표). src = 배경 그림(960×540)에서 문짝 부분. 도착하면 이 문이 열리고 기니가 들어감
 const DOOR = { x: 560, y: 73, w: 27, h: 41, src: { x: 840, y: 110, w: 40, h: 61 } };
 const ENTER = { open: .45, speed: 60, hideY: 58, end: 1.75 }; // 문 열림(초), 걷는 빠르기, 이 높이 위로 가면 안 보임, 들어간 뒤 끝(초 이상)
@@ -50,26 +50,24 @@ export const FURNITURE_SIZE = {
 
 // 가구 배치(왼쪽 위 모서리 x, y)
 export const OFFICE_LAYOUT = [
-  { type: 'sofa', x: 30, y: 105 },
-  { type: 'sofa', x: 385, y: 133 },
-  { type: 'sofa', x: 435, y: 133 },
+  { type: 'sofa', x: 25, y: 108 },
+  { type: 'sofa', x: 340, y: 136 },
   { type: 'printer', x: 150, y: 100 },
-  { type: 'printer', x: 340, y: 305 },
-  { type: 'bookshelf', x: 24, y: 175 },
+  { type: 'printer', x: 275, y: 302 },
+  { type: 'bookshelf', x: 23, y: 175 },
   { type: 'bookshelf', x: 490, y: 220 },
   { type: 'bookshelf', x: 530, y: 220 },
   { type: 'bookshelf', x: 570, y: 220 },
-  { type: 'plant', x: 94, y: 100 },
-  { type: 'plant', x: 65, y: 175 },
-  { type: 'plant', x: 65, y: 195 },
-  { type: 'plant', x: 65, y: 215 },
-  { type: 'plant', x: 135, y: 260 },
-  { type: 'plant', x: 155, y: 260 },
-  { type: 'plant', x: 305, y: 120 },
-  { type: 'plant', x: 325, y: 120 },
-  { type: 'plant', x: 595, y: 112 },
+  { type: 'plant', x: 84, y: 108 },
+  { type: 'plant', x: 60.5, y: 183 },
+  { type: 'plant', x: 60.5, y: 203 },
+  { type: 'plant', x: 60.5, y: 223 },
+  { type: 'plant', x: 125, y: 268 },
+  { type: 'plant', x: 145, y: 268 },
+  { type: 'plant', x: 315, y: 128 },
+  { type: 'plant', x: 585, y: 120 },
   { type: 'desk-quad', x: 128, y: 155 },
-  { type: 'desk-quad', x: 300, y: 165 },
+  { type: 'desk-quad', x: 295, y: 169 },
   { type: 'desk-front', x: 190, y: 102 },
   { type: 'desk-front', x: 260, y: 102 },
   { type: 'desk-back', x: 370, y: 290 },
@@ -77,8 +75,11 @@ export const OFFICE_LAYOUT = [
 
 // 경비원 순찰 지점(여러 통로를 이어 순찰)
 export const GUARD_PATROLS = [
-  { speed: 35, route: [{ x: 100, y: 160 }, { x: 100, y: 270 }, { x: 44, y: 270 }, { x: 100, y: 270 }] }, // 책상과 왼쪽 책장 아래 통로를 돌아 순찰
-  { speed: 20, route: [{ x: 440, y: 118 }, { x: 480, y: 118 }] }, // 소파 위쪽 통로를 따라 순찰
+  { speed: 35, randomize: false, route: [
+    { x: 101, y: 160 }, { x: 101, y: 268 }, { x: 45, y: 268 },
+    { x: 45, y: 292 }, { x: 53, y: 300 }, { x: 93, y: 300 }, { x: 101, y: 292 },
+  ] }, // 아래쪽에서 U자로 돌아 순찰
+  { speed: 16, lightRange: 67, route: [{ x: 435, y: 139 }, { x: 577, y: 139 }] },
 ];
 
 // 배경 벽(손전등이 벽 너머로 새지 않게)
@@ -122,8 +123,10 @@ export function createMazeGame({
 }) {
   const furniture = OFFICE_LAYOUT.map((item) => ({ ...item, ...FURNITURE_SIZE[item.type] }));
   const blockers = [...WALLS, ...furniture];
-  const guards = guardPatrols.map(({ speed, route }) => ({
+  const guards = guardPatrols.map(({ speed, lightRange = FLASHLIGHT_RANGE, route, randomize = true }) => ({
     speed,
+    lightRange,
+    randomize,
     route,
     targetIndex: 1,
     direction: 1,
@@ -192,7 +195,7 @@ export function createMazeGame({
   const castLightRay = (guard, angle) => {
     const directionX = Math.cos(angle);
     const directionY = Math.sin(angle);
-    let distance = FLASHLIGHT_RANGE;
+    let distance = guard.lightRange;
     for (const blocker of WALLS) {
       const hit = rayRectDistance(guard.x, guard.y, directionX, directionY, distance, blocker);
       if (hit !== null) distance = hit;
@@ -249,12 +252,12 @@ export function createMazeGame({
     const dx = guard.x - x;
     const dy = guard.y - y;
     const distance = Math.hypot(dx, dy);
-    if (distance > PLAYER_FLASHLIGHT_RANGE + 8 && distance > FLASHLIGHT_RANGE) return false;
+    if (distance > PLAYER_FLASHLIGHT_RANGE + 8 && distance > guard.lightRange) return false;
     const playerSeesGuard = pointInLightCone(
       { x, y }, playerAngle, PLAYER_FLASHLIGHT_HALF_ANGLE, PLAYER_FLASHLIGHT_RANGE, guard,
     );
     const guardSeesPlayer = pointInLightCone(
-      guard, guard.angle, FLASHLIGHT_HALF_ANGLE, FLASHLIGHT_RANGE, { x, y },
+      guard, guard.angle, FLASHLIGHT_HALF_ANGLE, guard.lightRange, { x, y },
     );
     if (!playerSeesGuard || !guardSeesPlayer) return false;
     const rayX = dx / (distance || 1);
@@ -340,14 +343,16 @@ export function createMazeGame({
       return;
     }
 
-    guard.decisionSeconds -= dt;
-    if (guard.decisionSeconds <= 0) {
-      guard.decisionSeconds = 1.8 + nextGuardRandom(guard) * 3.2;
-      if (nextGuardRandom(guard) < 0.18) {
-        guard.waitSeconds = 0.35 + nextGuardRandom(guard) * 0.65;
-      } else if (nextGuardRandom(guard) < 0.58) {
-        guard.direction *= -1;
-        guard.targetIndex = (guard.targetIndex + guard.direction + guard.route.length) % guard.route.length;
+    if (guard.randomize) {
+      guard.decisionSeconds -= dt;
+      if (guard.decisionSeconds <= 0) {
+        guard.decisionSeconds = 1.8 + nextGuardRandom(guard) * 3.2;
+        if (nextGuardRandom(guard) < 0.18) {
+          guard.waitSeconds = 0.35 + nextGuardRandom(guard) * 0.65;
+        } else if (nextGuardRandom(guard) < 0.58) {
+          guard.direction *= -1;
+          guard.targetIndex = (guard.targetIndex + guard.direction + guard.route.length) % guard.route.length;
+        }
       }
     }
 
@@ -428,11 +433,11 @@ export function createMazeGame({
   const drawGuineaAtDoor = () => {
     if (hidden) return;
     const ctx = p.drawingContext;
-    if (!entering || !ctx) { drawGuinea(p, x, y, direction, 32, motion.pose); return; }
+    if (!entering || !ctx) { drawGuinea(p, x, y, direction, 30, motion.pose); return; }
     ctx.save(); ctx.beginPath();
     ctx.rect(DOOR.x, DOOR.y, DOOR.w, DOOR.h); ctx.rect(0, DOOR.y + DOOR.h, width, height);
     ctx.clip();
-    drawGuinea(p, x, y, direction, 32, motion.pose);
+    drawGuinea(p, x, y, direction, 30, motion.pose);
     ctx.restore();
   };
 
@@ -501,14 +506,14 @@ export function createMazeGame({
   const drawGuards = () => {
     p.noStroke();
     for (const guard of guards) {
-      const sprite = USE_CODE_MAZE_ART ? null : art.maze[`guard-${facing(guard.angle)}`]; // 현서 그림 48×48 → 코드 32
-      if (sprite) { p.image(sprite, Math.round(guard.x - 16), Math.round(guard.y - 16), 32, 32); continue; }
+      const sprite = USE_CODE_MAZE_ART ? null : art.maze[`guard-${facing(guard.angle)}`]; // 현서 그림 48×48 → 코드 36
+      if (sprite) { p.image(sprite, Math.round(guard.x - 18), Math.round(guard.y - 18), 36, 36); continue; }
       p.fill('#17161b');
-      p.rect(Math.round(guard.x - 7), Math.round(guard.y - 7), 14, 14);
+      p.rect(Math.round(guard.x - 8), Math.round(guard.y - 8), 16, 16);
       p.fill('#59627b');
-      p.rect(Math.round(guard.x - 5), Math.round(guard.y - 6), 10, 10);
+      p.rect(Math.round(guard.x - 6), Math.round(guard.y - 7), 12, 12);
       p.fill('#fff0d2');
-      p.rect(Math.round(guard.x + Math.cos(guard.angle) * 7 - 1), Math.round(guard.y + Math.sin(guard.angle) * 7 - 1), 3, 3);
+      p.rect(Math.round(guard.x + Math.cos(guard.angle) * 8 - 1), Math.round(guard.y + Math.sin(guard.angle) * 8 - 1), 3, 3);
     }
   };
 
