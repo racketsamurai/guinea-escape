@@ -69,13 +69,21 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .stage[data-screen="home"] .home-title,.stage[data-screen="home"] .home-pet,.stage[data-screen="home"] .home-board,.stage[data-screen="home"] #board-detail>*{pointer-events:auto}
 .home-pet{position:absolute;left:calc(var(--u)*var(--pet-x));top:calc(var(--u)*var(--pet-y));width:calc(var(--u)*var(--pet-w));height:calc(var(--u)*var(--pet-h));padding:0;border:0;background:transparent;touch-action:none;user-select:none}
 .home-pet,.home-pet:focus,.home-pet:focus-visible{outline:none;box-shadow:none}
+.home-pet{z-index:1} /* 판과 겹쳐도 기니를 누를 수 있게 */
+/* 홈 기니 캔버스(12/15): 오버레이(판·로고) 위, 페이드·처음으로 버튼 아래. 홈이 아니거나 판 상세 카드가 열리면 숨김/뒤로 */
+.home-pet-layer{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:2;pointer-events:none;image-rendering:pixelated}
+.stage:not([data-screen="home"]) .home-pet-layer{display:none}
+.stage[data-board-detail="1"] .home-pet-layer{z-index:1}
 /* 홈·이름 판(12/15): 안내·결과 카드(.brief-card)와 같은 나무 리본 제목 + 종이 몸통 + 검은 외곽선. 글자 크기는 5단계(15·18·21·30·48)만 */
 .home-title.brief-card{transform:none;height:auto;padding:0;display:block}
-.home-title.home-menu{left:calc(var(--u)*568);top:calc(var(--u)*244);width:calc(var(--u)*344)}
-.home-menu .brief-ribbon{padding:calc(var(--u)*16) calc(var(--u)*24) calc(var(--u)*18)}
-.home-title.home-menu .brief-ribbon h1{margin:0;font-size:calc(var(--u)*var(--t-display));line-height:1.15;letter-spacing:-.02em;color:var(--paper)}
-.home-menu .brief-body{padding:calc(var(--u)*20) calc(var(--u)*24) calc(var(--u)*22)}
-.home-menu .brief-start .btn{flex:1;height:calc(var(--u)*48);font-size:calc(var(--u)*var(--t-talk))}
+/* 홈(12/15): 카드 없이 로고 + 시작하기 + 안내. 로고는 assets/ui/title-logo.png(182×110 픽셀)를 2배(364×220)로, 가운데 x=740(예전 카드 자리) */
+.home-title.home-logo{left:calc(var(--u)*558);top:calc(var(--u)*196);width:calc(var(--u)*364);height:auto;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.home-logo h1{margin:0;line-height:0}
+.home-logo h1 img{display:block;width:calc(var(--u)*364);height:calc(var(--u)*220);image-rendering:pixelated}
+.home-title.home-logo .btn{width:auto;min-width:calc(var(--u)*160);margin-top:calc(var(--u)*16)}
+.home-logo .press-start{margin:calc(var(--u)*12) 0 0;font-size:calc(var(--u)*var(--t-small));line-height:1.5;color:var(--paper);
+  text-shadow:calc(var(--u)*1) 0 0 var(--outline),calc(var(--u)*-1) 0 0 var(--outline),0 calc(var(--u)*1) 0 var(--outline),0 calc(var(--u)*-1) 0 var(--outline),calc(var(--u)*2) calc(var(--u)*2) 0 var(--outline);
+  animation:brief-blink 1s steps(1) infinite}
 
 .home-title.name-panel{left:calc(var(--u)*436);top:calc(var(--u)*104);width:calc(var(--u)*500)}
 .home-title.name-panel .brief-ribbon h1.name-title{margin:calc(var(--u)*2) 0 0;font-size:calc(var(--u)*var(--t-title));line-height:1.2;white-space:nowrap;color:var(--paper)}
@@ -118,7 +126,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .brief-start .press{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);animation:brief-blink 1s steps(1) infinite}
 @keyframes brief-blink{50%{opacity:0}}
 @keyframes brief-bob{50%{transform:translateY(calc(var(--u)*-3))}}
-@media (prefers-reduced-motion: reduce){.brief-goal .bang,.brief-start .press{animation:none}}
+@media (prefers-reduced-motion: reduce){.brief-goal .bang,.brief-start .press,.home-logo .press-start{animation:none}}
 /* 결과 카드: 안내 카드와 같은 틀, 실패는 빨간 리본·×, 성공은 초록 ✓ */
 .result-card.lose .brief-ribbon{background:#8a3a37;box-shadow:inset 0 calc(var(--u)*-4) 0 #5e2523,inset 0 calc(var(--u)*3) 0 rgba(255,240,210,.18)}
 .result-card.lose .brief-ribbon h1{text-shadow:calc(var(--u)*3) calc(var(--u)*3) 0 #5e2523}

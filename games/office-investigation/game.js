@@ -1,5 +1,6 @@
 import { art } from '../../app/art.js';
 import { drawBang, drawGuinea, createGuineaMotion, guineaFacing, guineaHit } from '../../app/draw.js';
+import { createAside, drawAside } from '../../app/aside-bubble.js';
 import { talkKey } from '../../app/talk-keys.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
 import { sound } from '../../app/sound.js';
@@ -70,6 +71,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
   ];
   let x, y, direction, seen, talk, near, done, disposed, clock = 0;
   const motion = createGuineaMotion();
+  const aside = createAside(); // 이스터에그 혼잣말(일기장)
   let curtainOpen = false, safeOpen = false, keypadOpen = false, memoOpen = false, memoHintShown = false, diaryOpen = false;
   let keypadIndex = 0, keypadDelay = 0, codeInput = '', keypadDirectInput = false, diaryPage = 0, diaryRead = false;
   // 금고 힌트: 느낌표를 다 확인해도 커튼을 못 열었으면 1단계 → 그 뒤로도 30초(대화 없이 움직인 시간) 못 찾으면 2단계
@@ -480,7 +482,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
   function closeDiary() {
     diaryOpen = false;
     sound.play('interact');
-    if (diaryRead && !seen.has('diary')) addSeen('diary');
+    if (diaryRead && !seen.has('diary')) { aside.queue(step.asides?.diary); addSeen('diary'); } // 끝까지 처음 읽었을 때 한 번
   }
 
   function drawEmergencyLight() {
@@ -504,6 +506,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       codeInput = '';
       diaryPage = 0;
       diaryRead = false;
+      aside.reset();
       safeHint = safeHintClock = 0;
       say(step.opening, () => say(step.guide));
       publish();
@@ -571,6 +574,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
       }
       motion.update(dt, moved);
       updateSafeHint(dt);
+      aside.update(dt, !talk && !keypadOpen && !memoOpen && !diaryOpen);
       near = talk || keypadOpen || memoOpen || diaryOpen ? null : nearest();
       publish();
     },
@@ -584,6 +588,7 @@ export function createOfficeInvestigation({ p, onFinish, report, step = {} }) {
           drawBang(p, mark.x, mark.y, clock);
         });
       }
+      if (!talk && !keypadOpen && !memoOpen && !diaryOpen) drawAside(p, x, y, aside.text);
       if (keypadOpen) drawKeypad();
       if (memoOpen) drawMemo();
       if (diaryOpen) drawDiary();

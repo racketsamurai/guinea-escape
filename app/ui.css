@@ -176,7 +176,7 @@
 .loading-layer.in.out .loading-screen{opacity:0;transition:opacity .3s ease-in}
 @media (prefers-reduced-motion: reduce){.loading-layer .loading-screen{transition:none}.ld-dots i{animation:none}.ld-guinea,.ld-shadow{animation:none}}
 
-/* ── 엔딩 뒤 화면(12/14): 처음으로·명예의 전당·게임하기 (app/hall-view.js, app/main.js renderExtra) ── */
+/* ── 엔딩 뒤 화면(12/14): 처음으로·명예의 전당·미니게임 (app/hall-view.js, app/main.js renderExtra) ── */
 .stage textarea{cursor:text}
 .brief-card.extra-card{width:calc(var(--u)*760);z-index:5}
 .extra-card .brief-ribbon{padding:calc(var(--u)*8) calc(var(--u)*24) calc(var(--u)*10)}
@@ -198,6 +198,10 @@
 .hall-rank .r1 .rank{background:var(--gold);color:var(--outline)}.hall-rank .r2 .rank{background:#c9cdd6;color:var(--outline)}.hall-rank .r3 .rank{background:#c98a52;color:var(--outline)}
 .hall-rank .hall-name{flex:1;border-bottom:0;padding-block:0}
 .hall-rank .score{flex:none;min-width:calc(var(--u)*100);text-align:right;font-weight:700;color:var(--gold)}
+/* 12/15 내 자리: 이번 판 내 이름(사람 목록은 매 쪽 맨 위, 순위는 제자리 또는 맨 아래 한 칸)을 금색 띠로 */
+.hall-people li.me,.hall-rank li.me{background:rgba(232,188,108,.22);box-shadow:inset calc(var(--u)*4) 0 0 var(--gold)}
+.hall-rank li.me .rank{outline:calc(var(--u)*2) solid var(--gold);outline-offset:calc(var(--u)*-2)}
+.hall-rank li.pinned{border-top:calc(var(--u)*2) solid var(--gold);border-bottom:0} /* 내 등수가 다른 쪽에 있어 맨 아래에 붙은 칸 */
 .hall-empty{display:grid;place-items:center;align-content:center;gap:calc(var(--u)*12);height:100%;margin:0;text-align:center;line-height:1.7}
 .hall-foot{display:flex;justify-content:space-between;align-items:center;margin-top:calc(var(--u)*14)}
 .hall-pager{display:flex;align-items:center;gap:calc(var(--u)*10);font-size:calc(var(--u)*var(--t-body));font-weight:700}
@@ -220,7 +224,7 @@
 .hall-form .brief-start{margin-top:calc(var(--u)*4)}
 .hall-form .brief-start .btn{min-width:calc(var(--u)*150)}
 .hall-error{margin:0;color:#ffb4a8;text-align:center}
-/* 게임하기: 하드 모드 카드 두 장 */
+/* 미니게임: 하드 모드 카드 두 장 */
 .arcade-picks{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*18);margin-bottom:calc(var(--u)*18)}
 .arcade-pick{display:flex;flex-direction:column;gap:calc(var(--u)*10);min-height:calc(var(--u)*200);padding:calc(var(--u)*16) calc(var(--u)*18);text-align:left;background:var(--night);color:var(--light);border:calc(var(--u)*3) solid var(--outline);box-shadow:0 calc(var(--u)*4) 0 var(--outline);font:inherit}
 .arcade-pick b{font-size:calc(var(--u)*var(--t-talk));color:var(--gold)}

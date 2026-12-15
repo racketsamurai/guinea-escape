@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createHallStore, formatPlaytime, formatDodge, formatWhen, newestFirst, ranking, paginate, pageOfEntry, cleanComment, better, peoplePerPage } from '../app/hall-store.js';
+import { createHallStore, formatPlaytime, formatDodge, formatWhen, newestFirst, ranking, paginate, pageOfEntry, pinnedPages, cleanComment, better, peoplePerPage } from '../app/hall-store.js';
 import { hallPageCount, ARCADE } from '../app/hall-view.js';
 import { boardHtml, boardDetailHtml, BOARD_PAGE } from '../app/home-board.js';
 import { createFoodRound, HARD, HARD_FOODS, FOODS, hardFoodSeconds } from '../games/seed/round.js';
@@ -142,9 +142,9 @@ test('letter dodge HARD: "기" and "니" keep coming, it speeds up, and three hi
   assert.ok(runner.speed > 2);
 });
 
-test('ending: buttons read 처음으로 · 명예의 전당 · 게임하기(해골), it saves the player automatically, and it never goes home by itself', () => {
+test('ending: buttons read 처음으로 · 명예의 전당 · 미니게임(해골), it saves the player automatically, and it never goes home by itself', () => {
   const main = readFileSync(new URL('../app/main.js', import.meta.url), 'utf8');
-  assert.match(main, /button\('home', '처음으로'.*button\('hall', '명예의 전당'.*button\('arcade', `<span class="btn-label">\$\{pxIcon\(SKULL_ICON\)\}게임하기/);
+  assert.match(main, /button\('home', '처음으로'.*button\('hall', '명예의 전당'.*button\('arcade', `<span class="btn-label">\$\{pxIcon\(SKULL_ICON\)\}미니게임/);
   assert.doesNotMatch(main, /게임 즐기기/);
   assert.match(main, /run\.playMs = endingAt - run\.startedAt; autoRegister\(\);/);
   assert.ok(readFileSync(new URL('../assets/ui/icon-skull.png', import.meta.url)).length > 0);
@@ -167,7 +167,7 @@ test('register time reads as month, day, and hour:minute', () => {
   assert.equal(formatWhen('not a date'), '');
 });
 
-test('home hall board: newest clear first, 8 a page, numbered by clear order, with playtime; a name opens the detail card', () => {
+test('home hall board: first clear first, 8 a page, numbered by clear order, with playtime; a name opens the detail card', () => {
   const safe = (t) => String(t).replace(/[&<>"']/g, '');
   const button = (action, label) => `<button data-action="${action}">${label}</button>`;
   const entries = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, name: `기니${i}`, comment: i === 9 ? '최고!' : '', playtimeMs: 60000 * (i + 1), food: i === 9 ? 12 : null, dodgeMs: null, createdAt: new Date(2026, 11, 15, 10, i).toISOString() }));
@@ -175,10 +175,12 @@ test('home hall board: newest clear first, 8 a page, numbered by clear order, wi
   assert.deepEqual(newestFirst(entries).map((e) => e.id).slice(0, 2), ['p9', 'p8']);
   const first = boardHtml({ entries, page: 0 }, safe);
   assert.equal((first.match(/class="board-row"/g) ?? []).length, 8);
-  assert.match(first, /<span class="no">10<\/span><span class="nm">기니9<\/span><span class="tm">10분 0초<\/span>/);
+  assert.match(first, /^[^]*?<span class="no">1<\/span><span class="nm">기니0<\/span><span class="tm">1분 0초<\/span>/);
+  assert.doesNotMatch(first, /기니9/);
   assert.match(first, /1 \/ 2/);
   const second = boardHtml({ entries, page: 1 }, safe);
   assert.equal((second.match(/class="board-row"/g) ?? []).length, 2);
+  assert.match(second, /<span class="no">10<\/span><span class="nm">기니9<\/span>/);
   assert.match(boardHtml({ entries: [], page: 0 }, safe), /아직 아무도 없어요/);
   assert.match(boardHtml({ entries: null, loading: true }, safe), /불러오는 중/);
   const detail = boardDetailHtml({ entries, detail: 'p9' }, safe, button);
@@ -194,4 +196,27 @@ test('Supabase: a saved player can write their own comment later (token checked,
   assert.match(sql, /function public\.hall_comment\(p_id uuid, p_token uuid, p_comment text\)/);
   assert.match(sql, /left\(btrim\(coalesce\(p_comment, ''\)\), 60\)/);
   assert.match(sql, /grant execute on function public\.hall_comment\(uuid, uuid, text\) to anon/);
+});
+
+test('my row: pinned on top of every people page, and at the bottom of ranking pages that do not reach my place', () => {
+  const ids = (page) => page.map(({ item, pinned }) => (pinned ? '*' : '') + item);
+  const list = Array.from({ length: 20 }, (_, i) => i + 1);
+  // 사람 목록: 4명씩, 내 번호 7은 매 쪽 맨 위, 나머지는 순서대로 3명씩
+  const top = pinnedPages(list, (x) => x === 7, 4, 'top');
+  assert.deepEqual(ids(top[0]), ['*7', '1', '2', '3']);
+  assert.deepEqual(ids(top[1]), ['*7', '4', '5', '6']);
+  assert.deepEqual(ids(top[2]), ['*7', '8', '9', '10']);
+  assert.equal(top.length, 7);
+  // 순위: 4칸씩, 내 등수 11 → 11이 없는 쪽은 3명 + 맨 아래 나, 11이 있는 쪽은 제자리
+  const bottom = pinnedPages(list, (x) => x === 11, 4, 'bottom');
+  assert.deepEqual(ids(bottom[0]), ['1', '2', '3', '*11']);
+  assert.deepEqual(ids(bottom[1]), ['4', '5', '6', '*11']);
+  assert.deepEqual(ids(bottom[2]), ['7', '8', '9', '*11']);
+  assert.deepEqual(ids(bottom[3]), ['10', '11', '12', '13'], 'on my page I sit in my own place');
+  assert.deepEqual(ids(bottom[4]), ['14', '15', '16', '*11']);
+  assert.deepEqual(ids(bottom[6]), ['20', '*11']);
+  assert.deepEqual(bottom.flat().filter((x) => !x.pinned).map((x) => x.item), list, 'nobody is skipped');
+  // 내가 없으면 보통 쪽 나누기
+  assert.deepEqual(pinnedPages(list, () => false, 8, 'bottom').map((p) => p.length), [8, 8, 4]);
+  assert.equal(hallPageCount({ tab: 'people', entries: list.map((i) => ({ id: 'p' + i })) }, 'p7'), 2);
 });

@@ -7,6 +7,7 @@ import { LAYOUT as SEED } from '../seed/layout.js';
 import { createSatietyRush } from './rush.js';
 import { sound } from '../../app/sound.js';
 import { art } from '../../app/art.js';
+import { createAside, drawAside } from '../../app/aside-bubble.js';
 
 // 숙소 복도(탑뷰, 건물 안 곧은 복도). 먹이 게임 뒤 기니의 방(room-night)을 나온 다음 장면입니다.
 // (포만도 채우기 연출은 이제 room-night에서 합니다. 아래 1)은 step.satietyRush가 있을 때만)
@@ -149,8 +150,10 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
     if (near) drawKeyCap(p, 'Space', cx + 10, bottom - 18);
   }
 
+  const aside = createAside(); let passedCooler = false; // 이스터에그 혼잣말(정수기)
   return {
     start() {
+      aside.reset(); passedCooler = false;
       ({ x, y } = H.start); direction = 'right'; talk = null; near = false; opening = null; clock = 0; disposed = false; motion.reset();
       room = art.hall.back ?? paintHall(p);
       const m = SEED.gauge; // 먹이 게임의 세로 게이지 자리 그대로
@@ -196,6 +199,8 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
         direction = guineaFacing(input.x, input.y, direction);
       }
       motion.update(dt, moved);
+      if (!passedCooler && x >= H.cooler) { passedCooler = true; aside.queue(data.asides?.cooler); } // 정수기를 지나가면 혼잣말
+      aside.update(dt, !talk && !opening);
       near = !talk && !opening && Math.hypot(D.stand.x - x, D.stand.y - y) < H.reach;
       publish();
     },
@@ -206,7 +211,7 @@ export function createHallScene({ p, onFinish, report, step = {}, satiety = SATI
       drawDoor(cam);
       drawGuinea(p, x - cam, y, direction, 32, motion.pose);
       if (rush && !rush.done) rush.draw(p);
-      else if (!talk && !opening) drawMark(cam, near);
+      else if (!talk && !opening) { drawMark(cam, near); drawAside(p, x - cam, y, aside.text); }
       const fadeIn = Math.max(0, 1 - clock / .35), fadeOut = opening ? Math.max(0, Math.min(1, (opening.t - 1.1) / .5)) : 0, f = Math.max(fadeIn, fadeOut);
       if (f > 0) { const ctx = p.drawingContext; ctx.save(); ctx.globalAlpha = f; ctx.fillStyle = COLORS.void; ctx.fillRect(0, 0, 640, 360); ctx.restore(); }
     },

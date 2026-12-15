@@ -1,6 +1,6 @@
-import { ranking, paginate, peoplePerPage, PEOPLE_PAGE, RANK_PAGE, COMMENT_MAX, formatPlaytime, formatFood, formatDodge, formatWhen } from './hall-store.js';
+import { ranking, pinnedPage, pinnedPages, peoplePerPage, PEOPLE_PAGE, RANK_PAGE, COMMENT_MAX, formatPlaytime, formatFood, formatDodge, formatWhen } from './hall-store.js';
 
-// 엔딩 뒤 화면들의 HTML(명예의 전당·게임하기). 동작은 app/main.js가 data-action으로 받습니다.
+// 엔딩 뒤 화면들의 HTML(명예의 전당·미니게임). 동작은 app/main.js가 data-action으로 받습니다.
 // button(action, label, sub, opts)·safe(text)는 main.js의 공통 버튼·글자 이스케이프를 넘겨받습니다.
 
 // 하드 모드 두 개. icon = 제목 앞 픽셀 아이콘(해바라기씨 = 먹이 게임 그림, 글자 상자 = tools/build-icons.mjs)
@@ -22,20 +22,21 @@ export function recordRows(e, list, safe) {
 }
 export const commentBubble = (e, safe) => `<p class="hall-comment">${e.comment ? safe(e.comment) : '<span class="muted">남긴 소감이 없어요.</span>'}</p>`;
 // 지금 탭의 전체 쪽 수(쪽 넘기기 범위)
-export function hallPageCount({ tab = 'people', entries }) {
+// 사람 목록은 등록 순(먼저 깬 사람부터) + 이번 판 내 이름은 매 쪽 맨 위, 순위는 내 등수가 안 보이는 쪽에서 맨 아래 한 칸(hall-store.js pinnedPages)
+export function hallPageCount({ tab = 'people', entries }, meId = null) {
   const list = entries ?? [];
-  if (tab === 'people') return Math.max(1, Math.ceil(list.length / peoplePerPage()));
-  return Math.max(1, Math.ceil(ranking(list, ARCADE[tab]?.field).length / RANK_PAGE));
+  if (tab === 'people') return pinnedPages(list, (e) => e.id === meId, peoplePerPage(), 'top').length;
+  return pinnedPages(ranking(list, ARCADE[tab]?.field), (r) => r.entry.id === meId, RANK_PAGE, 'bottom').length;
 }
 
 export function createHallView({ button, safe }) {
   const card = (cls, kicker, title, body) => `<div class="dim-back"></div><section class="brief-card extra-card ${cls}" role="dialog" aria-modal="true" aria-labelledby="extra-title"><header class="brief-ribbon"><span class="chapter">${kicker}</span><h1 id="extra-title">${title}</h1></header><div class="brief-body">${body}</div></section>`;
   const personButton = (entry, me) => `<button type="button" class="hall-name${entry.id === me ? ' me' : ''}" data-action="hall-person" data-id="${safe(entry.id)}">${safe(entry.name)}</button>`;
 
-  // 게임하기: 하드 모드 두 개 고르기
+  // 미니게임: 하드 모드 두 개 고르기
   function arcadeMenu(run) {
     const pick = (game, primary) => `<button type="button" class="arcade-pick" data-action="arcade-${game.id}"${primary ? ' data-primary' : ''}><b>${pxIcon(game.icon)}${game.title}</b><ul>${game.rules.map((r) => `<li>${safe(r)}</li>`).join('')}</ul><span class="best">내 최고 · ${safe(game.format(run[game.field]))}</span></button>`;
-    return card('arcade-card', 'BONUS STAGE', `${pxIcon(SKULL_ICON)}게임하기`, `<div class="arcade-picks">${pick(ARCADE.food, true)}${pick(ARCADE.dodge)}</div><div class="brief-start">${button('extra-back', '뒤로', false, { alt: true, mark: false })}</div>`);
+    return card('arcade-card', 'BONUS STAGE', `${pxIcon(SKULL_ICON)}미니게임`, `<div class="arcade-picks">${pick(ARCADE.food, true)}${pick(ARCADE.dodge)}</div><div class="brief-start">${button('extra-back', '뒤로', false, { alt: true, mark: false })}</div>`);
   }
   // 하드 모드 한 판 결과
   function arcadeResult({ game, score, best, newBest, registered, saveNote }) {
@@ -65,12 +66,12 @@ export function createHallView({ button, safe }) {
       if (e) return card('hall-card', 'HALL OF FAME', safe(e.name), `${hallDetail(e, list)}<div class="hall-foot"><div class="hall-pager"></div><div class="hall-acts">${button('hall-list', '목록으로', false, { mark: false })}</div></div>`);
     }
     if (tab === 'people') {
-      const p = paginate(list, page, peoplePerPage());
-      const board = list.length ? `<ol class="hall-people" style="--rows:${PEOPLE_PAGE.rows};--cols:${PEOPLE_PAGE.cols}">${p.items.map((e) => `<li>${personButton(e, run.entry?.id)}</li>`).join('')}</ol>` : '<p class="hall-empty">아직 아무도 없어요. 첫 번째로 이름을 남겨 보세요!</p>';
+      const meId = run.entry?.id, p = pinnedPage(list, (e) => e.id === meId, peoplePerPage(), 'top', page);
+      const board = list.length ? `<ol class="hall-people" style="--rows:${PEOPLE_PAGE.rows};--cols:${PEOPLE_PAGE.cols}">${p.items.map(({ item: e, pinned }) => `<li${e.id === meId ? ` class="me${pinned ? ' pinned' : ''}"` : ''}>${personButton(e, meId)}</li>`).join('')}</ol>` : '<p class="hall-empty">아직 아무도 없어요. 첫 번째로 이름을 남겨 보세요!</p>';
       return card('hall-card', 'HALL OF FAME', '명예의 전당', `${tabs}<div class="hall-board">${board}</div>${offline}${foot(pager(p))}`);
     }
-    const game = ARCADE[tab], ranked = ranking(list, game.field), p = paginate(ranked, page, RANK_PAGE);
-    const board = ranked.length ? `<ol class="hall-rank">${p.items.map(({ rank, entry }) => `<li class="r${rank}"><span class="rank">${rank}</span>${personButton(entry, run.entry?.id)}<span class="score">${safe(game.format(entry[game.field]))}</span></li>`).join('')}</ol>` : `<p class="hall-empty">아직 ${game.title} 기록이 없어요.<br>엔딩 화면의 '게임하기'에서 도전해 보세요!</p>`;
+    const meId = run.entry?.id, game = ARCADE[tab], ranked = ranking(list, game.field), p = pinnedPage(ranked, (r) => r.entry.id === meId, RANK_PAGE, 'bottom', page);
+    const board = ranked.length ? `<ol class="hall-rank">${p.items.map(({ item: { rank, entry }, pinned }) => `<li class="r${rank}${entry.id === meId ? ' me' : ''}${pinned ? ' pinned' : ''}"><span class="rank">${rank}</span>${personButton(entry, meId)}<span class="score">${safe(game.format(entry[game.field]))}</span></li>`).join('')}</ol>` : `<p class="hall-empty">아직 ${game.title} 기록이 없어요.<br>엔딩 화면의 '미니게임'에서 도전해 보세요!</p>`;
     return card('hall-card', 'HALL OF FAME', '명예의 전당', `${tabs}<div class="hall-board">${board}</div>${offline}${foot(pager(p))}`);
   }
   // 한 사람: 소감 + 기록(등록한 날짜·시간까지)

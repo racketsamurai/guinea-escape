@@ -1,5 +1,5 @@
 // 버튼·제목 앞 작은 아이콘(픽셀 12×12, 1배 PNG)을 만듭니다: node tools/build-icons.mjs
-//  assets/ui/icon-skull.png  = 엔딩 '게임하기' 버튼(하드 모드)
+//  assets/ui/icon-skull.png  = 엔딩 '미니게임' 버튼(하드 모드)
 //  assets/ui/icon-letter.png = 글자 피하기 HARD(기자회견에서 날아오는 빨간 글자 상자, 안에 '기')
 // 먹이 게임 HARD는 먹이 게임의 해바라기씨 그림(assets/food/icon-seed.png)을 그대로 씁니다.
 // 화면에서는 2배(24×24)로 키우고 image-rendering: pixelated로 그립니다(app/ui.css .px-icon).

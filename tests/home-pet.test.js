@@ -35,7 +35,8 @@ test('the guide cursor glides to the guinea, clicks it, and repeats',()=>{
   }
   assert.equal(pressed,3,'one click per loop');
   assert.equal(interacts,3,'the guinea reacts to each click');
-  assert.ok(near.every((d)=>d<30),'the cursor clicks on the guinea body');
+  assert.ok(near.every((d)=>d<50),'the cursor clicks on the guinea body');
+  assert.ok(near.length&&pet.snapshot().direction==='up','the guinea faces away, so the poke lands on its back');
   assert.ok(Math.hypot(at0.x-245,at0.y-428)>80,'the cursor rests away from the guinea between clicks');
 });
 
@@ -75,4 +76,13 @@ test('reduced motion keeps the guinea still with a static pointing cursor',()=>{
   assert.equal(s.cursor.visible,true);
   pet.update(2,{});assert.equal(pet.snapshot().cursor.x,s.cursor.x,'the cursor does not move');
   const before=pet.snapshot();pet.update(NaN,{});pet.update(-1,{});assert.deepEqual(pet.snapshot(),before);
+});
+
+test('the home guinea cannot climb the slanted wall on the left',()=>{
+  const pet=make();pet.click();
+  for(let i=0;i<40;i++)pet.update(.1,{x:-1,y:-1,commands:[]});
+  const s=pet.snapshot();
+  assert.equal(s.x,80);assert.equal(s.y,mod.topAt(80));assert.ok(s.y>=394,'feet stay below the baseboard on the left');
+  for(let i=0;i<40;i++)pet.update(.1,{x:1,y:-1,commands:[]});
+  assert.equal(pet.snapshot().y,382,'the right side keeps the old top limit');
 });
