@@ -43,7 +43,7 @@ export const storySteps = [
       mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('이 얼굴… 어제 보던 그 기니잖아.', 'mirrorCalm'), me('말도 안 돼. 내가 기니가 되어버렸다기니?', 'mirrorCalm')] },
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('그렇게 유명한데 잔액이 3만 2천 원이라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('밥도 직접 해결하라고?')],
       bowl: [me('먹을 게 하나도 없다기니…')],
-      leave: { closeup: true, lines: [me('꿈이 아니었다니… 내가 진짜 기니라니…', 'realize'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다른데…', 'realize'), me('일단 배부터 채워야겠기니!', 'weak'), me('건초가 왜 이렇게 맛있어 보인다기니?'), me('기니가 되어서 그런가… 기니?')] }, // 먹이 게임 전이라 낮 방
+      leave: { closeup: true, lines: [me('아무리 봐도 내가 기니가 된 것 같아.', 'realize'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다른데…', 'realize'), me('일단 배부터 채워야겠기니!', 'weak'), me('건초가 왜 이렇게 맛있어 보인다기니?'), me('기니가 되어서 그런가… 기니?')] }, // 먹이 게임 전이라 낮 방
     },
   },
   {
@@ -115,8 +115,8 @@ export const storySteps = [
     opening: [{ speaker: '기니', text: '일단 눈에 띄는 것부터 살펴봐야겠기니~' }],
     guide: [{ speaker: '안내', text: '사장이 기니와 체결한 부당계약의 증거를 찾으세요. [!]가 뜬 물건 가까이에서 Space로 조사해 보세요.' }],
     complete: [
-      me('이 정도면 충분한 증거가 되겠지기니?'),
-      me('일단 중요한 자료부터 챙기자, 기니!'),
+      me('이 정도면 충분한 증거가 되겠지?'),
+      me('일단 중요한 자료부터 챙기자.'),
     ],
     spots: {
       memo: [{ speaker: '메모', text: '금고 비밀번호는 까먹지 않게\n중요한 날짜 4자리로 해둬야겠어.\n일기에도 특별하게 적어두면\n고품격 아재개그는 나만 이해하겠지 ㅎㅎ' }],
@@ -156,7 +156,8 @@ export const storySteps = [
       me('사람들에게 알려야겠기니!', 'safeOpenCalm'),
       { speaker: 'SNS', text: '화려해 보이는 제 삶의 진짜 모습은 달랐습니다. 수많은 활동 끝에 제가 받은 정산금은 단 20,260원이었습니다.', look: 'disclosurePhone' },
       { speaker: '속보', text: '인기 스타 기니, 충격 폭로… “정산금 단 20,260원”', look: 'breakingNews' },
-      me('좋아, 이제 내가 나서서 말해야겠다, 기니!', 'pressAnnouncement'), // 기자회견 예고 기사(제목은 그림에 적혀 있어 대사로 반복하지 않음)
+      { speaker: '속보', text: '‘정산금 폭로’ 기니, 직접 입 연다… 긴급 기자회견 예정', look: 'pressAnnouncement' }, // 기자회견 예고 기사
+      me('좋아, 이제 내가 나서서 말해야겠다, 기니!', 'pressAnnouncement'),
     ],
   },
   {
