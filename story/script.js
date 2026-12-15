@@ -6,7 +6,7 @@
 const me = (text, look) => ({ speaker: '기니', text, ...(look && { look }) });
 // 기니 말투(12/15 윤정): 기니들은 원래 이렇게 말한다는 설정.
 //  · 붙임: 기니 몸으로 하는 혼잣말 중 놀람·투덜·기쁨·궁금함·결심, 슈퍼스타 기니의 SNS와 말, 기니대학교 소식
-//  · 안 붙임: 사람일 때(프롤로그·사람 엔딩의 '나'), 뉴스·안내·메모, 단서와 증거를 읽고 따지는 말, 조용하고 진지한 말(폭로 글·마지막 고민·연설)
+//  · 안 붙임: 사람일 때(프롤로그·사람 엔딩의 '나'), 뉴스·안내·메모, 단서와 증거를 읽고 따지는 말, 차분히 상황을 받아들이거나 다음 할 일을 정하는 말, 조용하고 진지한 말(폭로 글·마지막 고민·연설)
 export const storySteps = [
   {
     // 프롤로그: 현재 있는 SNS 사진 4장을 재사용합니다.
@@ -41,9 +41,9 @@ export const storySteps = [
     objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '밥그릇을 확인해보자' },
     spots: {
       mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('이 얼굴… 어제 보던 그 기니잖아.', 'mirrorCalm'), me('말도 안 돼. 내가 기니가 되어버렸다기니?', 'mirrorCalm')] },
-      phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('그렇게 유명한데 잔액이 3만 2천 원이라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('밥도 직접 해결하라고? 기니?!')],
+      phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('그렇게 유명한데 잔액이 3만 2천 원이라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('밥도 직접 해결하라고?')],
       bowl: [me('먹을 게 하나도 없다기니…')],
-      leave: { closeup: true, lines: [me('꿈이 아니었다기니… 내가 진짜 기니라니…', 'realize'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다른데…', 'realize'), me('일단 배부터 채워야겠기니!', 'weak'), me('건초가 왜 이렇게 맛있어 보인다기니?'), me('기니가 되어서 그런가… 기니?')] }, // 먹이 게임 전이라 낮 방
+      leave: { closeup: true, lines: [me('꿈이 아니었다니… 내가 진짜 기니라니…', 'realize'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다른데…', 'realize'), me('일단 배부터 채워야겠기니!', 'weak'), me('건초가 왜 이렇게 맛있어 보인다기니?'), me('기니가 되어서 그런가… 기니?')] }, // 먹이 게임 전이라 낮 방
     },
   },
   {
@@ -78,15 +78,15 @@ export const storySteps = [
     // 기니의 방을 나온 뒤의 탑뷰 복도(games/hall). 끝의 문을 Space로 엽니다.
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
     opening: [{ speaker: '안내', text: '방향키로 복도 끝의 문을 향해 이동하세요.' }],
-    door: [me('일단 여기가 어딘지부터 알아봐야겠기니기니!')],
+    door: [me('일단 여기가 어딘지부터 알아봐야겠어.')],
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 사무실',
     lines: [
       { speaker: '기니', text: '여긴 회사 사무실인가기니?', aside: '늦은 밤 — 사무실', look: 'corridor' },
       { speaker: '기니', text: '아직 사람이 남아 있다기니기니…', look: 'corridorSneak' },
-      { speaker: '기니', text: '저쪽이 사장실인 것 같은데.', aside: '사무실 안쪽', look: 'corridorSneak' },
-      { speaker: '기니', text: '기니의 방에서 본 것도 그렇고… 사장실에 가서 확인해 봐야겠기니!', look: 'corridorSneak' },
+      { speaker: '기니', text: '저쪽이 사장실인 것 같다기니.', aside: '사무실 안쪽', look: 'corridorSneak' },
+      { speaker: '기니', text: '기니의 방에서 본 것도 그렇고… 사장실에 가서 확인해 봐야겠어.', look: 'corridorSneak' },
     ],
   },
   {
