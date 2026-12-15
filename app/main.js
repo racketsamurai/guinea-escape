@@ -388,7 +388,7 @@ function render(next) {
   }
 }
 // 엔딩 팝업 버튼(12/15): 처음으로 · 명예의 전당(주 버튼, Space) · 미니게임(해골 아이콘). 세 칸 같은 너비
-const endingButtons = () => button('home', '처음으로', false, { alt: true, mark: false }) + button('hall', '명예의 전당', false, { mark: false }) + button('arcade', `<span class="btn-label">${pxIcon(SKULL_ICON)}미니게임</span>`, false, { alt: true, mark: false });
+const endingButtons = () => button('home', '처음으로', false, { alt: true, mark: false }) + button('arcade', `<span class="btn-label">${pxIcon(SKULL_ICON)}미니게임</span>`, false, { alt: true, mark: false }) + button('hall', '명예의 전당', false, { mark: false }); // 처음으로 · 미니게임 · 명예의 전당(12/15)
 // 엔딩 팝업(12/15): 안내·결과 카드와 같은 나무 리본 + 종이 몸통. 왼쪽 위에 두어 가운데 정문(샤)을 가리지 않음.
 // 기니 엔딩 = 기니들이 플레이어 이름에게 고마워함(줄 나눔 app/ending-crowd.js endingLines), 사람 엔딩 = 다시 돌아온 일상
 const endingPopup = () => {
