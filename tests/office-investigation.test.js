@@ -1039,3 +1039,37 @@ test('the closed curtains hang still in straight folds and fold into the tied sh
   }
 });
 const PROPS_CURTAIN_X = 140;
+
+test('after reading the whole diary, Guinea mutters the boss-diary line for 3 seconds once', () => {
+  const line = '사장은 안 어울리게 무슨 일기니';
+  const context = setup({ spots: {}, complete: [], asides: { diary: line } });
+  const { spots } = OFFICE_INVESTIGATION;
+  const shown = () => context.textCalls.some(([value]) => value === line);
+  walkTo(context, spots.memo.x, spots.memo.y);
+  interact(context); interact(context); interact(context);
+  walkTo(context, spots.diary.x, spots.diary.y);
+  interact(context);
+  for (let page = 0; page < 5; page++) interact(context);
+  context.textCalls.length = 0;
+  interact(context); // 마지막 쪽에서 닫기
+  // 닫으면 이어지는 대사(금고 3분)가 있으면 그게 끝난 뒤에 뜸
+  for (let i = 0; i < 4 && context.reports.at(-1)?.talk; i++) interact(context);
+  context.textCalls.length = 0;
+  update(context);
+  assert.ok(shown(), 'the line appears once the diary is closed and no talk is open');
+  for (let i = 0; i < 90; i++) update(context);
+  context.textCalls.length = 0;
+  update(context);
+  assert.equal(shown(), true, 'still there before 3 seconds');
+  for (let i = 0; i < 12; i++) update(context);
+  context.textCalls.length = 0;
+  update(context);
+  assert.equal(shown(), false, 'gone after about 3 seconds');
+  walkTo(context, spots.diary.x, spots.diary.y);
+  interact(context);
+  for (let page = 0; page < 6; page++) interact(context);
+  for (let i = 0; i < 4; i++) update(context);
+  context.textCalls.length = 0;
+  update(context);
+  assert.equal(shown(), false, 'reading it again does not repeat the line');
+});

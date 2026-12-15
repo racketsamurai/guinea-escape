@@ -1,4 +1,5 @@
 import { drawGuinea, drawBang, drawKeyCap, KEYCAP, createGuineaMotion, guineaFacing, guineaHit } from '../../app/draw.js';
+import { createAside, drawAside } from '../../app/aside-bubble.js';
 import { HUD, HUD_ROW, GAUGE, hudRowY } from '../../app/gauge.js';
 import { talkKey } from '../../app/talk-keys.js';
 import { COLORS, TEXT } from '../../app/game-theme.js';
@@ -56,6 +57,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {}, satiet
   const objectives = data.objectives ?? {};
   let x, y, direction, seen, talk, near, done, disposed, card, clock = 0; // card = 처음 움직이기 전 안내 오버레이(Space·클릭으로 닫음)
   const motion = createGuineaMotion();
+  const aside = createAside(); // 이스터에그 혼잣말(거울)
 
   const say = (group, then) => {
     const lines = Array.isArray(group) ? group : group?.lines;
@@ -87,7 +89,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {}, satiet
         onFinish({ success: true, score: sequence.length, reason: '' });
       }));
     }
-    say(spotLines[id], () => seen.add(id));
+    say(spotLines[id], () => { seen.add(id); aside.queue(data.asides?.[id]); });
   }
 
   function publish() {
@@ -213,7 +215,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {}, satiet
   return {
     start() {
       ({ x, y } = data.start ?? R.start);
-      direction = data.start?.direction ?? 'up'; seen = new Set(); near = null; done = false; disposed = false; motion.reset();
+      direction = data.start?.direction ?? 'up'; aside.reset(); seen = new Set(); near = null; done = false; disposed = false; motion.reset();
       card = false;
       const begin = () => say(data.opening, () => { if (data.guideOverlay) card = true; else say(data.guide); });
       const m = SEED.gauge; // 먹이 게임의 세로 게이지 자리 그대로
@@ -256,6 +258,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {}, satiet
         direction = guineaFacing(input.x, input.y, direction);
       }
       motion.update(dt, moved);
+      aside.update(dt, !talk && !card);
       near = talk || card ? null : nearest();
       publish();
     },
@@ -266,7 +269,7 @@ export function createRoomScene({ p, onFinish, report, step, assets = {}, satiet
       drawReflection();
       drawGuinea(p, x, y, direction, 32, motion.pose);
       if (rush && !rush.done) { rush.draw(p); return; }
-      if (!talk && !card && !done) drawMarker(currentTarget());
+      if (!talk && !card && !done) { drawMarker(currentTarget()); drawAside(p, x, y, aside.text); }
       if (card) drawGuide();
     },
     // 기니를 누르면 움찔(살펴보기 동작). 소리는 app/main.js가 냄

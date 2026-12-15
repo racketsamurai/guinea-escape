@@ -39,6 +39,8 @@ export const storySteps = [
     sequence: ['mirror', 'phone', 'bowl'],
     exit: 'bowl', // 밥그릇을 살펴보면(대사 → leave 대사) 이 장면이 끝나고 바로 먹이 게임(02 한 입의 용기)
     objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '밥그릇을 확인해보자' },
+    // 이스터에그 혼잣말 말풍선(app/aside-bubble.js, 3초): 거울 대사가 끝나면
+    asides: { mirror: '기니.. 안 기니..' },
     spots: {
       mirror: { closeup: true, lines: [me('뭐야… 이게 나야…?', 'mirror'), me('이 얼굴… 어제 보던 그 기니랑 똑같다기니…', 'mirrorCalm'), me('말도 안 돼. 내가 기니가 되어버렸다기니?', 'mirrorCalm')] },
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('그렇게 유명한데 잔액이 3만 2천 원이라고? 기니기니?!'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('밥도 직접 해결하라는 거기니?')],
@@ -79,6 +81,8 @@ export const storySteps = [
     id: 'hall', kind: 'explore', chapter: '02', title: '숙소 복도',
     opening: [{ speaker: '안내', text: '방향키로 복도 끝의 문을 향해 이동하세요.' }],
     door: [me('일단 여기가 어딘지부터 알아봐야겠기니!')],
+    // 이스터에그 혼잣말 말풍선(3초): 정수기 앞을 지나가면
+    asides: { cooler: '복도가 뭐가 이렇게 기니' },
   },
   {
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 사무실',
@@ -112,6 +116,8 @@ export const storySteps = [
   {
     id: 'office-investigation', kind: 'explore', chapter: '06', title: '사장실 조사',
     satietyOnEnter: 60,
+    // 이스터에그 혼잣말 말풍선(3초): 일기장을 끝까지 읽고 닫은 뒤(이어지는 대사가 있으면 그다음)
+    asides: { diary: '사장은 안 어울리게 무슨 일기니' },
     opening: [{ speaker: '기니', text: '일단 눈에 띄는 것부터 살펴봐야겠기니~' }],
     guide: [{ speaker: '안내', text: '사장이 기니와 체결한 부당계약의 증거를 찾으세요. [!]가 뜬 물건 가까이에서 Space로 조사해 보세요.' }],
     complete: [
