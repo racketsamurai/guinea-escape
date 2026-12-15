@@ -587,6 +587,7 @@ async function boot() {
       script.addEventListener('error', () => reject(new Error('p5.js를 불러오지 못했어요. npm install 후 다시 실행해 주세요.')), {once:true});
     });
   }
+  let petLayer = null; // 홈 기니 전용 캔버스(판 앞)
   new window.p5((p) => {
     pInst = p;
     p.setup = async () => {
@@ -594,6 +595,12 @@ async function boot() {
         const canvas = p.createCanvas(SCREEN.width,SCREEN.height); canvas.parent('canvas-root'); // 960×540
         canvas.elt.setAttribute('role','img'); canvas.elt.setAttribute('aria-label','기니의 탈출 작전 게임 장면');
         p.pixelDensity(1); p.noSmooth();
+        // 홈 기니는 따로 투명 캔버스에 그려 명예의 전당 판(DOM)보다 앞에 둡니다(12/15). 판 상세 카드가 열리면 그 뒤로(style.css .home-pet-layer)
+        try {
+          petLayer = p.createGraphics(SCREEN.width, SCREEN.height); petLayer.pixelDensity(1); petLayer.noSmooth();
+          petLayer.elt.id = 'home-pet-layer'; petLayer.elt.className = 'home-pet-layer'; petLayer.elt.setAttribute('aria-hidden', 'true'); petLayer.elt.style.display = '';
+          $('overlay').after(petLayer.elt);
+        } catch { petLayer = null; } // 안 되면 예전처럼 배경 캔버스에
         applyTheme($('stage'));                       // game-theme.js 값 → CSS 변수
         try { await document.fonts?.load?.(`12px ${FONT.family}`); p.textFont(FONT.family); } catch {} // 캔버스 글자도 같은 픽셀 글꼴
         // 현서 그림 불러오기(없는 그림은 각 게임의 임시 그림으로 대신). 대사 일러스트는 미리 받아 둡니다.
@@ -642,7 +649,7 @@ async function boot() {
           }
           const pet=homePet.snapshot();
           backdrop(p,pictures.homeEmpty??pictures.home);
-          drawHomePet(p,pet,{reduced:homeReduced});
+          if(petLayer){petLayer.clear();drawHomePet(petLayer,pet,{reduced:homeReduced});}else drawHomePet(p,pet,{reduced:homeReduced});
           syncHomePetButton($('home-pet'),pet);
           Object.assign($('stage').dataset,{petPhase:pet.phase,petOwner:pet.owner,petX:String(Math.round(pet.x)),petY:String(Math.round(pet.y)),petMode:pet.pose.mode});
         } else backdrop(p,pictures.home);

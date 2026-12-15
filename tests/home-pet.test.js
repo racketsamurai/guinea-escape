@@ -77,3 +77,12 @@ test('reduced motion keeps the guinea still with a static pointing cursor',()=>{
   pet.update(2,{});assert.equal(pet.snapshot().cursor.x,s.cursor.x,'the cursor does not move');
   const before=pet.snapshot();pet.update(NaN,{});pet.update(-1,{});assert.deepEqual(pet.snapshot(),before);
 });
+
+test('the home guinea cannot climb the slanted wall on the left',()=>{
+  const pet=make();pet.click();
+  for(let i=0;i<40;i++)pet.update(.1,{x:-1,y:-1,commands:[]});
+  const s=pet.snapshot();
+  assert.equal(s.x,80);assert.equal(s.y,mod.topAt(80));assert.ok(s.y>=394,'feet stay below the baseboard on the left');
+  for(let i=0;i<40;i++)pet.update(.1,{x:1,y:-1,commands:[]});
+  assert.equal(pet.snapshot().y,382,'the right side keeps the old top limit');
+});

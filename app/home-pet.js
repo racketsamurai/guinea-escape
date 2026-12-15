@@ -6,6 +6,9 @@ import { createGuineaMotion, guineaFacing } from './draw.js';
 export const HOME_PET = {
   start:{x:245,y:428},size:144,speed:140,
   walk:{left:80,right:356,top:382,bottom:450},
+  // 왼쪽 벽 아래 걸레받이가 오른쪽으로 갈수록 올라가는 사선이라, 위쪽 한계도 x에 따라 바꿈(12/15: 벽을 타지 않게).
+  // 발끝(가운데+58)이 바닥 시작선(대략 460-0.18x)보다 6px 아래 → y ≥ 408-0.18x
+  wallFoot:{y0:408,slope:-.18},
   float:{amp:5,speed:2.2},   // 둥실둥실: 위아래 5px, 약 2.9초에 한 번
   hop:{time:.32,height:12},  // 눌렸을 때 폴짝
   // 안내 커서 한 바퀴(초): 쉬기 → 기니 쪽으로 이동 → 클릭 → 돌아가기 → 쉬기
@@ -15,6 +18,8 @@ export const HOME_PET = {
 const KEYS=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','KeyE']);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const ease=(q)=>q*q*(3-2*q);
+// 이 x에서 올라갈 수 있는 가장 위(벽 사선 아래)
+export const topAt=(x)=>Math.max(HOME_PET.walk.top,Math.ceil(HOME_PET.wallFoot.y0+HOME_PET.wallFoot.slope*x));
 
 // 홈과 닉네임 패널이 하나의 인스턴스를 공유합니다. 화면(DOM)이 바뀌어도 위치는 그대로입니다.
 export function createHomePet({reduced=false}={}) {
@@ -44,7 +49,7 @@ export function createHomePet({reduced=false}={}) {
       const length=Math.hypot(dx,dy)||1,w=HOME_PET.walk;
       if(moving) {
         x=clamp(x+dx/length*HOME_PET.speed*dt,w.left,w.right);
-        y=clamp(y+dy/length*HOME_PET.speed*dt,w.top,w.bottom);
+        y=clamp(y+dy/length*HOME_PET.speed*dt,topAt(x),w.bottom);
         direction=guineaFacing(dx,dy,direction);
       }
       motion.update(dt,moving);
