@@ -198,7 +198,7 @@ export const storySteps = [
       { speaker: 'SNS', text: '오랜만에 팬분들을 만나요. 모두 놀러 오세요!', look: 'humanFanmeeting' },
       { speaker: '나', text: '이건 꼭 가야지.', look: 'scroll' },
       { speaker: '슈퍼스타 기니', text: '와 줘서 고마워요!', look: 'fanmeeting' }, // '기니'로 쓰면 이름표에 플레이어 이름이 나옴
-      { speaker: '나', text: '잘 지내고 있네. 다행이다.', look: 'polaroid' },
+      { speaker: '나', text: '기니야, 앞으로 부당계약 당하지 말고 행복하게 살아야 한다~', look: 'polaroid' },
     ],
   },
   {
