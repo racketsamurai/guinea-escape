@@ -66,7 +66,7 @@ export const storySteps = [
     night: true,                     // 방을 노을빛으로 물들임(games/room/game.js drawSunset)
     start: { x: 416, y: 250, direction: 'down' }, // 밥그릇 바로 앞에서 시작
     satietyRush: true,               // 들어올 때 포만도가 바로 전 값 → 지금 값으로 채워지는 연출(games/hall/rush.js)
-    opening: { closeup: true, lines: [me('후, 이제 좀 살겠다.', 'sunset'), me('아, 벌써 어두워졌네? 밖으로 나가볼까?')] }, // 저녁 노을 방 그림(현서 PR #68)
+    opening: { closeup: true, lines: [me('후, 이제 좀 살겠다.', 'sunset'), me('벌써 해가 지네. 밖으로 나가볼까?')] }, // 저녁 노을 방 그림(현서 PR #68)
     sequence: [],
     objectives: { door: '문으로 나가자' },
     spots: {},                       // 문 앞에서 Space → 바로 복도(대사를 넣으려면 spots.door)
@@ -117,10 +117,10 @@ export const storySteps = [
     ],
     spots: {
       memo: [{ speaker: '메모', text: '금고 비밀번호는 까먹지 않게\n중요한 날짜 4자리로 해둬야겠어.\n일기에도 특별하게 적어두면\n고품격 아재개그는 나만 이해하겠지 ㅎㅎ' }],
-      memoRead: [{ speaker: '기니', text: '일기에 금고 비밀번호 힌트가 있나보다.' }],
+      memoRead: [{ speaker: '기니', text: '일기에 금고 비밀번호 힌트가 있나 보다.' }],
       calendar: [
         { speaker: '기니', text: '오늘도 돈이 들어오고, 늘 통장 잔고는 불어나네?' },
-        { speaker: '기니', text: '윽 이 노잼  2행시는 뭐야?' },
+        { speaker: '기니', text: '윽 이 노잼 2행시는 뭐야?' },
       ],
       safeWhere: [{ speaker: '기니', text: '금고가 과연 어디 있을까?' }], // 느낌표를 다 확인해도 커튼을 못 열었을 때
       safeFloor: [{ speaker: '기니', text: '뭔가 흔적이 있을 거야. 바닥을 자세히 보자.' }], // 그 뒤로 30초 더 못 찾았을 때
@@ -143,7 +143,7 @@ export const storySteps = [
         { speaker: '기니', text: '사장 일기네. 한번 볼까?' },
         me('뭐? 기니 돈으로 람보르기니를 샀다고?'),
       ],
-      car: [{ speaker: '기니', text: '람보르기니를 정말 갖고 싶었나보네. 사장에게 중요한 의미일 수 있겠어.' }],
+      car: [{ speaker: '기니', text: '람보르기니를 정말 갖고 싶었나 보네. 사장에게 중요한 의미일 수 있겠어.' }],
     },
   },
   {
@@ -154,7 +154,7 @@ export const storySteps = [
       me('사람들에게 알려야겠어.', 'safeOpenCalm'),
       { speaker: 'SNS', text: '화려해 보이는 제 삶의 진짜 모습은 달랐습니다. 수많은 활동 끝에 제가 받은 정산금은 단 20,260원이었습니다.', look: 'disclosurePhone' },
       { speaker: '속보', text: '인기 스타 기니, 충격 폭로… “정산금 단 20,260원”', look: 'breakingNews' },
-      { speaker: '속보', text: '기니, 긴급 기자회견 예정!', look: 'pressAnnouncement' }, // 기자회견 예고 기사
+      me('좋아, 이제 직접 나서서 말하자.', 'pressAnnouncement'), // 기자회견 예고 기사(제목은 그림에 적혀 있어 대사로 반복하지 않음)
     ],
   },
   {
@@ -187,24 +187,30 @@ export const storySteps = [
     id: 'final-choice', kind: 'choice', chapter: '09', title: '기니의 마지막 고민',
   },
   {
+    // 진짜 기니는 엉뚱하고 조금 멍청한 컨셉. 대학교 설립은 기니 엔딩(주인공이 기니로 남음)에서만 나옵니다.
     id: 'human-ending', kind: 'story', chapter: '09', title: '돌아온 일상',
     lines: [
       { silent: true, look: 'asleep' },
       { speaker: '나', text: '…진짜 돌아왔네.', look: 'scroll' },
       { speaker: '나', text: '기니는 잘 지내고 있으려나?', look: 'scroll' },
-      { speaker: 'SNS', text: '기니대학교, 오늘 개교합니다.', look: 'humanOpening' },
-      { speaker: '나', text: '잘 지내고 있네. 다행이다.', look: 'scroll' },
+      { speaker: 'SNS', text: '건초를 먹었더니 건초가 없어졌어요. 누가 먹었죠?', look: 'humanDaily' },
+      { speaker: 'SNS', text: '사과 더하기 사과는… 사과 아닌가요?', look: 'humanGoofy' },
+      { speaker: 'SNS', text: '오랜만에 팬분들을 만나요. 모두 놀러 오세요!', look: 'humanFanmeeting' },
+      { speaker: '나', text: '이건 꼭 가야지.', look: 'scroll' },
+      { speaker: '슈퍼스타 기니', text: '와 줘서 고마워요! 그런데 여기가 어디죠?', look: 'fanmeeting' }, // '기니'로 쓰면 이름표에 플레이어 이름이 나옴
+      { speaker: '나', text: '잘 지내고 있네. 다행이다.', look: 'polaroid' },
     ],
   },
   {
     id: 'guinea-ending', kind: 'story', chapter: '09', title: '새로운 시작',
     lines: [
-      { speaker: '안내', text: '몇 달 후…', look: 'newOffice' },
+      { speaker: '안내', text: '몇 달 후, 기니의 새 사무실…', look: 'newOffice' },
       me('나처럼 힘든 일을 겪는 친구들이 더는 없었으면 좋겠어.', 'newOffice'),
       me('이제는 내가 다른 친구들을 도울 차례야.', 'fundraiser'),
       me('누구나 자신의 권리를 지킬 수 있어야 해.', 'speech'),
-      { speaker: 'SNS', text: '기니대학교, 오늘 개교합니다.', look: 'snsOpening' },
-      { speaker: '안내', text: '기니대학교에 오신 것을 환영합니다!', look: 'university' },
+      { speaker: '안내', text: '기니, 초대 총장으로 임명되다!', look: 'president' },
+      { speaker: 'SNS', text: '서울기니대학교, 오늘 개교합니다.', look: 'snsOpening' },
+      { speaker: '안내', text: '서울기니대학교에 오신 것을 환영합니다!', look: 'university' },
     ],
   },
 ];
