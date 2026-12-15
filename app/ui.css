@@ -103,78 +103,21 @@
     url('../assets/story/bg-guinea-study-night.png') center/cover no-repeat;
   font-family:var(--font);-webkit-font-smoothing:none;
 }
-.final-choice-panel{
-  position:relative;box-sizing:border-box;
-  width:calc(var(--u)*540);max-width:91%;
-  padding:calc(var(--u)*30) calc(var(--u)*37) calc(var(--u)*27);
-  background:var(--paper);color:var(--ink);
-  border:calc(var(--u)*var(--bd)) solid var(--frame);
-  box-shadow:calc(var(--u)*var(--bd)) calc(var(--u)*var(--bd)) 0 var(--outline);
-  text-align:center;
-}
-.final-choice-panel::before{
-  content:'';position:absolute;inset:calc(var(--u)*6);
-  border:calc(var(--u)*1) solid rgba(122,95,71,.24);
-  pointer-events:none;
-}
-.final-choice-kicker{
-  display:table;margin:0 auto calc(var(--u)*14);
-  padding:calc(var(--u)*5) calc(var(--u)*18);
-  background:var(--wood);color:var(--paper);
-  font-size:calc(var(--u)*var(--t-small));font-weight:400;
-  letter-spacing:0;
-}
-.final-choice-title{
-  margin:0;color:var(--ink);
-  font-size:calc(var(--u)*var(--t-title));line-height:1.35;
-  font-weight:700;white-space:nowrap;
-}
-.final-choice-portrait{
-  display:flex;align-items:center;justify-content:center;
-  height:calc(var(--u)*82);margin:calc(var(--u)*10) auto 0;
-  overflow:hidden;
-}
-.final-choice-portrait img{
-  display:block;width:calc(var(--u)*105);height:calc(var(--u)*105);
-  object-fit:contain;object-position:center center;
-  image-rendering:pixelated;
-}
-.final-choice-question{
-  margin:calc(var(--u)*7) 0 calc(var(--u)*23);
-  padding-top:calc(var(--u)*14);
-  border-top:calc(var(--u)*1) solid rgba(122,95,71,.3);
-  color:var(--ink);font-size:calc(var(--u)*var(--t-body));
-  font-weight:500;line-height:1.5;
-}
-.final-choice-options{
-  display:flex;gap:calc(var(--u)*16);width:100%;
-}
-.final-choice-option{
-  flex:1;min-width:0;min-height:calc(var(--u)*var(--btn-h));
-  padding:calc(var(--u)*8) calc(var(--u)*10);
-  border:calc(var(--u)*2) solid var(--wood);
-  background:var(--wood);color:var(--paper);
-  font-family:var(--font);font-size:calc(var(--u)*var(--t-body));
-  font-weight:700;line-height:1.4;cursor:pointer;
-  box-shadow:0 calc(var(--u)*var(--btn-s)) 0 var(--woodDark);
-  outline:none;
-}
-.final-choice-option.selected{
-  background:var(--wood);color:var(--paper);
-  border-color:var(--wood);
-  box-shadow:inset 0 0 0 calc(var(--u)*2) var(--paper),
-    0 calc(var(--u)*var(--btn-s)) 0 var(--woodDark);
-}
-.final-choice-option.selected::before,.final-choice-option.selected::after{content:none}
-.final-choice-option:focus-visible{
-  outline:calc(var(--u)*2) solid var(--frame);
-  outline-offset:calc(var(--u)*2);
-}
-.final-choice-help{
-  margin:calc(var(--u)*25) 0 0;
-  font-size:calc(var(--u)*var(--t-small));
-  color:var(--inkSoft);line-height:1.5;
-}
+/* 12/15: 카드는 안내·결과 카드(.brief-card)와 같은 모양. 기니 얼굴 + 질문 한 줄 → 두 길 버튼 → 조작 안내 */
+.brief-card.final-choice-card{width:calc(var(--u)*540)}
+.final-choice-row{display:flex;align-items:center;gap:calc(var(--u)*16);margin:0 0 calc(var(--u)*20);padding:calc(var(--u)*8) calc(var(--u)*12);background:var(--paperShade)}
+.final-choice-portrait{flex:none;width:calc(var(--u)*96);height:calc(var(--u)*96);object-fit:contain;image-rendering:pixelated}
+.final-choice-question{margin:0;flex:1;text-align:left;color:var(--ink);font-size:calc(var(--u)*var(--t-talk));font-weight:700;line-height:1.5;word-break:keep-all}
+.final-choice-options{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*16)}
+/* 두 길: 안 고른 쪽 = 종이 키캡, 고른 쪽 = 나무 버튼 + 금색 테두리(.btn.glow와 같은 강조) */
+.final-choice-option{height:calc(var(--u)*48);padding:0 calc(var(--u)*12);box-sizing:border-box;
+  border:calc(var(--u)*3) solid var(--outline);border-radius:0;background:#fffaf0;color:var(--ink);
+  box-shadow:inset 0 calc(var(--u)*-4) 0 var(--paperShade),0 calc(var(--u)*3) 0 var(--outline);
+  font-family:var(--font);font-size:calc(var(--u)*var(--t-body));font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;outline:none}
+.final-choice-option.selected{background:var(--wood);color:var(--paper);box-shadow:inset 0 calc(var(--u)*-4) 0 var(--woodDark),0 calc(var(--u)*3) 0 var(--outline);
+  outline:calc(var(--u)*3) solid var(--gold);outline-offset:calc(var(--u)*3)}
+.final-choice-option:focus-visible{outline:calc(var(--u)*3) solid var(--gold);outline-offset:calc(var(--u)*3)}
+.final-choice-help{margin:calc(var(--u)*18) 0 0;text-align:center;font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);line-height:1.5}
 
 /* 사람 엔딩 첫 장면: 잠든 모습은 대사 없이 보여주기 */
 .ending-silent-scene{

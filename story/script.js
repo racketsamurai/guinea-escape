@@ -85,7 +85,7 @@ export const storySteps = [
     lines: [
       { speaker: '기니', text: '여긴 회사 사무실인가기니?', aside: '늦은 밤 — 사무실', look: 'corridor' },
       { speaker: '기니', text: '아직 사람이 남아 있다기니기니…', look: 'corridorSneak' },
-      { speaker: '기니', text: '저쪽이 사장실인 것 같다기니.', aside: '사무실 안쪽', look: 'corridorSneak' },
+      { speaker: '기니', text: '저쪽이 사장실인 것 같다기니.', look: 'corridorSneak' },
       { speaker: '기니', text: '기니의 방에서 본 것도 그렇고… 사장실에 가서 확인해 봐야겠기니!', look: 'corridorSneak' },
     ],
   },
@@ -105,7 +105,7 @@ export const storySteps = [
   {
     id: 'outro', kind: 'story', chapter: '05', title: '문 너머의 비밀',
     lines: [
-      { speaker: '기니', text: '드디어 도착했다기니!', aside: '사장실 앞', look: 'bossDoor' },
+      { speaker: '기니', text: '드디어 도착했다기니!', look: 'bossDoor' },
       { speaker: '기니', text: '여기엔 뭐가 있을까기니?', look: 'bossDoor' },
     ],
   },
