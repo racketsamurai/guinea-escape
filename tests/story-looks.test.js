@@ -45,5 +45,5 @@ test('PR #68 pictures sit in the scenes they were drawn for', () => {
   const shown = (id) => step(id).lines.map((line) => line.look);
   for (const look of ['humanDaily', 'humanGoofy', 'humanFanmeeting', 'fanmeeting', 'polaroid']) assert.ok(shown('human-ending').includes(look), look);
   assert.ok(!step('human-ending').lines.some((line) => /대학교/.test(line.text ?? '')), 'the university is founded only in the guinea ending');
-  assert.equal(shown('guinea-ending').indexOf('president'), shown('guinea-ending').indexOf('speech') + 1);
+  assert.equal(shown('guinea-ending').indexOf('speech'), shown('guinea-ending').indexOf('president') + 1);
 });
