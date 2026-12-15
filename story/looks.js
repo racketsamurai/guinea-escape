@@ -20,6 +20,7 @@ const BG = {
   // 12/13 최종 보완(현서 PR #68)
   floorPov: art('bg-guinea-room-floor-pov'),          // 01 앞발 확인: 기니가 내려다보는 나무 마루
   sunset: art('bg-guinea-room-sunset'),               // 02 먹이 게임 뒤 저녁 노을 방
+  disclosurePhone: art('bg-guinea-sns-disclosure-phone'), // 07 휴대폰으로 폭로 글 올리기
   pressAnnouncement: art('bg-guinea-press-announcement'), // 07 속보 뒤 '긴급 기자회견 예정!' 기사(글자까지 그려진 완성 컷)
   studyOffice: art('bg-guinea-study-office'),         // 09 기니의 새 사무실(빈 의자 → 기니 얼굴 그림을 겹침)
   fanmeeting: art('bg-guinea-fanmeeting-venue'),      // 09 사람 엔딩: 팬미팅 현장
@@ -49,8 +50,6 @@ const SNS = {
   daily: art('sns-guinea-daily-life'), goofy: art('sns-guinea-goofy'), fanNotice: art('sns-guinea-fanmeeting-announcement'),
 };
 export const PHONE_FRAME = art('phone-frame'); // 288×384, 화면 자리 (648, 120)
-// 07 SNS 폭로 글(휴대폰 화면 내용)
-const DISCLOSURE_POST = { kind: 'sns', image: SNS.evidence, text: '더는 참지 않겠습니다. 진실을 밝히겠습니다.', status: '업로드 중…' };
 
 const look = (bg, portrait, props = [], phone = null) => ({ bg, portrait, props, phone, pixel: bg === BG.bedroom || bg === BG.university });
 
@@ -79,8 +78,8 @@ export const LOOKS = {
   // 07 증거를 손에 쥐다: 열린 금고 앞 결심 → SNS 폭로 → 속보
   safeOpen: look(BG.safeOpen, FACE.shocked),
   safeOpenCalm: look(BG.safeOpen, FACE.neutral),
-  // SNS 폭로 글: 다른 SNS 장면처럼 왼쪽 기니 + 오른쪽 휴대폰(완성 컷 bg-guinea-sns-disclosure-phone은 팔이 길어 안 씀)
-  disclosurePhone: look(BG.safeOpen, FACE.neutral, [], DISCLOSURE_POST),
+  // SNS 폭로 글: 글까지 그려진 완성 그림을 그대로 쓰고 대사는 대화창에만 띄움(12/15 윤정). 긴 팔은 대화창에 가려짐
+  disclosurePhone: look(BG.disclosurePhone, null),
   breakingNews: look(BG.breakingNews, null),
   pressAnnouncement: look(BG.pressAnnouncement, null), // 기자회견 예고 기사
   // 09 에필로그: 기자회견이 끝난 밤 뉴스·SNS(기니의 밤 방 + 휴대폰) → 몇 달 후 → 개교
