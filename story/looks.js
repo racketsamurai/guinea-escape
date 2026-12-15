@@ -50,7 +50,7 @@ const SNS = {
 };
 export const PHONE_FRAME = art('phone-frame'); // 288×384, 화면 자리 (648, 120)
 // 07 SNS 폭로 글(휴대폰 화면 내용)
-const DISCLOSURE_POST = { kind: 'sns', image: SNS.evidence, text: '정산금 20,260원. 제가 번 돈은 어디로 갔을까요?', status: '업로드 중…' };
+const DISCLOSURE_POST = { kind: 'sns', image: SNS.evidence, text: '더는 참지 않겠습니다. 진실을 밝히겠습니다.', status: '업로드 중…' };
 
 const look = (bg, portrait, props = [], phone = null) => ({ bg, portrait, props, phone, pixel: bg === BG.bedroom || bg === BG.university });
 
