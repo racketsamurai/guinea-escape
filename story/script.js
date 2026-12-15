@@ -37,7 +37,7 @@ export const storySteps = [
     exit: 'bowl', // 밥그릇을 살펴보면(대사 → leave 대사) 이 장면이 끝나고 바로 먹이 게임(02 한 입의 용기)
     objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '밥그릇을 확인해보자' },
     spots: {
-      mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('이 얼굴… 어제 보던 그 기니잖아.', 'mirrorCalm'), me('말도 안 돼. 내가 기니가 되어버렸다기니기니?!', 'mirrorCalm')] },
+      mirror: { closeup: true, lines: [me('뭐야… 이게 나야?', 'mirror'), me('이 얼굴… 어제 보던 그 기니잖아.', 'mirrorCalm'), me('말도 안 돼. 내가 기니가 되어버렸다기니?', 'mirrorCalm')] },
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('그렇게 유명한데 잔액이 3만 2천 원이라고?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('밥도 직접 해결하라고? 기니?!')],
       bowl: [me('먹을 게 하나도 없다기니…')],
       leave: { closeup: true, lines: [me('아무리 봐도 내가 기니가 된 것 같아.', 'realize'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다른데…', 'realize'), me('일단 배부터 채워야겠기니!', 'weak')] }, // 먹이 게임 전이라 낮 방
@@ -81,7 +81,7 @@ export const storySteps = [
     id: 'bridge', kind: 'story', chapter: '03', title: '조용한 사무실',
     lines: [
       { speaker: '기니', text: '여긴 회사 사무실인가?', aside: '늦은 밤 — 사무실', look: 'corridor' },
-      { speaker: '기니', text: '아직 사람이 남아 있기니기니…', look: 'corridorSneak' },
+      { speaker: '기니', text: '아직 사람이 남아 있다기니기니…', look: 'corridorSneak' },
       { speaker: '기니', text: '저쪽이 사장실인 것 같은데.', aside: '사무실 안쪽', look: 'corridorSneak' },
       { speaker: '기니', text: '기니의 방에서 본 것도 그렇고… 사장실에 가서 확인해 봐야겠어.', look: 'corridorSneak' },
     ],
@@ -150,7 +150,6 @@ export const storySteps = [
     id: 'office-evidence', kind: 'story', chapter: '07', title: '증거를 손에 쥐다',
     lines: [
       me('기니가 이런 일을 겪고 있었다니… 용서할 수 없다기니기니!', 'safeOpen'),
-      me('이대로 넘어갈 수는 없어.', 'safeOpenCalm'),
       me('사람들에게 알려야겠기니!', 'safeOpenCalm'),
       { speaker: 'SNS', text: '화려해 보이는 제 삶의 진짜 모습은 달랐습니다. 수많은 활동 끝에 제가 받은 정산금은 단 20,260원이었습니다.', look: 'disclosurePhone' },
       { speaker: '속보', text: '인기 스타 기니, 충격 폭로… “정산금 단 20,260원”', look: 'breakingNews' },
