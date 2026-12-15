@@ -154,7 +154,7 @@ export const storySteps = [
     lines: [
       me('기니가 이런 일을 겪고 있었다니… 용서할 수 없다기니기니!', 'safeOpen'),
       me('사람들에게 알려야겠기니!', 'safeOpenCalm'),
-      { speaker: 'SNS', text: '이번 정산으로 받은 돈은 20,260원. 제가 번 돈은 어디로 갔을까요? 직접 공개하겠습니다.', look: 'disclosurePhone' },
+      { speaker: 'SNS', text: '정산금 20,260원. 제가 번 돈은 어디로 갔을까요?', look: 'disclosurePhone' },
       { speaker: '속보', text: '인기 스타 기니, 충격 폭로… “정산금 단 20,260원”', look: 'breakingNews' },
       { speaker: '속보', text: '‘정산금 폭로’ 기니, 직접 입 연다… 긴급 기자회견 예정', look: 'pressAnnouncement' }, // 기자회견 예고 기사
     ],
