@@ -40,7 +40,7 @@ let homeMode = 'title';
 let playerName = '기니';
 // 전시 모드: 35초 동안 입력이 없으면 게임을 멈추고 '이어서 하기 / 처음부터'를 묻습니다.
 // 안내창은 누군가 고를 때까지 그대로 둡니다(자동으로 넘어가지 않음).
-// 엔딩(과 그 뒤 명예의 전당·게임하기)은 '처음으로'를 누를 때까지 그대로 둡니다(12/14: 20초 뒤 자동으로 홈 가던 것 없앰).
+// 엔딩(과 그 뒤 명예의 전당·미니게임)은 '처음으로'를 누를 때까지 그대로 둡니다(12/14: 20초 뒤 자동으로 홈 가던 것 없앰).
 const EXHIBITION = { idleMs: 35000 };
 let lastActivityAt = Date.now();
 let exhibitionNoticeAt = null;
@@ -49,7 +49,7 @@ let endingAt = null, endingPopupShown = false;
 const endingPets = new Map(); // 엔딩 기니 번호 → 누른 시각(ms). 누른 기니만 잠깐 움찔
 const ENDING_PET_MS = 700;
 let endingPictures = {};
-// ── 엔딩 뒤: 명예의 전당·게임하기(12/14) ──
+// ── 엔딩 뒤: 명예의 전당·미니게임(12/14) ──
 // run = 이번 판 기록. startedAt = 홈 '시작하기'를 누른 시각, playMs = 엔딩 화면이 뜰 때까지 걸린 시간(ms),
 // food·dodgeMs = 하드 모드 최고 기록, entry = 명예의 전당에 올라갔으면 { id, token }(그 뒤 기록·소감은 여기로 올라감)
 // 12/15: '시작하기'부터 쭉 해서 엔딩에 오면 이름·플레이타임으로 자동 등록(pending = 저장하는 중인 Promise). 소감은 나중에 '소감 남기기'
@@ -384,11 +384,11 @@ function render(next) {
   } else if (state.screen === 'result') {
     $('overlay').innerHTML = resultCard(step, state.result);
   } else if (state.screen === 'ending') {
-    renderExtra(); // 처음 3초는 기니들만(캔버스), 그 뒤 팝업. 명예의 전당·게임하기를 열었으면 그 화면
+    renderExtra(); // 처음 3초는 기니들만(캔버스), 그 뒤 팝업. 명예의 전당·미니게임를 열었으면 그 화면
   }
 }
-// 엔딩 팝업 버튼(12/15): 처음으로 · 명예의 전당(주 버튼, Space) · 게임하기(해골 아이콘). 세 칸 같은 너비
-const endingButtons = () => button('home', '처음으로', false, { alt: true, mark: false }) + button('hall', '명예의 전당', false, { mark: false }) + button('arcade', `<span class="btn-label">${pxIcon(SKULL_ICON)}게임하기</span>`, false, { alt: true, mark: false });
+// 엔딩 팝업 버튼(12/15): 처음으로 · 명예의 전당(주 버튼, Space) · 미니게임(해골 아이콘). 세 칸 같은 너비
+const endingButtons = () => button('home', '처음으로', false, { alt: true, mark: false }) + button('hall', '명예의 전당', false, { mark: false }) + button('arcade', `<span class="btn-label">${pxIcon(SKULL_ICON)}미니게임</span>`, false, { alt: true, mark: false });
 // 엔딩 팝업(12/15): 안내·결과 카드와 같은 나무 리본 + 종이 몸통. 왼쪽 위에 두어 가운데 정문(샤)을 가리지 않음.
 // 기니 엔딩 = 기니들이 플레이어 이름에게 고마워함(줄 나눔 app/ending-crowd.js endingLines), 사람 엔딩 = 다시 돌아온 일상
 const endingPopup = () => {
@@ -419,7 +419,7 @@ function autoRegister() {
     .catch((error) => console.warn('명예의 전당 자동 등록 실패', error))
     .finally(() => { r.pending = null; });
 }
-// ── 명예의 전당·게임하기 화면 ──
+// ── 명예의 전당·미니게임 화면 ──
 function closeExtra() { if (extra?.kind === 'play') extra.active?.dispose(); extra = null; delete $('stage').dataset.extra; }
 function renderExtra() {
   const o = $('overlay'), touch = $('touch-controls');

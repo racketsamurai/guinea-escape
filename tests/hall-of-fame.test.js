@@ -142,9 +142,9 @@ test('letter dodge HARD: "기" and "니" keep coming, it speeds up, and three hi
   assert.ok(runner.speed > 2);
 });
 
-test('ending: buttons read 처음으로 · 명예의 전당 · 게임하기(해골), it saves the player automatically, and it never goes home by itself', () => {
+test('ending: buttons read 처음으로 · 명예의 전당 · 미니게임(해골), it saves the player automatically, and it never goes home by itself', () => {
   const main = readFileSync(new URL('../app/main.js', import.meta.url), 'utf8');
-  assert.match(main, /button\('home', '처음으로'.*button\('hall', '명예의 전당'.*button\('arcade', `<span class="btn-label">\$\{pxIcon\(SKULL_ICON\)\}게임하기/);
+  assert.match(main, /button\('home', '처음으로'.*button\('hall', '명예의 전당'.*button\('arcade', `<span class="btn-label">\$\{pxIcon\(SKULL_ICON\)\}미니게임/);
   assert.doesNotMatch(main, /게임 즐기기/);
   assert.match(main, /run\.playMs = endingAt - run\.startedAt; autoRegister\(\);/);
   assert.ok(readFileSync(new URL('../assets/ui/icon-skull.png', import.meta.url)).length > 0);
