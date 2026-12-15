@@ -50,6 +50,30 @@ export function paginate(list, page, size) {
   return { page: at, pages, items: list.slice(at * size, at * size + size) };
 }
 export const peoplePerPage = () => PEOPLE_PAGE.cols * PEOPLE_PAGE.rows;
+// 쪽 나누기 + 내 칸 고정(12/15). 항목은 { item, pinned }.
+//  where 'top'    : 내 이름은 매 쪽 맨 위, 나머지는 원래 순서대로 (size-1)명씩
+//  where 'bottom' : 내 자리가 이 쪽에 들어오면 제자리, 아니면 맨 아래 한 칸을 차지(그 쪽엔 다른 사람 size-1명)
+// isMe에 맞는 사람이 없으면 보통 쪽 나누기와 같음
+export function pinnedPages(list, isMe, size, where = 'bottom') {
+  const plain = (xs) => xs.map((item) => ({ item, pinned: false }));
+  const meAt = list.findIndex(isMe), pages = [];
+  if (meAt < 0) { for (let i = 0; i < list.length; i += size) pages.push(plain(list.slice(i, i + size))); return pages.length ? pages : [[]]; }
+  const me = { item: list[meAt], pinned: true };
+  if (where === 'top') {
+    const rest = list.filter((_, i) => i !== meAt);
+    for (let i = 0; i < rest.length || !pages.length; i += size - 1) pages.push([me, ...plain(rest.slice(i, i + size - 1))]);
+    return pages;
+  }
+  for (let i = 0; i < list.length;) {
+    if (meAt >= i && meAt < i + size) { pages.push(plain(list.slice(i, i + size))); i += size; }
+    else { pages.push([...plain(list.slice(i, i + size - 1)), me]); i += size - 1; }
+  }
+  return pages;
+}
+export function pinnedPage(list, isMe, size, where, page) {
+  const pages = pinnedPages(list, isMe, size, where), at = Math.max(0, Math.min(pages.length - 1, page | 0));
+  return { page: at, pages: pages.length, items: pages[at] };
+}
 // 이 사람이 사람 목록 몇 쪽에 있는지(등록 순)
 export const pageOfEntry = (entries, id) => Math.max(0, Math.floor(entries.findIndex((e) => e.id === id) / peoplePerPage()));
 // 더 좋은 기록만 남김(둘 다 클수록 좋음)

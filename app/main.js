@@ -24,7 +24,7 @@ import { randomName, NAME_MAX, clampName } from './names.js';
 import { createHomePet } from './home-pet.js';
 import { drawHomePet, homePetButton, syncHomePetButton } from './home-pet-view.js';
 import { showLoading, LOADING_TIPS } from './loading.js';
-import { createHallStore, cleanComment, better, pageOfEntry } from './hall-store.js';
+import { createHallStore, cleanComment, better } from './hall-store.js';
 import { createHallView, ARCADE, hallPageCount, pxIcon, SKULL_ICON } from './hall-view.js';
 import { boardHtml, boardDetailHtml, boardPageCount, BOARD_REFRESH_MS } from './home-board.js';
 import { createDodgeHardGame } from '../games/arcade/dodge-hard.js';
@@ -460,7 +460,7 @@ function loadHall(after) {
 function hallAct(action, data = {}) {
   const view = extra;
   if (action === 'hall-tab') Object.assign(view, { tab: data.id, page: 0, detail: null });
-  else if (action === 'hall-page') view.page = Math.max(0, Math.min(hallPageCount(view) - 1, view.page + Number(data.id || 0)));
+  else if (action === 'hall-page') view.page = Math.max(0, Math.min(hallPageCount(view, run.entry?.id) - 1, view.page + Number(data.id || 0)));
   else if (action === 'hall-person') view.detail = data.id;
   else if (action === 'hall-list') view.detail = null;
   else if (action === 'hall-register') { // 자동 등록됐으면 소감만(지금 소감을 채워 둠), 아니면 이름+소감 등록
@@ -484,7 +484,7 @@ async function submitHall() {
     sound.play('game-clear');
     if (extra !== view) return;
     Object.assign(view, { form: null, tab: 'people', detail: null });
-    loadHall((v) => { v.page = pageOfEntry(v.entries, run.entry.id); }); // 내 이름이 있는 쪽으로
+    loadHall((v) => { v.page = 0; }); // 내 이름은 사람 목록 맨 위에 고정
     renderExtra();
   } catch (error) {
     console.warn(error);

@@ -1,7 +1,7 @@
 import { createGuineaMotion, guineaFacing } from './draw.js';
 
 // 홈 화면 기니: 처음부터 게임 속 이동 기니(assets/guinea-moving)가 둥실둥실 떠 있습니다.
-// 아무도 조작하지 않을 때는 픽셀 커서가 다가와 기니를 누르는 장면이 계속 반복됩니다(실제 마우스 커서는 그대로).
+// 아무도 조작하지 않을 때는 기니가 뒤돌아 있고(12/15), 픽셀 커서가 다가와 엉덩이를 콕 찌르는 장면이 계속 반복됩니다(실제 마우스 커서는 그대로).
 // 기니를 직접 클릭하면 방향키로 걷기·Space로 상호작용, 그동안 안내 커서는 숨습니다.
 export const HOME_PET = {
   start:{x:245,y:428},size:144,speed:140,
@@ -9,7 +9,8 @@ export const HOME_PET = {
   float:{amp:5,speed:2.2},   // 둥실둥실: 위아래 5px, 약 2.9초에 한 번
   hop:{time:.32,height:12},  // 눌렸을 때 폴짝
   // 안내 커서 한 바퀴(초): 쉬기 → 기니 쪽으로 이동 → 클릭 → 돌아가기 → 쉬기
-  demo:{period:3.6,moveIn:[.35,1.25],click:1.45,press:.2,moveOut:[1.85,2.75],rest:{dx:104,dy:40},aim:{dx:14,dy:4}},
+  demo:{period:3.6,moveIn:[.35,1.25],click:1.45,press:.2,moveOut:[1.85,2.75],rest:{dx:104,dy:76},aim:{dx:8,dy:38}}, // aim = 뒤돈 기니의 엉덩이
+  facing:'up', // 처음·메뉴로 돌아올 때 뒷모습
 };
 const KEYS=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','Enter','KeyE']);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -18,7 +19,7 @@ const ease=(q)=>q*q*(3-2*q);
 // 홈과 닉네임 패널이 하나의 인스턴스를 공유합니다. 화면(DOM)이 바뀌어도 위치는 그대로입니다.
 export function createHomePet({reduced=false}={}) {
   let owner='menu',clock=0,demoT=0,hopLeft=0,moving=false;
-  let x=HOME_PET.start.x,y=HOME_PET.start.y,direction='down';
+  let x=HOME_PET.start.x,y=HOME_PET.start.y,direction=HOME_PET.facing;
   const motion=createGuineaMotion();
   const hop=()=>{if(!reduced)hopLeft=HOME_PET.hop.time;};
   const demoOn=()=>owner!=='guinea';
@@ -33,7 +34,7 @@ export function createHomePet({reduced=false}={}) {
   return {
     click(){owner='guinea';motion.interact();hop();},
     enterName(){owner='name';},
-    release(){owner='menu';motion.reset();demoT=0;},
+    release(){owner='menu';motion.reset();demoT=0;direction=HOME_PET.facing;},
     acceptsKey(code){return owner==='guinea'&&KEYS.has(code);},
     update(dt,input={}) {
       if(!Number.isFinite(dt)||dt<=0)return;

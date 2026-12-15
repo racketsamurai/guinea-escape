@@ -198,6 +198,10 @@
 .hall-rank .r1 .rank{background:var(--gold);color:var(--outline)}.hall-rank .r2 .rank{background:#c9cdd6;color:var(--outline)}.hall-rank .r3 .rank{background:#c98a52;color:var(--outline)}
 .hall-rank .hall-name{flex:1;border-bottom:0;padding-block:0}
 .hall-rank .score{flex:none;min-width:calc(var(--u)*100);text-align:right;font-weight:700;color:var(--gold)}
+/* 12/15 내 자리: 이번 판 내 이름(사람 목록은 매 쪽 맨 위, 순위는 제자리 또는 맨 아래 한 칸)을 금색 띠로 */
+.hall-people li.me,.hall-rank li.me{background:rgba(232,188,108,.22);box-shadow:inset calc(var(--u)*4) 0 0 var(--gold)}
+.hall-rank li.me .rank{outline:calc(var(--u)*2) solid var(--gold);outline-offset:calc(var(--u)*-2)}
+.hall-rank li.pinned{border-top:calc(var(--u)*2) solid var(--gold);border-bottom:0} /* 내 등수가 다른 쪽에 있어 맨 아래에 붙은 칸 */
 .hall-empty{display:grid;place-items:center;align-content:center;gap:calc(var(--u)*12);height:100%;margin:0;text-align:center;line-height:1.7}
 .hall-foot{display:flex;justify-content:space-between;align-items:center;margin-top:calc(var(--u)*14)}
 .hall-pager{display:flex;align-items:center;gap:calc(var(--u)*10);font-size:calc(var(--u)*var(--t-body));font-weight:700}
