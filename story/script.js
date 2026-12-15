@@ -192,11 +192,11 @@ export const storySteps = [
       { silent: true, look: 'asleep' },
       { speaker: '나', text: '…진짜 돌아왔네.', look: 'scroll' },
       { speaker: '나', text: '기니는 잘 지내고 있으려나?', look: 'scroll' },
-      { speaker: 'SNS', text: '건초를 먹었더니 건초가 없어졌어요. 누가 먹었죠?', look: 'humanDaily' },
-      { speaker: 'SNS', text: '사과 더하기 사과는… 사과 아닌가요?', look: 'humanGoofy' },
-      { speaker: 'SNS', text: '오랜만에 팬분들을 만나요. 모두 놀러 오세요!', look: 'humanFanmeeting' },
+      { speaker: 'SNS', text: '오늘은 스케줄 없는 날! 햇볕 아래에서 건초 먹는 중이기니~', look: 'humanDaily' },
+      { speaker: 'SNS', text: '사과 더하기 사과는… 사과 아니기니?', look: 'humanGoofy' },
+      { speaker: 'SNS', text: '오랜만에 팬분들을 만난다기니! 모두 놀러 오라기니~', look: 'humanFanmeeting' },
       { speaker: '나', text: '이건 꼭 가야지.', look: 'scroll' },
-      { speaker: '슈퍼스타 기니', text: '와 줘서 고마워요!', look: 'fanmeeting' }, // '기니'로 쓰면 이름표에 플레이어 이름이 나옴
+      { speaker: '슈퍼스타 기니', text: '와 줘서 고맙기니~', look: 'fanmeeting' }, // '기니'로 쓰면 이름표에 플레이어 이름이 나옴
       { speaker: '나', text: '기니야, 앞으로 부당계약 당하지 말고 행복하게 살아야 한다~', look: 'polaroid' },
     ],
   },
