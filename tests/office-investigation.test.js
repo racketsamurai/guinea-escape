@@ -830,7 +830,7 @@ test('reading both the memo and diary prompts Guinea to find the safe and its co
   for (let page = 0; page < 5; page++) update(context, { commands: ['right'] });
   interact(context);
   assert.equal(context.reports.at(-1).talk?.text,
-    '사장실 금고 위치와 비밀번호를 3분 안에 빨리 찾아야겠어, 기니!');
+    '사장실 금고 위치와 비밀번호를 3분 안에 빨리 찾아야겠기니!');
   interact(context);
   context.bangRects.length = 0;
   context.game.draw();
