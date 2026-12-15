@@ -269,7 +269,7 @@ test('calendar and car use the requested dialogue', () => {
     { speaker: '메모', text: '금고 비밀번호는 까먹지 않게\n중요한 날짜 4자리로 해둬야겠어.\n일기에도 특별하게 적어두면\n고품격 아재개그는 나만 이해하겠지 ㅎㅎ' },
   ]);
   assert.deepEqual(spots.car, [
-    { speaker: '기니', text: '람보르기니를 정말 갖고 싶었나 보네. 사장에게 중요한 의미일 수 있겠기니.' },
+    { speaker: '기니', text: '람보르기니를 정말 갖고 싶었나 보네. 사장에게 중요한 의미인가 보다, 기니.' },
   ]);
   assert.equal(OFFICE_INVESTIGATION.spots.trophy.mark, undefined, 'trophies should not have a marker position');
 });
