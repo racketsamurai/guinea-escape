@@ -40,7 +40,7 @@ export const storySteps = [
     exit: 'bowl', // 밥그릇을 살펴보면(대사 → leave 대사) 이 장면이 끝나고 바로 먹이 게임(02 한 입의 용기)
     objectives: { mirror: '거울을 확인해보자', phone: '휴대폰을 확인해보자', bowl: '밥그릇을 확인해보자' },
     spots: {
-      mirror: { closeup: true, lines: [me('뭐야… 이게 나기니?', 'mirror'), me('이 얼굴… 어제 보던 그 기니랑 똑같다기니…', 'mirrorCalm'), me('말도 안 돼. 내가 기니가 되어버렸다기니?', 'mirrorCalm')] },
+      mirror: { closeup: true, lines: [me('뭐야… 이게 나야? 기니기니?!', 'mirror'), me('이 얼굴… 어제 보던 그 기니랑 똑같다기니…', 'mirrorCalm'), me('말도 안 돼. 내가 기니가 되어버렸다기니?', 'mirrorCalm')] },
       phone: [{ speaker: '휴대폰', text: '잔액 32,000원 · 최근 정산 20,260원', look: 'bank' }, me('그렇게 유명한데 잔액이 3만 2천 원뿐이라기니?'), { speaker: '매니저', text: '내일 촬영 6시. 식사는 각자 해결.', look: 'managerMsg' }, me('밥도 직접 해결하라는 거기니?')],
       bowl: [me('먹을 게 하나도 없다기니…')],
       leave: { closeup: true, lines: [me('아무리 봐도 내가 기니가 된 것 같다기니.', 'realize'), me('유명한 스타라더니, 생각했던 삶이랑은 좀 다르다기니…', 'realize'), me('일단 배부터 채워야겠기니!', 'weak'), me('건초가 왜 이렇게 맛있어 보인다기니?'), me('기니가 되어서 그런가… 기니?')] }, // 먹이 게임 전이라 낮 방
@@ -189,7 +189,7 @@ export const storySteps = [
     id: 'final-choice', kind: 'choice', chapter: '09', title: '기니의 마지막 고민',
   },
   {
-    // 진짜 기니는 엉뚱하고 조금 멍청한 컨셉. 대학교 설립은 기니 엔딩(주인공이 기니로 남음)에서만 나옵니다.
+    // 슈퍼스타 기니는 엉뚱하고 조금 멍청한 컨셉. 대학교 설립은 기니 엔딩(주인공이 기니로 남음)에서만 나옵니다.
     id: 'human-ending', kind: 'story', chapter: '09', title: '돌아온 일상',
     lines: [
       { silent: true, look: 'asleep' },
