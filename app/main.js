@@ -358,11 +358,11 @@ function fitEndingTitle() {
   const title = $('ending-title');
   if (title && title.scrollWidth > title.clientWidth + 1) title.classList.add('tight');
 }
-// 엔딩 장면: 서울기니대학교 정문 + 작은 기니들이 총총총(960×540 그대로)
+// 엔딩 장면: 배경 + 작은 기니들이 총총총(960×540 그대로). 기니 엔딩 = 서울기니대학교 정문, 사람 엔딩 = 팬미팅 현장
 function drawEnding(p) {
   const seconds = endingAt === null ? 0 : (Date.now() - endingAt) / 1000;
-  // 두 분기 모두 같은 기니대학교 정문과 뛰어노는 기니들로 마무리합니다.
-  backdrop(p, endingPictures.university ?? pictures.home);
+  // 대학교는 기니 엔딩에서만 세워지므로 사람 엔딩에는 정문을 쓰지 않습니다.
+  backdrop(p, (state?.endingChoice === 'human' ? endingPictures.fanmeeting : endingPictures.university) ?? pictures.home);
   p.noStroke();
   endingCrowd(seconds, { reduced: homeReduced }).forEach((g, i) => {
     const petted = Date.now() - (endingPets.get(i) ?? -Infinity);

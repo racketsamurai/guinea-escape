@@ -38,7 +38,8 @@ test('petting works in the walking scenes (room, hall, office investigation) but
   assert.equal(pets.length, 3);
 });
 
-test('the hall tells the player to pet the guinea', () => {
-  const hall = storySteps.find((s) => s.id === 'hall');
-  assert.ok(hall.opening.some((line) => line.text.includes('기니를 쓰다듬')));
+test('the first room tells the player to pet the guinea, the hall does not repeat it', () => {
+  const step = (id) => storySteps.find((s) => s.id === id);
+  assert.ok(step('room').guideOverlay.pet.includes('쓰다듬'));
+  assert.ok(!step('hall').opening.some((line) => line.text.includes('쓰다듬')));
 });
