@@ -353,7 +353,7 @@ function render(next) {
     // 홈·이름 판은 안내·결과 카드와 같은 모양(나무 리본 제목 + 종이 몸통, 12/15). 왼쪽 위 = 명예의 전당 판
     $('overlay').innerHTML = homePetButton()+boardHtml(homeBoard, safe)+(homeMode === 'name'
       ? `<section class="home-title brief-card name-panel" aria-labelledby="name-title"><header class="brief-ribbon"><span class="chapter">PLAYER</span><h1 id="name-title" class="name-title">어떻게 불러드릴까요?</h1></header><form id="name-form" class="brief-body"><div class="name-row"><input id="player-name" name="playerName" maxlength="${NAME_MAX}" autocomplete="off" placeholder="이름을 입력하세요" aria-label="플레이어 이름" value="${nameSuggestion}"><button type="button" id="name-dice" class="name-dice" aria-label="랜덤 이름 바꾸기" title="랜덤 이름">랜덤</button></div><div class="brief-start"><button type="submit" class="btn" data-primary>확인<span aria-hidden="true">▶</span></button><span class="press">Enter</span></div></form></section>`
-      : `<section class="home-title brief-card home-menu" aria-labelledby="home-title-text"><header class="brief-ribbon"><h1 id="home-title-text">기니의<br>탈출 작전</h1></header><div class="brief-body"><div class="brief-start">${button('start','시작하기')}<span class="press">Space</span></div></div></section>`)
+      : `<section class="home-title home-logo" aria-labelledby="home-title-text"><h1 id="home-title-text"><img src="./assets/ui/title-logo.png" alt="기니의 탈출 작전" width="182" height="110"></h1>${button('start','시작하기',false,{ mark:false })}<p class="press-start" aria-hidden="true">Press SPACE to start</p></section>`) // 홈(12/15): 픽셀 로고(2배) + 시작하기 + 깜빡이는 안내
       +`<div id="board-detail">${boardDetailHtml(homeBoard, safe, button)}</div>`;
     $('stage').dataset.boardDetail = homeBoard.detail ? '1' : '';
     syncHomePetButton($('home-pet'),homePet.snapshot());
@@ -794,7 +794,7 @@ sound.onChange((muted) => {
 // 누른 곳 → 화면 좌표(960×540). 버튼·대화창·팝업 위면 null
 function stagePoint(event) {
   if (!flow || exhibitionNoticeAt !== null || homeConfirm || leaving || extra) return null; // 명예의 전당·하드 모드 중엔 엔딩 기니 쓰다듬기 없음
-  if (event.target.closest?.('button,select,input,label,a,form,#talk,.popup,.brief-card')) return null; // 버튼·대화창·팝업·카드를 누른 건 제외
+  if (event.target.closest?.('button,select,input,label,a,form,#talk,.popup,.brief-card,.home-logo')) return null; // 버튼·대화창·팝업·카드를 누른 건 제외
   const box = $('stage').getBoundingClientRect(); if (!box.width) return null;
   return { x: (event.clientX - box.left) / box.width * SCREEN.width, y: (event.clientY - box.top) / box.height * SCREEN.height };
 }
