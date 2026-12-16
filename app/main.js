@@ -313,7 +313,7 @@ function advancePrologueTitle() {
 function render(next) {
   if (prologueTitleTimer !== null) { clearTimeout(prologueTitleTimer); prologueTitleTimer = null; }
   if (next.screen === 'home') loadedIndex = -1; // 처음부터 다시 하면 로딩도 다시
-  if (loadingIndex >= 0 && (next.index !== loadingIndex || !['brief', 'game'].includes(next.screen))) { stopLoading(); loadingIndex = -1; } // 로딩 중 다른 화면으로 바뀜(처음으로·장면 이동)
+  if (loadingIndex >= 0 && (next.index !== loadingIndex || !['brief', 'game'].includes(next.screen))) { stopLoading(); loadingIndex = -1; } // 로딩 중 다른 화면으로 바뀜(처음으로)
   // 이 게임에 새로 들어옴(다시 하기는 제외). 안내 카드가 없는 조감도 장면(사장실 조사)은 게임이 시작되기 직전에(로딩 동안 멈춤)
   const loadNow = (next.screen === 'brief' || (next.screen === 'game' && next.step?.kind === 'explore')) && LOADING_TIPS[next.step?.id] && loadedIndex !== next.index;
   if (loadNow) loadedIndex = next.index;
@@ -338,7 +338,6 @@ function render(next) {
   $('stage').dataset.step = step?.id ?? 'ending';
   fadeOnSceneChange(state.screen === 'home' ? 'home' : step?.id ?? 'ending');
   $('home-button').hidden = state.screen === 'home';
-  if ($('dev-jump')) $('dev-jump').value = state.screen === 'home' ? 'home' : step?.id ?? 'ending';
   $('food-status').hidden = state.screen !== 'game' || step?.id !== 'seed';
   $('touch-controls').hidden = state.screen !== 'game';
   $('touch-controls').dataset.game = step?.id;
@@ -614,9 +613,6 @@ async function boot() {
             return withSound(id, { onFinish, report }, (hooked) => factories[id]({ p, ...hooked, satiety, satietyFrom, assets: pictures, width:640, height:360, step: storySteps.find((s) => s.id === id) }));
           } });
         state = flow.getState();
-        const direct=new URLSearchParams(window.location?.search??'').get('game');
-        setupDevJump();
-        if(direct&&(direct==='ending'||storySteps.some((s)=>s.id===direct)))flow.jump(direct); // ?game=prologue·room·seed·hall·bridge·maze·outro·press·ending 로 바로 보기
       } catch (error) { showError(error); }
     };
     p.draw = () => {
@@ -658,17 +654,6 @@ async function boot() {
   });
 }
 
-// 테스트용 장면 이동 메뉴: 홈·각 장면·엔딩으로 바로 갑니다(?game=장면id 로도 가능). 개발 중에만 쓰고 최종본에서 뺄 예정
-function setupDevJump() {
-  const select = $('dev-jump'); if (!select) return;
-  const options = [['home', '홈'], ...storySteps.map((s) => [s.id, `${s.chapter} ${s.title}`]), ['ending', '엔딩']];
-  select.innerHTML = options.map(([id, label]) => `<option value="${id}">${safe(label)}</option>`).join('');
-  select.addEventListener('change', () => {
-    if (homeConfirm) closeHomeConfirm();
-    if (select.value === 'home') act('home'); else flow?.jump(select.value);
-    select.blur(); // 이동 후 키 입력이 게임으로 가도록
-  });
-}
 // '처음으로' 확인 팝업. 주 버튼(Enter·Space)은 실수로 진행을 날리지 않게 '계속하기', Esc·바깥 누르기도 계속하기.
 function openHomeConfirm() {
   homeConfirm = true; clearInput();
