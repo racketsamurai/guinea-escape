@@ -46,6 +46,8 @@ export function roomBlocked(nx, ny) {
 }
 
 // 픽셀 느낌표(1칸 = 코드 2px = 화면 3px). K 외곽선, Y 노랑, W 밝은 곳, O 그늘
+// 느낌표 옆에 Space 키를 같이 띄우는 물건(처음 살펴보는 곳)
+export const SPACE_HINT = ['mirror', 'phone'];
 const MIRRORED = { up: 'down', down: 'up', left: 'left', right: 'right' };
 
 export function createRoomScene({ p, onFinish, report, step, assets = {}, satiety = SATIETY.start, satietyFrom = satiety }) {
@@ -206,10 +208,15 @@ export function createRoomScene({ p, onFinish, report, step, assets = {}, satiet
     }
   }
 
-  // 지금 확인할 물건 위에 통통 튀는 픽셀 느낌표
+  // 지금 확인할 물건 위에 통통 튀는 픽셀 느낌표. 처음 살펴보는 거울·휴대폰은 오른쪽에 Space 키도(느낌표 세로 가운데, 키는 안 튐)
   function drawMarker(id) {
     const m = R.spots[id].mark;
     drawBang(p, m.x, m.y, clock);
+    if (!SPACE_HINT.includes(id)) return;
+    p.push(); p.textSize(10);
+    const w = Math.max(KEYCAP.minW, Math.ceil(p.textWidth('Space')) + KEYCAP.pad * 2);
+    p.pop();
+    drawKeyCap(p, 'Space', m.x + 10 + w / 2, m.y - 13 - KEYCAP.h / 2);
   }
 
   return {
