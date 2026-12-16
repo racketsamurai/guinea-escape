@@ -78,3 +78,17 @@ test('night room: satiety fills 20 -> 100 first, then the lines, then walking to
   room.update(.1, { x: 0, y: 0, commands: ['act'] });
   assert.equal(finished.length, 1, 'Space at the door finishes the night room');
 });
+
+test('처음 살펴보는 거울·휴대폰 느낌표 옆에는 Space 키도 뜬다', async () => {
+  const { SPACE_HINT, ROOM } = await import('../games/room/game.js');
+  assert.deepEqual(SPACE_HINT, ['mirror', 'phone']);
+  for (const id of SPACE_HINT) assert.ok(ROOM.spots[id]?.mark, id);
+});
+
+test('도움말: 오른쪽 아래 소리 버튼 왼쪽에 버튼, 조작 안내 그림이 있다', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.indexOf('id="help-toggle"') < html.indexOf('id="sound-toggle"'));
+  assert.match(html, /id="help-layer"[^>]*hidden/);
+  assert.ok(existsSync(new URL('../assets/ui/help-controls.png', import.meta.url)));
+});

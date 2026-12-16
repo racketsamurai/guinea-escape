@@ -138,6 +138,7 @@ function exhibitionTick() {
 let nameSuggestion = randomName(); // 이름 화면에 미리 채워 두는 랜덤 이름(app/names.js)
 // 왼쪽 위 공통 게이지(진행도·포만도·(기자회견) 여론·남은 시간). 게임이 report()로 알려 준 값을 캔버스에 그립니다. 먹이 게임(seed)은 자기 게이지를 씁니다.
 let homeConfirm = false; // '처음으로 돌아가시겠습니까?' 팝업이 떠 있음(그동안 게임은 멈춤)
+let helpOpen = false; // 오른쪽 아래 '도움말'(조작 방법 그림)이 떠 있음(그동안 게임은 멈춤)
 let hud = { progress: 0, satiety: null, seconds: 0, maxSeconds: 0, opinion: null };
 // 포만도가 줄어드는 단계(satietyOnEnter)에 처음 들어오면 상태표에서 1.2초 동안 천천히 줄어드는 연출
 let satietyDrop = null, satietyDropIndex = -1;
@@ -498,7 +499,7 @@ function extraBack() {
 // 하드 모드 한 판(640×360 좌표로 그리고 1.5배 확대)
 function drawArcade(p) {
   const game = extra.active;
-  if (!document.hidden && exhibitionNoticeAt === null && !homeConfirm) { game.update(frameSeconds(p.deltaTime, extra.game === 'food' ? 'seed' : 'arcade', resumed), controls.read()); resumed = false; }
+  if (!document.hidden && exhibitionNoticeAt === null && !homeConfirm && !helpOpen) { game.update(frameSeconds(p.deltaTime, extra.game === 'food' ? 'seed' : 'arcade', resumed), controls.read()); resumed = false; }
   if (extra?.kind !== 'play' || extra.active !== game) return; // 한 판이 끝나 결과 화면으로 바뀜
   p.noSmooth(); p.push(); p.scale(CODE_SCALE); game.draw(); p.pop();
 }
@@ -619,7 +620,7 @@ async function boot() {
       if (!flow) { p.background('#27344b'); return; }
       if (!firstPaint) { p.noSmooth();render(state);firstPaint=true; }
       if (state.screen === 'game') {
-        if (!document.hidden && exhibitionNoticeAt === null && !homeConfirm && !loadingStop) { // 전시 안내·'처음으로' 확인 팝업·로딩 화면이 떠 있으면 게임을 멈춤
+        if (!document.hidden && exhibitionNoticeAt === null && !homeConfirm && !helpOpen && !loadingStop) { // 전시 안내·'처음으로' 확인 팝업·도움말·로딩 화면이 떠 있으면 게임을 멈춤
           flow.update(frameSeconds(p.deltaTime,state.step.id,resumed),controls.read());
           resumed=false;
         }
@@ -733,7 +734,7 @@ $('overlay').addEventListener('click', (event) => {
 });
 // 대사 화면: 대화창 밖(그림 위)을 눌러도 다음 대사로
 $('stage').addEventListener('click', (event) => {
-  if (state?.screen !== 'story' || leaving || homeConfirm || event.target.closest?.('button,select,input,label,a,form,.popup,[data-action]')) return;
+  if (state?.screen !== 'story' || leaving || homeConfirm || helpOpen || event.target.closest?.('button,select,input,label,a,form,.popup,[data-action]')) return;
   $('overlay').querySelector('[data-primary]')?.click();
 });
 $('overlay').addEventListener('click',(event)=>{
@@ -775,6 +776,18 @@ window.guineaSound = sound; // 확인용: 콘솔에서 guineaSound.history
 window.guineaArcade = { get active() { return extra?.kind === 'play' ? extra.active : null; }, get run() { return { ...run }; } }; // 확인용: 하드 모드 진행·이번 판 기록
 document.addEventListener('pointerdown', () => sound.unlock(), true);
 $('sound-toggle')?.addEventListener('click', (event) => { sound.unlock(); sound.toggleMute(); event.currentTarget.blur(); });
+// 도움말: 처음 조작 안내 화면(기니의 방) 그림을 가운데에 띄움. Space·Enter·Esc·아무 데나 누르면 닫힘
+function openHelp() {
+  helpOpen = true; clearInput();
+  $('help-layer').hidden = false; $('help-toggle').setAttribute('aria-expanded', 'true');
+}
+function closeHelp() {
+  helpOpen = false; clearInput();
+  resumed = true; // 멈춰 있던 시간만큼 게임 시간이 한꺼번에 흐르지 않게
+  $('help-layer').hidden = true; $('help-toggle').setAttribute('aria-expanded', 'false');
+}
+$('help-toggle')?.addEventListener('click', (event) => { event.currentTarget.blur(); sound.play('ui-popup'); if (helpOpen) closeHelp(); else openHelp(); });
+$('help-layer')?.addEventListener('click', (event) => { event.stopPropagation(); sound.play('ui-button'); closeHelp(); }); // 대사 화면의 '눌러서 다음'으로 번지지 않게
 sound.onChange((muted) => {
   const toggle = $('sound-toggle'); if (!toggle) return;
   toggle.textContent = muted ? '소리 끔' : '소리 켬';
@@ -785,7 +798,7 @@ sound.onChange((muted) => {
 // 시간 싸움인 미니게임(먹이·길찾기·기자회견)에서는 받지 않습니다. 홈 기니는 home-pet이 따로 처리합니다.
 // 누른 곳 → 화면 좌표(960×540). 버튼·대화창·팝업 위면 null
 function stagePoint(event) {
-  if (!flow || exhibitionNoticeAt !== null || homeConfirm || leaving || extra) return null; // 명예의 전당·하드 모드 중엔 엔딩 기니 쓰다듬기 없음
+  if (!flow || exhibitionNoticeAt !== null || homeConfirm || helpOpen || leaving || extra) return null; // 명예의 전당·하드 모드 중엔 엔딩 기니 쓰다듬기 없음
   if (event.target.closest?.('button,select,input,label,a,form,#talk,.popup,.brief-card,.home-logo')) return null; // 버튼·대화창·팝업·카드를 누른 건 제외
   const box = $('stage').getBoundingClientRect(); if (!box.width) return null;
   return { x: (event.clientX - box.left) / box.width * SCREEN.width, y: (event.clientY - box.top) / box.height * SCREEN.height };
@@ -842,6 +855,12 @@ $('talk').addEventListener('click', (event) => { event.currentTarget.blur(); con
 document.addEventListener('keydown',(event) => {
   sound.unlock();
   if (event.target.matches?.('input,textarea,select,[contenteditable="true"]')) return;
+  if (helpOpen) { // 도움말: Space·Enter·Esc = 닫기, M = 소리, 나머지 키는 게임에 안 보냄
+    if (event.code === 'KeyM' && !event.repeat) sound.toggleMute();
+    else if (['Space', 'Enter', 'Escape'].includes(event.code)) { event.preventDefault(); if (!event.repeat) { sound.play('ui-button'); closeHelp(); } }
+    else if (event.code !== 'Tab') event.preventDefault();
+    return;
+  }
   if (loadingStop) { if (event.code === 'KeyM' && !event.repeat) sound.toggleMute(); else event.preventDefault(); return; } // 로딩 중: 소리 켜기/끄기만
   if (state?.screen === 'home' && homeBoard.detail) { // 홈 명예의 전당 상세 카드: Esc·Enter·Space = 닫기
     if (['Escape', 'Enter', 'Space'].includes(event.code) && !event.repeat) { event.preventDefault(); act('board-close'); }

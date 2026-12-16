@@ -19,7 +19,16 @@
         <div id="closeup" class="closeup"></div>
         <div id="fade" class="fade" aria-hidden="true"></div>
         <button class="sys dark" id="home-button" type="button" hidden>처음으로</button>
-        <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false" title="소리(효과음·배경음악) 켜기/끄기 (M)">소리 켬</button>
+        <div class="corner-tools">
+          <button class="corner-tool" id="help-toggle" type="button" aria-haspopup="dialog" aria-controls="help-layer" title="도움말: 조작 방법 보기">도움말</button>
+          <button class="corner-tool sound-toggle" id="sound-toggle" type="button" aria-pressed="false" title="소리(효과음·배경음악) 켜기/끄기 (M)">소리 켬</button>
+        </div>
+        <div id="help-layer" class="help-layer" role="dialog" aria-modal="true" aria-label="도움말: 조작 방법" hidden>
+          <figure class="help-card">
+            <img src="./assets/ui/help-controls.png" alt="조작 방법: 방향키로 이동, 느낌표 가까이에서 Space로 살펴보기, 마우스로 기니 쓰다듬기, 왼쪽 위 상태표(단계·배부름·제한시간)" width="960" height="540" />
+            <figcaption><kbd>Space</kbd>를 누르면 닫혀요</figcaption>
+          </figure>
+        </div>
         <div id="overlay" class="overlay" aria-live="polite"></div>
         <div id="loading" class="loading-layer" hidden></div>
         <output id="food-status" class="sr-only" aria-live="polite" hidden></output>

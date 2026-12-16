@@ -40,10 +40,18 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidd
 .overlay{position:absolute;inset:0;z-index:2}
 .overlay:empty{pointer-events:none}
 .dim-back{position:absolute;inset:0;background:var(--void);opacity:.55}
-/* 효과음 켜기/끄기(오른쪽 아래 띠, M 키와 같음) */
-.sound-toggle{position:absolute;z-index:5;right:calc(var(--u)*4);bottom:calc(var(--u)*2);height:calc(var(--u)*20);padding:0 calc(var(--u)*8);opacity:.7;
+/* 오른쪽 아래 띠: 도움말 · 효과음 켜기/끄기(M 키와 같음) */
+.corner-tools{position:absolute;z-index:5;right:calc(var(--u)*4);bottom:calc(var(--u)*2);display:flex;gap:calc(var(--u)*4)}
+.corner-tool{height:calc(var(--u)*20);padding:0 calc(var(--u)*8);opacity:.7;
   font-size:calc(var(--u)*13);font-family:var(--font);color:var(--light);background:var(--night);border:1px solid var(--nightLine)}
-.sound-toggle:hover,.sound-toggle:focus-visible{opacity:1}.sound-toggle[data-muted="true"]{color:var(--text);text-decoration:line-through}
+.corner-tool:hover,.corner-tool:focus-visible{opacity:1}.sound-toggle[data-muted="true"]{color:var(--text);text-decoration:line-through}
+/* 도움말: 처음 조작 안내 화면(기니의 방) 캡처를 70%로 줄여 가운데에. Space·Enter·Esc·클릭으로 닫힘, 떠 있는 동안 게임은 멈춤 */
+.help-layer{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:rgba(8,10,13,.72);cursor:pointer}
+.help-layer[hidden]{display:none}
+.help-card{margin:0;display:grid;justify-items:center;gap:calc(var(--u)*12)}
+.help-card img{display:block;width:calc(var(--u)*672);height:calc(var(--u)*378);border:calc(var(--u)*3) solid var(--outline);box-shadow:0 0 0 calc(var(--u)*3) var(--gold,#e8bc6c),0 calc(var(--u)*8) 0 calc(var(--u)*3) rgba(0,0,0,.45)}
+.help-card figcaption{font-family:var(--font);font-size:calc(var(--u)*15);color:#fff3d6}
+.help-card kbd{display:inline-block;margin-right:calc(var(--u)*4);padding:0 calc(var(--u)*8);font:inherit;color:#1d1a1c;background:#fffaf0;border:calc(var(--u)*2) solid #1d1a1c;border-bottom-width:calc(var(--u)*4)}
 #home-button{z-index:4;font-size:calc(var(--u)*11)}#talk{z-index:2} /* 처음으로: 버튼을 66×34로 줄인 만큼 글자도 15 → 11 */
 /* 알림 카드(전시 안내·'처음으로' 확인)가 떠 있을 때: 이동 장면의 대화창(#talk)보다 위에 */
 .stage[data-notice] .overlay{z-index:3}
