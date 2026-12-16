@@ -6,10 +6,10 @@
 
 | 담당 | 사용할 브랜치 | 본인 AI 앱에 붙여 넣을 문구 |
 |---|---|---|
-| 윤정 | `story-yoonjeong` | [윤정 AI 사용법](https://github.com/racketsamurai/guinea-escape-beta/blob/story-yoonjeong/내-작업/윤정_AI_사용법.md) |
-| 현서 | `assets-hyunseo` | [현서 AI 사용법](https://github.com/racketsamurai/guinea-escape-beta/blob/assets-hyunseo/내-작업/현서_AI_사용법.md) |
-| 대환 | `game-seed-daehwan` | [대환 AI 사용법](https://github.com/racketsamurai/guinea-escape-beta/blob/game-seed-daehwan/내-작업/대환_AI_사용법.md) |
-| 다희 | `game-maze-dahee` | [다희 AI 사용법](https://github.com/racketsamurai/guinea-escape-beta/blob/game-maze-dahee/내-작업/다희_AI_사용법.md) |
+| 윤정 | `story-yoonjeong` | [윤정 AI 사용법](https://github.com/racketsamurai/guinea-escape/blob/story-yoonjeong/내-작업/윤정_AI_사용법.md) |
+| 현서 | `assets-hyunseo` | [현서 AI 사용법](https://github.com/racketsamurai/guinea-escape/blob/assets-hyunseo/내-작업/현서_AI_사용법.md) |
+| 대환 | `game-seed-daehwan` | [대환 AI 사용법](https://github.com/racketsamurai/guinea-escape/blob/game-seed-daehwan/내-작업/대환_AI_사용법.md) |
+| 다희 | `game-maze-dahee` | [다희 AI 사용법](https://github.com/racketsamurai/guinea-escape/blob/game-maze-dahee/내-작업/다희_AI_사용법.md) |
 
 초대한 계정과 작업 브랜치: **현서 `@leehyun0301` → `assets-hyunseo`**, **다희 `@lilybaek2006` → `game-maze-dahee`**. 초대를 수락한 뒤 각자 해당 브랜치를 선택한다. 브랜치는 계정에 자동으로 묶이거나 본인만 접근하는 공간은 아니다.
 
