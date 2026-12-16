@@ -106,6 +106,7 @@
 ## 링크
 
 Github Repo: https://github.com/racketsamurai/guinea-escape-beta<br>
-배포: https://guinea-escape.vercel.app/<br>
+GitHub Pages: https://racketsamurai.github.io/guinea-escape-beta/<br>
+배포(Vercel): https://guinea-escape.vercel.app/<br>
 직접 실행하려면 `npm ci` → `npm run dev` → http://127.0.0.1:4180 ([자세히](app/run.md))
 <br>
