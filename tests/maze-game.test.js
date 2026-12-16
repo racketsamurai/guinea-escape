@@ -109,8 +109,22 @@ function walk(context, points) {
   }
 }
 
-// 사장실 문 앞 경비원(GUARD_PATROLS[1])이 등을 돌릴 때까지 통로(450, 180)에서 기다렸다가 지나감.
-const SAFE_ROUTE = [[320, 316], [320, 276], [450, 276], [450, 180], { wait: 0.9 }, [572, 180], [572, 108], [572, 118]];
+// #77 배치: 맨 아래 줄(y 326)로 왼쪽 경비원 밑을 지나 책상 사이 좁은 틈(y 278.5)을 통과,
+// 문 앞 경비원(GUARD_PATROLS[1])이 왼쪽 끝으로 갈 때까지 (520, 210)에서 기다렸다가 문으로.
+const SAFE_ROUTE = [[44, 326], [200, 326], [200, 278.5], [470, 278.5], [520, 210], { wait: 10.5 }, [568, 210], [568, 118]];
+
+// 좁은 틈을 지나야 해서 작은 걸음(dt 0.006, 오차 0.8px)으로 걷습니다.
+function walkFine(context, points, dt = 0.006) {
+  const { game, position, result } = context;
+  for (const point of points) {
+    if (point.wait) { for (let t = 0; t < point.wait && !result(); t += dt) { game.update(dt, {}); game.draw(); } continue; }
+    const [tx, ty] = point; let frames = 0;
+    while (!result() && (Math.abs(position.x - tx) > .8 || Math.abs(position.y - ty) > .8) && frames++ < 20000) {
+      game.update(dt, { x: Math.abs(position.x - tx) > .8 ? Math.sign(tx - position.x) : 0, y: Math.abs(position.y - ty) > .8 ? Math.sign(ty - position.y) : 0 });
+      game.draw();
+    }
+  }
+}
 
 test('the maze route reaches the boss door', () => {
   const context = setup();
@@ -118,7 +132,7 @@ test('the maze route reaches the boss door', () => {
   assert.equal(context.reports[0].progress, 0);
   assert.equal(GUARD_PATROLS.length, 2);
   assert.ok(GUARD_PATROLS.some(({ route }) => route.length >= 2));
-  walk(context, SAFE_ROUTE);
+  walkFine(context, SAFE_ROUTE);
   assert.equal(context.result()?.success, true);
   assert.equal(context.reports.at(-1).still, true); // 문 여는 연출(경비원 멈춤) 뒤에 성공
   assert.equal(context.reports.at(-1).progress, 1);

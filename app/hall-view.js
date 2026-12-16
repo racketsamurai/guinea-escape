@@ -51,7 +51,7 @@ export function createHallView({ button, safe }) {
   function hall(view, run) {
     const { tab = 'people', page = 0, entries, loading, error, detail, form, online } = view;
     const tabs = `<nav class="hall-tabs" role="tablist">${HALL_TABS.map(([id, label]) => `<button type="button" role="tab" class="hall-tab${tab === id && !detail && !form ? ' on' : ''}" aria-selected="${tab === id}" data-action="hall-tab" data-id="${id}">${ARCADE[id] ? pxIcon(ARCADE[id].icon) : ''}${label}</button>`).join('')}</nav>`;
-    // 엔딩에서 자동으로 이름이 올라갔으면 '소감 남기기'(있으면 '소감 고치기'), 아니면(장면 이동으로 엔딩에 옴·저장 실패) '등록하기'
+    // 엔딩에서 자동으로 이름이 올라갔으면 '소감 남기기'(있으면 '소감 고치기'), 아니면(저장 실패) '등록하기'
     const mine = run.entry ? (entries ?? []).find((e) => e.id === run.entry.id) : null;
     const registerLabel = run.entry ? (mine?.comment ? '소감 고치기' : '소감 남기기') : '등록하기';
     const foot = (pager, extra = '') => `<div class="hall-foot"><div class="hall-pager">${pager}</div><div class="hall-acts">${extra}${!form ? button('hall-register', registerLabel, false, { mark: false }) : ''}${button('extra-back', '뒤로', false, { alt: true, mark: false })}</div></div>`;

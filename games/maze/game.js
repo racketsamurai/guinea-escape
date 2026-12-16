@@ -76,7 +76,7 @@ export const OFFICE_LAYOUT = [
 // 경비원 순찰 지점(여러 통로를 이어 순찰)
 export const GUARD_PATROLS = [
   { speed: 35, randomize: false, route: [
-    { x: 101, y: 160 }, { x: 101, y: 268 }, { x: 45, y: 268 },
+    { x: 101, y: 160 }, { x: 101, y: 272 }, { x: 45, y: 272 }, // y 272: 왼쪽 화분(아래끝 261) 밑을 스치지 않게(12/16)
     { x: 45, y: 292 }, { x: 53, y: 300 }, { x: 93, y: 300 }, { x: 101, y: 292 },
   ] }, // 아래쪽에서 U자로 돌아 순찰
   { speed: 16, lightRange: 67, route: [{ x: 435, y: 139 }, { x: 577, y: 139 }] },
