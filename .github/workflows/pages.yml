@@ -1,0 +1,51 @@
+# main이 바뀔 때마다 게임을 GitHub Pages에 올린다.
+# 게임은 p5.js와 갈무리 글꼴을 node_modules에서 불러오므로, 올릴 때 vendor/로 함께 담는다.
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: 올릴 파일 모으기
+        run: |
+          mkdir -p _site/vendor/galmuri
+          cp -r index.html app assets games story _site/
+          cp node_modules/p5/lib/p5.min.js _site/vendor/
+          cp -r node_modules/galmuri/dist/. _site/vendor/galmuri/
+          sed -i 's|./node_modules/galmuri/dist/galmuri.css|./vendor/galmuri/galmuri.css|; s|./node_modules/p5/lib/p5.min.js|./vendor/p5.min.js|' _site/index.html
+          grep -q './vendor/p5.min.js' _site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
