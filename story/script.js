@@ -160,6 +160,7 @@ export const storySteps = [
     lines: [
       me('기니가 이런 일을 겪고 있었다니… 용서할 수 없기니!!', 'safeOpen'),
       me('사람들에게 알려야겠기니!', 'safeOpenCalm'),
+      me('기니들의 미래를 위해서 잠시 기니체는 넣어두고 진지해져볼까?', 'safeOpenCalm'), // 이 뒤 SNS·기자회견은 기니체 없이(12/16)
       { speaker: 'SNS', text: '더는 참지 않겠습니다. 진실을 밝히겠습니다.', look: 'disclosurePhone' },
       { speaker: '속보', text: '인기 스타 기니, 충격 폭로… “정산금 단 20,260원”', look: 'breakingNews' },
       { speaker: '속보', text: '‘정산금 폭로’ 기니, 직접 입 연다… 긴급 기자회견 예정', look: 'pressAnnouncement' }, // 기자회견 예고 기사
